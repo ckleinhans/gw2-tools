@@ -25,6 +25,7 @@ import {
   sessionFromRequest,
   type AccountSession,
 } from "@/server/account-session";
+import { logEvent } from "@/server/log";
 import {
   accountLimiter,
   clientKey,
@@ -120,7 +121,9 @@ async function handle(
       return jsonError(error, clear);
     }
     const message = error instanceof Error ? error.message : "unknown error";
-    console.error("account route failed:", redactSecrets(message, secrets()));
+    logEvent("error", "account route failed", {
+      errorMessage: redactSecrets(message, secrets()),
+    });
     return jsonError(
       new ApiError(503, "unavailable", "Account features are unavailable."),
     );

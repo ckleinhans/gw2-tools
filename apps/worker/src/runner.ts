@@ -115,7 +115,7 @@ export async function runJob(
       rowsProcessed: 0,
       details: { reason: "advisory lock held by another run" },
     });
-    ctx.log(`job ${name} skipped (already running)`);
+    ctx.log(`job ${name} skipped (already running)`, { job: name });
     return { status: "skipped", reason: "advisory lock held" };
   }
 
@@ -145,10 +145,11 @@ export async function runJob(
         })
         .where(eq(jobRuns.id, runId));
     }
-    ctx.log(
-      `job ${name} success rows=${result.rowsProcessed} ` +
-        `duration_ms=${finishedAt.getTime() - startedAt.getTime()}`,
-    );
+    ctx.log(`job ${name} success`, {
+      job: name,
+      rowsProcessed: result.rowsProcessed,
+      durationMs: finishedAt.getTime() - startedAt.getTime(),
+    });
     return {
       status: "success",
       rowsProcessed: result.rowsProcessed,
@@ -162,7 +163,7 @@ export async function runJob(
         .set({ status: "error", finishedAt: ctx.now(), error: message })
         .where(eq(jobRuns.id, runId));
     }
-    ctx.log(`job ${name} error: ${message}`);
+    ctx.log(`job ${name} error`, { job: name, errorMessage: message }, "error");
     return { status: "error", error: message };
   } finally {
     await release();

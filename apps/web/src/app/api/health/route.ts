@@ -1,5 +1,6 @@
 import { CACHE, handleApi, jsonOk } from "@/server/api";
 import { getDb } from "@/server/db";
+import { errorFields, logEvent } from "@/server/log";
 import { getHealth } from "@/server/queries";
 
 /**
@@ -18,7 +19,7 @@ export async function GET(): Promise<Response> {
       const health = await getHealth(db);
       return jsonOk(health, CACHE.health);
     } catch (error) {
-      console.error("health check failed", error);
+      logEvent("error", "health check failed", errorFields(error));
       const health = await getHealth(null);
       return jsonOk(
         { ...health, database: "error" as const },

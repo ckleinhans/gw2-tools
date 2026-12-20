@@ -1,4 +1,5 @@
 import type { JobOptions } from "./context.js";
+import type { Logger } from "./log.js";
 
 /**
  * In-process interval scheduler (no cron dependency): each job runs on
@@ -93,14 +94,14 @@ export type ScheduledRunner = (
 export class Scheduler {
   readonly #entries: readonly ScheduleEntry[];
   readonly #run: ScheduledRunner;
-  readonly #log: (message: string) => void;
+  readonly #log: Logger;
   #timers = new Set<ReturnType<typeof setTimeout>>();
   #inFlight = new Set<Promise<unknown>>();
   #stopped = false;
 
   constructor(
     run: ScheduledRunner,
-    log: (message: string) => void,
+    log: Logger,
     entries: readonly ScheduleEntry[] = SCHEDULE,
   ) {
     this.#run = run;
@@ -110,10 +111,11 @@ export class Scheduler {
 
   start(): void {
     for (const entry of this.#entries) {
-      this.#log(
-        `scheduled ${entry.job} every ${Math.round(entry.intervalMs / 1000)}s ` +
-          `(first run in ${Math.round(entry.initialDelayMs / 1000)}s)`,
-      );
+      this.#log(`scheduled ${entry.job}`, {
+        job: entry.job,
+        intervalMs: entry.intervalMs,
+        initialDelayMs: entry.initialDelayMs,
+      });
       this.#schedule(entry, entry.initialDelayMs);
     }
   }
@@ -138,9 +140,13 @@ export class Scheduler {
           // exception here is infrastructure-level. Log and keep the
           // schedule alive.
           this.#log(
-            `scheduled ${entry.job} threw: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
+            `scheduled ${entry.job} threw`,
+            {
+              job: entry.job,
+              errorMessage:
+                error instanceof Error ? error.message : String(error),
+            },
+            "error",
           );
         } finally {
           this.#schedule(entry, entry.intervalMs);

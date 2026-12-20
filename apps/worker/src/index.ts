@@ -4,12 +4,11 @@
  * README.md.
  */
 import { main } from "./cli.js";
+import { errorFields, logEvent } from "./log.js";
 
 try {
   process.exitCode = await main(process.argv.slice(2));
 } catch (error) {
-  console.error(
-    `worker failed: ${error instanceof Error ? error.message : String(error)}`,
-  );
+  logEvent("error", "worker failed", errorFields(error));
   process.exitCode = 1;
 }

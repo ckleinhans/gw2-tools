@@ -9,6 +9,8 @@ import type {
 } from "@gw2-tools/gw2-api";
 import { eq, sql } from "drizzle-orm";
 
+import type { Logger } from "./log.js";
+
 /**
  * Structural subset of `Gw2ApiClient` the ingestion jobs use. Jobs depend
  * on this interface (not the concrete class) so tests can pass a fake
@@ -38,7 +40,8 @@ export interface JobContext {
   wiki: WikiLike;
   /** Clock, injectable for tests. Defaults to the wall clock. */
   now: () => Date;
-  log: (message: string) => void;
+  /** Structured JSON logger (src/log.ts); fields are redacted. */
+  log: Logger;
 }
 
 export interface JobOptions {

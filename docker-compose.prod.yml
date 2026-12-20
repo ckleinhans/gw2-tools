@@ -155,9 +155,16 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      # Replaced by a job-staleness check in the observability work;
-      # until then the image's HTTP healthcheck must not apply here.
-      disable: true
+      # No HTTP server in the worker: the check reads job staleness
+      # from Postgres (exit 0 while sync-prices succeeded within
+      # 35 min, or during the 45 min startup grace). See
+      # README.md. Docker marks the container unhealthy;
+      # it does not restart it — alerting is heartbeat monitor's job.
+      test: ["CMD", "node", "worker/index.mjs", "healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     # Let an in-flight job finish on stack stop/restart.
     stop_grace_period: 60s
     deploy:

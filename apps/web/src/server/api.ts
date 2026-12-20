@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { errorFields, logEvent } from "@/server/log";
+
 /**
  * Internal API conventions (Component 7).
  *
@@ -112,7 +114,7 @@ export async function handleApi(
     return await fn();
   } catch (error) {
     if (error instanceof ApiError) return jsonError(error);
-    console.error("api route failed", error);
+    logEvent("error", "api route failed", errorFields(error));
     return jsonError(unavailable());
   }
 }

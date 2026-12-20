@@ -35,9 +35,13 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      # The image healthcheck probes the web HTTP port; the worker has
-      # no HTTP server. (Prod compose gets a staleness check instead.)
-      disable: true
+      # No HTTP server in the worker: check price-ingestion staleness
+      # in Postgres instead of the image's HTTP healthcheck.
+      test: ["CMD", "node", "worker/index.mjs", "healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   db:
     # Postgres 17, pinned patch tag to match prod: mature release with
