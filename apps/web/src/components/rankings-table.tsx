@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatFractionPercent, formatPercent } from "@/lib/format";
+import { formatFractionPercent } from "@/lib/format";
 import type { MetricKind, RankingRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -46,8 +46,9 @@ function MetricValue({
       <Money copper={metric === null ? null : Math.round(metric)} signed />
     );
   }
-  const text =
-    kind === "fraction" ? formatFractionPercent(metric) : formatPercent(metric);
+  // Non-copper ranking metrics are fractions (1 = 100%): ROI and the
+  // front-page delta categories alike (worker materialization units).
+  const text = formatFractionPercent(metric);
   return (
     <span
       className={cn(

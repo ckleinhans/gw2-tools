@@ -140,6 +140,15 @@ export interface Solver {
   unitCost(itemId: ItemId): UnitCostResult;
   solveAll(itemIds: Iterable<ItemId>): Map<ItemId, UnitCostResult>;
   quantity(itemId: ItemId, quantity: number): QuantityResult;
+  /**
+   * Solve several targets against ONE shared owned inventory, in
+   * order: owned items/currencies consumed by an earlier target are
+   * gone for later ones (no double-counting the same stack).
+   * Batch surplus is still per-target, not credited across targets.
+   */
+  quantityMany(
+    targets: readonly { itemId: ItemId; quantity: number }[],
+  ): QuantityResult[];
 }
 
 // --- Price helpers -----------------------------------------------------------
@@ -922,6 +931,55 @@ export function createSolver(
     return winner.outcome;
   }
 
+  function freshInventory(): Inventory {
+    return {
+      items: new Map(user?.ownedItems ?? []),
+      currencies: new Map(user?.ownedCurrencies ?? []),
+    };
+  }
+
+  function solveQuantityTarget(
+    itemId: ItemId,
+    quantity: number,
+    inv: Inventory,
+  ): QuantityResult {
+    if (!Number.isSafeInteger(quantity) || quantity < 0) {
+      throw new RangeError(
+        `quantity must be a non-negative integer: ${quantity}`,
+      );
+    }
+    const outcome = solveQty(itemId, quantity, inv, new Set(), 0);
+    // Aggregate shopping list by item+price.
+    const shopping = new Map<string, ShoppingEntry>();
+    for (const entry of outcome.shopping) {
+      const key = `${entry.itemId}@${entry.unitPrice}`;
+      const existing = shopping.get(key);
+      if (existing) {
+        existing.quantity += entry.quantity;
+        existing.totalCost += entry.totalCost;
+      } else {
+        shopping.set(key, { ...entry });
+      }
+    }
+    return {
+      itemId,
+      quantity,
+      feasible: outcome.feasible,
+      totalCost: outcome.feasible ? outcome.totalCost : null,
+      breakdown: outcome.node,
+      shoppingList: [...shopping.values()].sort((a, b) => a.itemId - b.itemId),
+      vendorPurchases: outcome.vendorPurchases,
+      crafts: outcome.crafts,
+      ownedUsed: [...outcome.ownedUsed.entries()]
+        .map(([id, n]) => ({ itemId: id, quantity: n }))
+        .sort((a, b) => a.itemId - b.itemId),
+      currencySpent: [...outcome.currencySpent.entries()]
+        .map(([currencyId, amount]) => ({ currencyId, amount }))
+        .sort((a, b) => a.currencyId.localeCompare(b.currencyId)),
+      reasons: outcome.reasons,
+    };
+  }
+
   return {
     unitCost(itemId) {
       return solveUnit(itemId, new Set(), 0).result;
@@ -932,47 +990,13 @@ export function createSolver(
       return out;
     },
     quantity(itemId, quantity) {
-      if (!Number.isSafeInteger(quantity) || quantity < 0) {
-        throw new RangeError(
-          `quantity must be a non-negative integer: ${quantity}`,
-        );
-      }
-      const inv: Inventory = {
-        items: new Map(user?.ownedItems ?? []),
-        currencies: new Map(user?.ownedCurrencies ?? []),
-      };
-      const outcome = solveQty(itemId, quantity, inv, new Set(), 0);
-      // Aggregate shopping list by item+price.
-      const shopping = new Map<string, ShoppingEntry>();
-      for (const entry of outcome.shopping) {
-        const key = `${entry.itemId}@${entry.unitPrice}`;
-        const existing = shopping.get(key);
-        if (existing) {
-          existing.quantity += entry.quantity;
-          existing.totalCost += entry.totalCost;
-        } else {
-          shopping.set(key, { ...entry });
-        }
-      }
-      return {
-        itemId,
-        quantity,
-        feasible: outcome.feasible,
-        totalCost: outcome.feasible ? outcome.totalCost : null,
-        breakdown: outcome.node,
-        shoppingList: [...shopping.values()].sort(
-          (a, b) => a.itemId - b.itemId,
-        ),
-        vendorPurchases: outcome.vendorPurchases,
-        crafts: outcome.crafts,
-        ownedUsed: [...outcome.ownedUsed.entries()]
-          .map(([id, n]) => ({ itemId: id, quantity: n }))
-          .sort((a, b) => a.itemId - b.itemId),
-        currencySpent: [...outcome.currencySpent.entries()]
-          .map(([currencyId, amount]) => ({ currencyId, amount }))
-          .sort((a, b) => a.currencyId.localeCompare(b.currencyId)),
-        reasons: outcome.reasons,
-      };
+      return solveQuantityTarget(itemId, quantity, freshInventory());
+    },
+    quantityMany(targets) {
+      const inv = freshInventory();
+      return targets.map((target) =>
+        solveQuantityTarget(target.itemId, target.quantity, inv),
+      );
     },
   };
 }

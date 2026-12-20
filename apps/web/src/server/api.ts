@@ -25,15 +25,25 @@ export const CACHE = {
   /** Craft solving is a POST against current prices; never cached. */
   craft: "no-store",
   health: "no-store",
+  /** Personalized account data; never cached anywhere. */
+  account: "no-store",
 } as const;
 
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
-  constructor(status: number, code: string, message: string) {
+  /** Seconds for a Retry-After header (429s), when known. */
+  readonly retryAfterSeconds: number | undefined;
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    retryAfterSeconds?: number,
+  ) {
     super(message);
     this.status = status;
     this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -63,17 +73,30 @@ export function jsonOk(
   data: unknown,
   cacheControl: string,
   status = 200,
+  extraHeaders: Record<string, string> = {},
 ): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: baseHeaders(cacheControl),
+    headers: { ...baseHeaders(cacheControl), ...extraHeaders },
   });
 }
 
-export function jsonError(error: ApiError): Response {
+export function jsonError(
+  error: ApiError,
+  extraHeaders: Record<string, string> = {},
+): Response {
   return new Response(
     JSON.stringify({ error: { code: error.code, message: error.message } }),
-    { status: error.status, headers: baseHeaders("no-store") },
+    {
+      status: error.status,
+      headers: {
+        ...baseHeaders("no-store"),
+        ...(error.retryAfterSeconds !== undefined
+          ? { "Retry-After": String(error.retryAfterSeconds) }
+          : {}),
+        ...extraHeaders,
+      },
+    },
   );
 }
 
@@ -320,6 +343,32 @@ export const craftBodySchema = z.object({
     .min(1)
     .max(25),
   priceMode: z.enum(["buy-order", "instant-buy"]).default("buy-order"),
+  /**
+   * Apply the connected account's owned inventory/unlocks/disciplines
+   * (session cookie required). The API key itself is never sent here.
+   */
+  useAccount: z.boolean().default(false),
+});
+
+/**
+ * POST /api/account/session body. The API key travels in this POST
+ * body only — never a URL, cookie, or log — and is discarded after
+ * the session subtoken is minted (server/account.ts). Length bounds
+ * only; no format assumption beyond "no whitespace".
+ */
+export const accountSessionBodySchema = z.strictObject({
+  apiKey: z
+    .string()
+    .trim()
+    .min(20)
+    .max(200)
+    .regex(/^\S+$/, "apiKey must not contain whitespace"),
+  turnstileToken: z.string().min(1).max(4096).optional(),
+});
+
+/** POST /api/account body (overview fetch for the session cookie). */
+export const accountOverviewBodySchema = z.strictObject({
+  refresh: z.boolean().default(false),
 });
 
 /** GET /api/items/batch?ids=1,2,3 */

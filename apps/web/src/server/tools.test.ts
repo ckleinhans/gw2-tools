@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { POST as craft } from "@/app/api/craft/route";
 import { GET as batch } from "@/app/api/items/batch/route";
 import { GET as tool } from "@/app/api/tools/[tool]/route";
+import { solveCraftList } from "@/server/tools-craft";
 import { freshEmptyDb, freshSeededDb } from "@/test-utils";
 
 let currentDb: Db | null = null;
@@ -246,6 +247,69 @@ describe("tool API routes (pglite fixture)", () => {
     expect(body.result.totalCost).toBe(760);
     expect(body.result.targets).toHaveLength(1);
     expect(body.result.targets[0].quantity).toBe(2);
+  });
+
+  it("owned-aware solving subtracts owned items and currency", async () => {
+    // 2 ingots need 6 ore + 20 karma. Own 4 ore and 15 karma:
+    // buy 2 ore x 101 = 202, spend 5 karma valued at 2c = 10.
+    const result = await solveCraftList(
+      currentDb!,
+      [{ itemId: 19683, quantity: 2 }],
+      "buy-order",
+      {
+        ownedItems: new Map([[19699, 4]]),
+        ownedCurrencies: new Map([["karma", 15]]),
+        disciplines: new Map([["Weaponsmith", 500]]),
+        unlockedRecipeIds: new Set(),
+      },
+    );
+    expect(result.accountApplied).toBe(true);
+    expect(result.totalCost).toBe(212);
+    expect(result.shoppingList).toEqual([
+      expect.objectContaining({ itemId: 19699, quantity: 2, totalCost: 202 }),
+    ]);
+    expect(result.currencySpent).toEqual([
+      expect.objectContaining({ currencyId: "karma", amount: 5 }),
+    ]);
+    expect(result.ownedUsed).toEqual([
+      expect.objectContaining({ itemId: 19699, name: "Iron Ore", quantity: 4 }),
+    ]);
+  });
+
+  it("discipline rating gates crafting when account data is applied", async () => {
+    // Recipe needs Weaponsmith/Armorsmith 75; a Chef-only account
+    // must buy ingots at 401 instead of crafting at 323.
+    const result = await solveCraftList(
+      currentDb!,
+      [{ itemId: 19683, quantity: 2 }],
+      "buy-order",
+      {
+        ownedItems: new Map(),
+        ownedCurrencies: new Map(),
+        disciplines: new Map([["Chef", 400]]),
+      },
+    );
+    expect(result.targets[0]).toMatchObject({
+      feasible: true,
+      method: "buy",
+      totalCost: 802,
+    });
+    expect(result.crafts).toEqual([]);
+  });
+
+  it("craft POST with useAccount requires a session", async () => {
+    const response = await craft(
+      new Request("http://localhost/api/craft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", host: "localhost" },
+        body: JSON.stringify({
+          items: [{ itemId: 19683, quantity: 1 }],
+          useAccount: true,
+        }),
+      }),
+    );
+    expect(response.status).toBe(401);
+    expect((await response.json()).error.code).toBe("no_session");
   });
 
   it("craft POST validates body bounds", async () => {

@@ -15,6 +15,7 @@
  * schema version.
  */
 import type { Account } from "@gw2api/types/data/account";
+import type { AccountWallet } from "@gw2api/types/data/account-wallet";
 import type { Exchange, Listing, Price } from "@gw2api/types/data/commerce";
 import type { Createsubtoken } from "@gw2api/types/data/createsubtoken";
 import type { Currency } from "@gw2api/types/data/currency";
@@ -157,3 +158,98 @@ export const accountSchema = loose({
   commander: z.boolean(),
   last_modified: z.string().optional(),
 });
+
+// --- Account data (Component 9) -------------------------------------------
+// Authenticated, read-only endpoints. The key/subtoken is supplied per
+// call by the caller and never stored here. Null slots and zero counts
+// are data (empty bank/shared slots, empty material stacks), validated
+// as such instead of being treated as errors.
+
+/** Wallet entry (`/v2/account/wallet`): numeric currency id + amount. */
+export type Gw2WalletEntry = AccountWallet;
+/** Material-storage stack (`/v2/account/materials`), zero counts included. */
+export interface Gw2MaterialStack {
+  id: number;
+  category: number;
+  count: number;
+  binding?: string | undefined;
+  [key: string]: unknown;
+}
+/** Bank contents (`/v2/account/bank`); empty slots are null. */
+export type Gw2Bank = (Gw2ItemStack | null)[];
+/** Shared inventory (`/v2/account/inventory`); empty slots are null. */
+export type Gw2SharedInventory = (Gw2ItemStack | null)[];
+
+/**
+ * One item stack as relied on from bank/shared/character inventories.
+ * Extra API fields (skin, upgrades, binding, ...) pass through.
+ */
+export interface Gw2ItemStack {
+  id: number;
+  count: number;
+  [key: string]: unknown;
+}
+
+/** Crafting discipline rating for one character. */
+export interface Gw2CharacterCrafting {
+  discipline: string;
+  rating: number;
+  active: boolean;
+}
+
+/**
+ * Character summary as relied on from `/v2/characters?ids=all`:
+ * name, discipline ratings (needs `characters`), and bag contents
+ * (needs `inventories` too; absent when the scope is missing).
+ */
+export interface Gw2Character {
+  name: string;
+  crafting?: Gw2CharacterCrafting[];
+  bags?: ({
+    id: number;
+    size: number;
+    inventory: (Gw2ItemStack | null)[];
+  } | null)[];
+  [key: string]: unknown;
+}
+
+export const walletSchema = z.array(loose({ id, value: id }));
+
+export const materialsSchema = z.array(
+  loose({ id, category: id, count: id, binding: z.string().optional() }),
+);
+
+const itemStackSchema = loose({ id, count: id });
+
+export const bankSchema = z.array(itemStackSchema.nullable());
+export const sharedInventorySchema = z.array(itemStackSchema.nullable());
+
+/** Unlocked recipe ids (`/v2/account/recipes`). */
+export const accountRecipesSchema = z.array(id);
+
+/** Daily-crafting ids (`/v2/account/dailycrafting`, `/v2/dailycrafting`). */
+export const dailyCraftingSchema = z.array(z.string());
+
+export const charactersSchema = z.array(
+  loose({
+    name: z.string(),
+    crafting: z
+      .array(
+        loose({
+          discipline: z.string(),
+          rating: id,
+          active: z.boolean(),
+        }),
+      )
+      .optional(),
+    bags: z
+      .array(
+        loose({
+          id,
+          size: id,
+          inventory: z.array(itemStackSchema.nullable()),
+        }).nullable(),
+      )
+      .optional(),
+  }),
+);

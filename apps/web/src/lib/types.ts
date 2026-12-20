@@ -58,7 +58,8 @@ export const UNAVAILABLE_FRESHNESS: Freshness = {
   itemCount: 0,
 };
 
-export type MetricKind = "copper" | "fraction" | "percent";
+/** Ranking metric units: copper, or fraction (1 = 100%) for ROI/delta. */
+export type MetricKind = "copper" | "fraction";
 
 export interface RankingRow {
   rank: number;
@@ -66,7 +67,7 @@ export interface RankingRow {
   name: string;
   icon: string | null;
   rarity: string | null;
-  /** Copper for *-profit, fraction for *-roi, percent for delta-*. */
+  /** Copper for *-profit; fraction (1 = 100%) for *-roi and delta-*. */
   metric: number | null;
   buyPrice: number | null;
   sellPrice: number | null;

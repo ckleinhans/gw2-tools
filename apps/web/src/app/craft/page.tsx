@@ -44,8 +44,9 @@ export default async function CraftPage({
             Add items and quantities; the solver prices every ingredient by its
             cheapest route — buy, craft, forge, or vendor — and returns the
             shopping list. Your list is saved in this browser only and can be
-            shared as a link; nothing is stored server-side and no account data
-            is involved.
+            shared as a link. If you connect a GW2 API key on the Account page,
+            the solver can also subtract what you already own and respect your
+            recipe unlocks and discipline ratings.
           </>
         }
         freshness={freshness}

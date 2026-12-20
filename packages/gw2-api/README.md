@@ -28,7 +28,11 @@ Endpoints: `build`, `itemIds`/`items`/`itemsPage`,
 `recipeIds`/`recipes`/`recipesPage`, `priceIds`/`prices`/`pricesPage`,
 `listingIds`/`listings`/`listingsPage`, `coinsToGems`/`gemsToCoins`,
 `currencyIds`/`currencies`/`currenciesPage`, `tokenInfo`,
-`createSubtoken`, `account`. Anything else can go through the low-level
+`createSubtoken`, `account`, and the account-data endpoints
+`accountWallet`, `accountMaterials`, `accountBank`,
+`accountInventory` (shared slots), `accountRecipes`,
+`accountDailyCrafting`, `dailyCraftingIds` (public), and
+`charactersAll` (discipline ratings + bags in one call). Anything else can go through the low-level
 `client.http.request(path, zodSchema, options)` escape hatch.
 
 ## Design
