@@ -36,6 +36,8 @@ export interface MaterializationWrite {
   /** Ranking categories this write owns (deleted even when empty). */
   rankingCategories?: readonly string[];
   rankingRows?: readonly RankingRow[];
+  /** Delete every ranking row (compute-all owns the whole table). */
+  replaceAllRankings?: boolean;
   metadataKey: string;
   metadata: Record<string, unknown>;
   computedAt: Date;
@@ -57,7 +59,9 @@ export async function replaceMaterialization(
       }
     }
     if (write.rankingCategories !== undefined) {
-      if (write.rankingCategories.length > 0) {
+      if (write.replaceAllRankings) {
+        await tx.delete(frontPageRankings);
+      } else if (write.rankingCategories.length > 0) {
         await tx
           .delete(frontPageRankings)
           .where(
@@ -83,21 +87,21 @@ function prefixedCounts(
   );
 }
 
-export type ComputeScope = "costs" | "ev" | "front-page";
+export type ComputeScope = "costs" | "ev" | "front-page" | "all";
 
 /**
  * One compute scope end to end: snapshot -> prepare (currency values
  * + full solve) -> materialize -> atomic replace of the owned slice.
- * Scopes share the snapshot/prepare machinery; `compute-all` (wired
- * in the cadence commit) runs every scope from one snapshot.
+ * Scopes share the snapshot/prepare machinery; `compute-all` runs
+ * every scope from one snapshot in one replace transaction.
  */
 async function runCompute(
   ctx: Parameters<JobFn>[0],
   scope: ComputeScope,
 ): Promise<{ rowsProcessed: number; details: Record<string, unknown> }> {
   const snapshot = await loadCatalog(ctx.db, ctx.now(), {
-    includeEvData: scope === "ev",
-    includeDeltaHistory: scope === "front-page",
+    includeEvData: scope === "ev" || scope === "all",
+    includeDeltaHistory: scope === "front-page" || scope === "all",
   });
   const computedAt = ctx.now();
   const prepared = prepareCompute(snapshot, computedAt);
@@ -108,7 +112,7 @@ async function runCompute(
   const counts: Record<string, number> = {};
   let extraDetails: Record<string, unknown> = {};
 
-  if (scope === "costs") {
+  if (scope === "costs" || scope === "all") {
     costRows = materializeComputedCosts(prepared);
     counts.computedCosts = costRows.length;
     counts.feasible = costRows.filter(
@@ -118,31 +122,46 @@ async function runCompute(
       (row) => row.method === "unavailable",
     ).length;
     Object.assign(counts, prefixedCounts("method", methodCounts(prepared)));
-  } else {
-    const ranking =
-      scope === "ev"
+  }
+  if (scope !== "costs") {
+    const ev =
+      scope === "ev" || scope === "all"
         ? materializeEvRankings(prepared)
-        : materializeFrontPageRankings(prepared);
-    rankingRows = ranking.rows;
-    rankingCategories = scope === "ev" ? EV_CATEGORIES : FRONT_PAGE_CATEGORIES;
-    counts.rankings = ranking.rows.length;
+        : null;
+    const frontPage =
+      scope === "front-page" || scope === "all"
+        ? materializeFrontPageRankings(prepared)
+        : null;
+    rankingRows = [...(ev?.rows ?? []), ...(frontPage?.rows ?? [])];
+    rankingCategories =
+      scope === "all"
+        ? [...EV_CATEGORIES, ...FRONT_PAGE_CATEGORIES]
+        : scope === "ev"
+          ? EV_CATEGORIES
+          : FRONT_PAGE_CATEGORIES;
+    counts.rankings = rankingRows.length;
     for (const category of rankingCategories) {
-      counts[`ranking:${category}`] = ranking.rows.filter(
+      counts[`ranking:${category}`] = rankingRows.filter(
         (row) => row.category === category,
       ).length;
     }
-    extraDetails =
-      scope === "ev"
-        ? { evStats: ranking.stats }
-        : { frontPageStats: ranking.stats };
+    extraDetails = {
+      ...(ev ? { evStats: ev.stats } : {}),
+      ...(frontPage ? { frontPageStats: frontPage.stats } : {}),
+    };
   }
 
   await replaceMaterialization(ctx.db, {
     ...(costRows !== undefined ? { computedCostRows: costRows } : {}),
     ...(rankingCategories !== undefined
-      ? { rankingCategories, rankingRows: rankingRows ?? [] }
+      ? {
+          rankingCategories,
+          rankingRows: rankingRows ?? [],
+          replaceAllRankings: scope === "all",
+        }
       : {}),
-    metadataKey: `compute:${scope}:metadata`,
+    metadataKey:
+      scope === "all" ? "compute:metadata" : `compute:${scope}:metadata`,
     metadata: computeMetadata(prepared, counts),
     computedAt,
   });
@@ -174,3 +193,11 @@ export const computeSalvage: JobFn = (ctx) => runCompute(ctx, "ev");
  * replace; EV categories untouched).
  */
 export const computeFrontPage: JobFn = (ctx) => runCompute(ctx, "front-page");
+
+/**
+ * `compute-all`: every scope from one snapshot, replaced in one
+ * transaction (computed_costs + all ranking categories + global
+ * freshness metadata). This is the scheduled/triggered job; the
+ * per-scope jobs exist for manual runs and debugging.
+ */
+export const computeAll: JobFn = (ctx) => runCompute(ctx, "all");

@@ -21,6 +21,7 @@ import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import {
+  computeAll,
   computeCosts,
   computeFrontPage,
   computeSalvage,
@@ -731,5 +732,94 @@ describe("compute-front-page", () => {
     );
     expect(result.rowsProcessed).toBe(0);
     expect(result.details).toMatchObject({ provisional: true });
+  });
+});
+
+describe("compute-all", () => {
+  it("materializes every scope from one snapshot, idempotently", async () => {
+    const db = await freshDb();
+    await seedFixtureCatalog(db);
+    await db.insert(frontPageRankings).values({
+      category: "obsolete-category",
+      rank: 1,
+      itemId: 1,
+      metric: 1,
+      computedAt: NOW,
+    });
+    const ctx = fakeContext(db, { now: () => NOW });
+    const outcome = await runJob(
+      "compute-all",
+      computeAll,
+      ctx,
+      {},
+      grantingLock,
+      "compute",
+    );
+    expect(outcome.status).toBe("success");
+    if (outcome.status !== "success") throw new Error("expected success");
+    // 19 computed costs + 37 rankings (3 EV + 34 front-page).
+    expect(outcome.rowsProcessed).toBe(56);
+    expect(outcome.details).toMatchObject({
+      provisional: false,
+      counts: { computedCosts: 19, rankings: 37 },
+    });
+
+    const costs = await db
+      .select()
+      .from(computedCosts)
+      .orderBy(asc(computedCosts.itemId));
+    const rankings = await db
+      .select()
+      .from(frontPageRankings)
+      .orderBy(asc(frontPageRankings.category), asc(frontPageRankings.rank));
+    expect(costs).toHaveLength(19);
+    expect(rankings).toHaveLength(37);
+    expect(rankings.some((row) => row.category === "obsolete-category")).toBe(
+      false,
+    );
+    const categories = [...new Set(rankings.map((row) => row.category))].sort();
+    expect(categories).toEqual([
+      "container-profit",
+      "craft-profit",
+      "craft-roi",
+      "delta-down",
+      "delta-up",
+      "forge-profit",
+      "salvage-profit",
+      "spread-profit",
+      "spread-roi",
+    ]);
+    const metadata = await db
+      .select()
+      .from(appState)
+      .where(eq(appState.key, "compute:metadata"));
+    expect(metadata[0]?.value).toMatchObject({
+      provisional: false,
+      computedAt: NOW.toISOString(),
+    });
+
+    // Idempotent re-run at the same clock: identical materialization.
+    await computeAll(ctx, {});
+    expect(
+      await db.select().from(computedCosts).orderBy(asc(computedCosts.itemId)),
+    ).toEqual(costs);
+    expect(
+      await db
+        .select()
+        .from(frontPageRankings)
+        .orderBy(asc(frontPageRankings.category), asc(frontPageRankings.rank)),
+    ).toEqual(rankings);
+  });
+
+  it("cold start: empty DB succeeds with provisional metadata", async () => {
+    const db = await freshDb();
+    const result = await computeAll(fakeContext(db, { now: () => NOW }), {});
+    expect(result.rowsProcessed).toBe(0);
+    expect(result.details).toMatchObject({ provisional: true });
+    const metadata = await db
+      .select()
+      .from(appState)
+      .where(eq(appState.key, "compute:metadata"));
+    expect(metadata[0]?.value).toMatchObject({ provisional: true });
   });
 });

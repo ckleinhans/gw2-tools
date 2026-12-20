@@ -27,7 +27,7 @@ describe("cli parseArgs", () => {
     expect(parseArgs(["sync-build", "--trigger"])).toEqual({
       action: "run",
       job: "sync-build",
-      options: { triggerOnChange: true },
+      options: { triggerOnChange: true, triggerComputeOnCycle: true },
     });
     expect(parseArgs(["list"]).action).toBe("list");
     expect(parseArgs(["--help"]).action).toBe("help");
@@ -102,5 +102,19 @@ describe("sync-build", () => {
       .from(appState)
       .where(eq(appState.key, "gw2_build_id"));
     expect(state[0]?.value).toBe(1001);
+  });
+});
+
+describe("job registry", () => {
+  it("registers compute jobs under the shared compute lock", () => {
+    const jobs = createJobs(grantingLock);
+    const compute = jobs.filter((job) => job.name.startsWith("compute-"));
+    expect(compute.map((job) => job.name)).toEqual([
+      "compute-costs",
+      "compute-salvage",
+      "compute-front-page",
+      "compute-all",
+    ]);
+    expect(compute.every((job) => job.lockName === "compute")).toBe(true);
   });
 });

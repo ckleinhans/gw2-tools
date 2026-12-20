@@ -1,11 +1,16 @@
 import type { JobContext, JobFn, JobOptions } from "../context.js";
 import { runJob, type JobOutcome, type LockProvider } from "../runner.js";
 import { makeSyncBuild } from "./build.js";
-import { computeCosts, computeFrontPage, computeSalvage } from "./compute.js";
+import {
+  computeAll,
+  computeCosts,
+  computeFrontPage,
+  computeSalvage,
+} from "./compute.js";
 import { downsampleHistory } from "./downsample.js";
 import { syncExchange } from "./exchange.js";
 import { syncItems } from "./items.js";
-import { syncPrices } from "./prices.js";
+import { makeSyncPrices } from "./prices.js";
 import { syncRecipes } from "./recipes.js";
 import { syncWiki } from "./wiki.js";
 
@@ -57,7 +62,7 @@ export function createJobs(lock: LockProvider): JobDefinition[] {
     {
       name: "sync-prices",
       description: "Next 1/10 of trading-post prices + hourly history bucket",
-      fn: syncPrices,
+      fn: makeSyncPrices(trigger),
     },
     {
       name: "sync-exchange",
@@ -87,6 +92,12 @@ export function createJobs(lock: LockProvider): JobDefinition[] {
       name: "compute-front-page",
       description: "Spread/craft/delta rankings -> front_page_rankings",
       fn: computeFrontPage,
+      lockName: "compute",
+    },
+    {
+      name: "compute-all",
+      description: "All compute scopes from one snapshot (scheduled/triggered)",
+      fn: computeAll,
       lockName: "compute",
     },
     {

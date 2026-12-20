@@ -6,7 +6,9 @@ import type { JobOptions } from "./context.js";
  * never overlap itself; the Postgres advisory lock additionally guards
  * against other processes. Schedules:
  *
- *   sync-prices        every 1 minute  (full catalog ≈ every 10 min)
+ *   sync-prices        every 1 minute  (full catalog ≈ every 10 min;
+ *                      a completed cycle triggers compute-all)
+ *   compute-all        hourly safety (price-cycle trigger is primary)
  *   sync-build         hourly, triggers items+recipes on build change
  *   sync-exchange      hourly
  *   sync-items         daily safety (incremental), plus on build change
@@ -34,6 +36,15 @@ export const SCHEDULE: readonly ScheduleEntry[] = [
     job: "sync-prices",
     intervalMs: MINUTE,
     initialDelayMs: 5_000,
+    options: { triggerComputeOnCycle: true },
+  },
+  {
+    // Safety net if the price-cycle trigger is missed (skipped lock,
+    // stalled prices): recompute at most hourly from whatever inputs
+    // exist; freshness metadata labels stale inputs provisional.
+    job: "compute-all",
+    intervalMs: HOUR,
+    initialDelayMs: 20 * MINUTE,
     options: {},
   },
   {
