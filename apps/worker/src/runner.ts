@@ -100,9 +100,12 @@ export async function runJob(
   ctx: JobContext,
   options: JobOptions,
   lock: LockProvider,
+  lockName: string = name,
 ): Promise<JobOutcome> {
   const startedAt = ctx.now();
-  const release = await lock.acquire(name);
+  // Jobs that write the same tables share a lockName (all compute
+  // jobs use "compute") so differently-named runs cannot race.
+  const release = await lock.acquire(lockName);
   if (release === null) {
     await ctx.db.insert(jobRuns).values({
       jobName: name,

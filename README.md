@@ -61,7 +61,9 @@ Seed is idempotent. Least-privilege roles for deployed environments:
 ## Ingestion worker
 
 Jobs, schedules, bootstrap order, and the wiki (GFDL) ingestion safety
-model: [README.md](README.md). Quick version:
+model: [README.md](README.md). Compute/materialization
+(solver costs, EV and front-page rankings, freshness/provisional
+labeling): [README.md](README.md). Quick version:
 `worker` runs the scheduler daemon, `worker <job> [--full] [--trigger]`
 runs one job, `worker list` lists them.
 

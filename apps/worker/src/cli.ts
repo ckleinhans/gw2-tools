@@ -16,7 +16,8 @@ import { WikiSmwClient } from "./wiki/client.js";
  *   worker --help          usage
  *
  * `--full` applies to sync-items; `--trigger` to sync-build (run
- * sync-items + sync-recipes when the build changed). Exit codes: 0
+ * sync-items + sync-recipes when the build changed) and sync-prices
+ * (run compute-all when a full price cycle completes). Exit codes: 0
  * success/skipped, 1 job error, 2 usage error.
  */
 
@@ -36,8 +37,10 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   const options: JobOptions = {};
   for (const flag of rest) {
     if (flag === "--full") options.full = true;
-    else if (flag === "--trigger") options.triggerOnChange = true;
-    else throw new Error(`unknown flag ${flag} (see --help)`);
+    else if (flag === "--trigger") {
+      options.triggerOnChange = true;
+      options.triggerComputeOnCycle = true;
+    } else throw new Error(`unknown flag ${flag} (see --help)`);
   }
   return { action: "run", job: first, options };
 }
@@ -55,7 +58,8 @@ export function usage(jobs: readonly JobDefinition[]): string {
     ...jobs.map((job) => `  ${job.name.padEnd(20)} ${job.description}`),
     "",
     "Flags: --full (sync-items: re-fetch all),",
-    "       --trigger (sync-build: sync items+recipes on build change)",
+    "       --trigger (sync-build: items+recipes on change;",
+    "                  sync-prices: compute-all on cycle complete)",
     "Environment: DATABASE_URL (required for daemon and job runs)",
   ];
   return lines.join("\n");
@@ -104,7 +108,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const runNamed = (name: string, options: JobOptions) => {
     const job = jobs.find((candidate) => candidate.name === name);
     if (!job) throw new Error(`unknown job ${name} (see: worker list)`);
-    return runJob(job.name, job.fn, ctx, options, lock);
+    return runJob(job.name, job.fn, ctx, options, lock, job.lockName);
   };
 
   try {

@@ -6,6 +6,8 @@ describe("scheduler", () => {
   it("has the documented schedules", () => {
     const byJob = new Map(SCHEDULE.map((entry) => [entry.job, entry]));
     expect(byJob.get("sync-prices")?.intervalMs).toBe(60_000);
+    expect(byJob.get("sync-prices")?.options.triggerComputeOnCycle).toBe(true);
+    expect(byJob.get("compute-all")?.intervalMs).toBe(3_600_000);
     expect(byJob.get("sync-build")?.intervalMs).toBe(3_600_000);
     expect(byJob.get("sync-build")?.options.triggerOnChange).toBe(true);
     expect(byJob.get("sync-exchange")?.intervalMs).toBe(3_600_000);

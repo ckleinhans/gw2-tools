@@ -46,6 +46,8 @@ export interface JobOptions {
   full?: boolean;
   /** sync-build only: run sync-items + sync-recipes when the build changed. */
   triggerOnChange?: boolean;
+  /** sync-prices only: run compute-all when a full price cycle completes. */
+  triggerComputeOnCycle?: boolean;
   /** sync-wiki only: minimum resolved rows per dataset (see wiki job). */
   wikiMinCounts?: { forge: number; vendor: number; container: number };
 }

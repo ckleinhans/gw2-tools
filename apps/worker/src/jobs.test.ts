@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { syncExchange } from "./jobs/exchange.js";
 import { syncItems } from "./jobs/items.js";
-import { syncPrices } from "./jobs/prices.js";
+import { makeSyncPrices, syncPrices } from "./jobs/prices.js";
 import { syncRecipes } from "./jobs/recipes.js";
 import { downsampleHistory } from "./jobs/downsample.js";
 import {
@@ -320,5 +320,73 @@ describe("downsample-history", () => {
     const again = await downsampleHistory(ctx, {});
     expect(again.rowsProcessed).toBe(0);
     expect(await db.select().from(priceHistory)).toHaveLength(3);
+  });
+});
+
+describe("sync-prices compute trigger", () => {
+  it("triggers compute-all only when a full cycle completes", async () => {
+    const db = await freshDb();
+    const ids = Array.from({ length: 20 }, (_, i) => i + 1);
+    await db
+      .insert(items)
+      .values(ids.map((id) => ({ id, name: `Item ${id}`, type: "T" })));
+    const api = fakeApi({
+      priceIds: async () => ids,
+      prices: bulk(
+        ids.map((id) =>
+          fakePrice(
+            id,
+            { quantity: 10, unit_price: 100 },
+            { quantity: 5, unit_price: 120 },
+          ),
+        ),
+      ),
+    });
+    const triggered: string[] = [];
+    const job = makeSyncPrices(async (name) => {
+      triggered.push(name);
+      return { status: "success" };
+    });
+    const ctx = fakeContext(db, { api });
+
+    // First chunk of 10: cycle not complete, no trigger.
+    const first = await job(ctx, { triggerComputeOnCycle: true });
+    expect(first.details).toMatchObject({
+      cycleComplete: false,
+      triggeredCompute: null,
+    });
+    expect(triggered).toEqual([]);
+
+    let last = first;
+    for (let i = 0; i < 9; i++) {
+      last = await job(ctx, { triggerComputeOnCycle: true });
+    }
+    expect(last.details).toMatchObject({
+      cycleComplete: true,
+      triggeredCompute: "success",
+    });
+    expect(triggered).toEqual(["compute-all"]);
+  });
+
+  it("compute failure does not fail the price sync", async () => {
+    const db = await freshDb();
+    await db.insert(items).values({ id: 1, name: "Ore", type: "T" });
+    const api = fakeApi({
+      priceIds: async () => [1],
+      prices: bulk([
+        fakePrice(
+          1,
+          { quantity: 10, unit_price: 100 },
+          { quantity: 5, unit_price: 120 },
+        ),
+      ]),
+    });
+    const job = makeSyncPrices(async () => ({ status: "error" }));
+    const result = await job(fakeContext(db, { api }), {
+      triggerComputeOnCycle: true,
+    });
+    expect(result.rowsProcessed).toBe(1);
+    expect(result.details).toMatchObject({ triggeredCompute: "error" });
+    expect(await db.select().from(pricesCurrent)).toHaveLength(1);
   });
 });
