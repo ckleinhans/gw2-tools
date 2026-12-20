@@ -20,6 +20,20 @@ pnpm monorepo (Node 24):
 
 ## Running locally
 
+Full stack (web + worker + Postgres) with Docker Compose:
+
+    cp .env.example .env   # then set a real POSTGRES_PASSWORD in .env
+    docker compose up --build
+
+Web on http://localhost:3000; Postgres on 127.0.0.1:5432 (localhost only,
+for dev tooling). `docker compose down` stops the stack; add `-v` to also
+delete the database volume. Web and worker share one image built from the
+root `Dockerfile` (worker overrides the command); the image contains no
+secrets — configuration arrives via `.env`, which is
+gitignored.
+
+Web app only, without Docker (placeholder content until data components land):
+
     pnpm install
     pnpm dev          # web app on http://localhost:3000
 
@@ -30,9 +44,6 @@ Checks (also run in CI):
     pnpm format:check
     pnpm test
     pnpm build
-
-Docker Compose stack (web + worker + Postgres) lands with the deployment
-component; until then the web app runs standalone with placeholder content.
 
 ## License
 
