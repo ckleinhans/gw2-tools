@@ -85,6 +85,8 @@ export const recipeIngredients = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.recipeId, t.position] }),
+    // Item detail "used in" lookup filters by ingredient item.
+    index("recipe_ingredients_item_idx").on(t.itemId),
     check(
       "ingredient_item_xor_currency",
       sql`(${t.itemId} IS NULL) <> (${t.currencyId} IS NULL)`,
@@ -106,6 +108,8 @@ export const pricesCurrent = pgTable(
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
   (t) => [
+    // getLatestPriceAt orders by updated_at desc limit 1 per page.
+    index("prices_current_updated_idx").on(t.updatedAt),
     check(
       "prices_non_negative",
       sql`coalesce(${t.buyPrice},0) >= 0 AND coalesce(${t.sellPrice},0) >= 0`,
@@ -136,30 +140,41 @@ export const priceHistory = pgTable(
   ],
 );
 
-export const computedCosts = pgTable("computed_costs", {
-  itemId: integer("item_id")
-    .primaryKey()
-    .references(() => items.id),
-  recipeId: integer("recipe_id").references(() => recipes.id),
-  method: text("method").notNull(), // craft | buy | vendor | forge | ...
-  costToCraft: copper("cost_to_craft"),
-  directBuy: copper("direct_buy"),
-  sellValue: copper("sell_value"),
-  profit: copper("profit"),
-  breakdown: jsonb("breakdown").$type<Record<string, unknown>>(),
-  computedAt: ts("computed_at").notNull().defaultNow(),
-});
+export const computedCosts = pgTable(
+  "computed_costs",
+  {
+    itemId: integer("item_id")
+      .primaryKey()
+      .references(() => items.id),
+    recipeId: integer("recipe_id").references(() => recipes.id),
+    method: text("method").notNull(), // craft | buy | vendor | forge | ...
+    costToCraft: copper("cost_to_craft"),
+    directBuy: copper("direct_buy"),
+    sellValue: copper("sell_value"),
+    profit: copper("profit"),
+    breakdown: jsonb("breakdown").$type<Record<string, unknown>>(),
+    computedAt: ts("computed_at").notNull().defaultNow(),
+  },
+  (t) => [
+    // Recipes tool sorts/filters by profit over all computed rows.
+    index("computed_costs_profit_idx").on(t.profit),
+  ],
+);
 
-export const forgeRecipes = pgTable("forge_recipes", {
-  id: serial("id").primaryKey(),
-  outputItemId: integer("output_item_id")
-    .notNull()
-    .references(() => items.id),
-  outputCount: integer("output_count").notNull().default(1),
-  source: text("source").notNull().default("wiki"),
-  notes: text("notes"),
-  updatedAt: ts("updated_at").notNull().defaultNow(),
-});
+export const forgeRecipes = pgTable(
+  "forge_recipes",
+  {
+    id: serial("id").primaryKey(),
+    outputItemId: integer("output_item_id")
+      .notNull()
+      .references(() => items.id),
+    outputCount: integer("output_count").notNull().default(1),
+    source: text("source").notNull().default("wiki"),
+    notes: text("notes"),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("forge_recipes_output_idx").on(t.outputItemId)],
+);
 
 export const forgeIngredients = pgTable(
   "forge_ingredients",
@@ -174,6 +189,7 @@ export const forgeIngredients = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.forgeRecipeId, t.position] }),
+    index("forge_ingredients_item_idx").on(t.itemId),
     check(
       "forge_ingredient_xor",
       sql`(${t.itemId} IS NULL) <> (${t.currencyId} IS NULL)`,
