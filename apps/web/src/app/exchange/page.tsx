@@ -190,7 +190,7 @@ export default async function ExchangePage() {
           </EmptyState>
         ) : (
           <div className="overflow-hidden rounded-xl border">
-            <Table>
+            <Table className="min-w-[44rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Currency</TableHead>

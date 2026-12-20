@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { FreshnessLine } from "@/components/freshness";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
+import { RankingsTable } from "@/components/rankings-table";
 import { Sparkline } from "@/components/sparkline";
 import {
   formatAge,
@@ -86,6 +87,48 @@ describe("XSS regression (audit S3 tombstone)", () => {
       <ItemLink id={1} name="Evil" icon="https://evil.example.com/x.png" />,
     );
     expect(html).not.toContain("evil.example.com");
+  });
+});
+
+describe("table overlap regression (long item names)", () => {
+  const longName = "Berserker's Seer Mantle of Infiltration";
+
+  it("bounds ItemLink to its cell and truncates with a title tooltip", () => {
+    const html = renderToString(<ItemLink id={1} name={longName} />);
+    expect(html).toContain(
+      'title="Berserker&#x27;s Seer Mantle of Infiltration"',
+    );
+    expect(html).toContain("max-w-full");
+    expect(html).toContain("min-w-0 truncate");
+    expect(html).not.toContain("inline-flex");
+  });
+
+  it("renders rankings with fixed layout and no-wrap numeric cells", () => {
+    const html = renderToString(
+      <RankingsTable
+        metricKind="copper"
+        metricLabel="Profit"
+        rows={[
+          {
+            rank: 1,
+            itemId: 1,
+            name: longName,
+            icon: null,
+            rarity: "Exotic",
+            metric: 220_204,
+            buyPrice: 100,
+            sellPrice: 550_000,
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain("table-fixed");
+    expect(html).toContain("min-w-[36rem]");
+    expect(html).toContain("<colgroup>");
+    expect(html).toContain("whitespace-nowrap text-right tabular-nums");
+    expect(html).toContain(
+      'title="Berserker&#x27;s Seer Mantle of Infiltration"',
+    );
   });
 });
 

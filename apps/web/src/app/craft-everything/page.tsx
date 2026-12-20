@@ -164,7 +164,7 @@ export default async function CraftEverythingPage({
               Disciplines
             </h2>
             <div className="overflow-hidden rounded-xl border">
-              <Table>
+              <Table className="min-w-[52rem]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Discipline</TableHead>
@@ -252,7 +252,7 @@ export default async function CraftEverythingPage({
               </EmptyState>
             ) : (
               <div className="overflow-hidden rounded-xl border">
-                <Table>
+                <Table className="min-w-[52rem]">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Discipline</TableHead>

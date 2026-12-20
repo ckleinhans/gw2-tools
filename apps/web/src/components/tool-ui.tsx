@@ -214,7 +214,7 @@ export function PercentCell({
   return (
     <span
       className={cn(
-        "tabular-nums",
+        "whitespace-nowrap tabular-nums",
         value !== null && value > 0 && "text-profit",
         value !== null && value < 0 && "text-loss",
       )}
@@ -235,7 +235,7 @@ export function IngredientsList({
   return (
     <ul className="flex flex-col gap-0.5">
       {ingredients.map((ingredient, index) => (
-        <li key={index} className="flex items-center gap-1.5 whitespace-nowrap">
+        <li key={index} className="flex min-w-0 items-center gap-1.5">
           <span className="tabular-nums text-muted-foreground">
             {formatCount(ingredient.count)}×
           </span>
@@ -267,10 +267,7 @@ export function DropsDetails({ drops }: { drops: DropDetail[] }) {
       </summary>
       <ul className="mt-1 flex flex-col gap-0.5">
         {drops.map((drop, index) => (
-          <li
-            key={index}
-            className="flex items-center gap-1.5 whitespace-nowrap text-sm"
-          >
+          <li key={index} className="flex min-w-0 items-center gap-1.5 text-sm">
             <span className="tabular-nums text-muted-foreground">
               {drop.averageCount.toLocaleString("en-US", {
                 maximumFractionDigits: 4,
