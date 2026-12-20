@@ -1,0 +1,24 @@
+# Reference material: never deployed, never in the image.
+
+# VCS and local state
+.git
+.github
+
+# Dependencies and build output (rebuilt in the image)
+node_modules
+**/node_modules
+.next
+**/.next
+dist
+**/dist
+*.tsbuildinfo
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+
+# Misc
+.DS_Store
+._*
+*.log
