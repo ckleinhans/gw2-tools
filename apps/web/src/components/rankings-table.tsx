@@ -42,12 +42,12 @@ function MetricValue({
   kind: MetricKind;
 }) {
   if (kind === "copper") {
-    return <Money copper={metric === null ? null : Math.round(metric)} signed />;
+    return (
+      <Money copper={metric === null ? null : Math.round(metric)} signed />
+    );
   }
   const text =
-    kind === "fraction"
-      ? formatFractionPercent(metric)
-      : formatPercent(metric);
+    kind === "fraction" ? formatFractionPercent(metric) : formatPercent(metric);
   return (
     <span
       className={cn(
@@ -127,8 +127,8 @@ export function RankingsTable({
   if (rows.length === 0) {
     return (
       <p className="px-4 py-6 text-sm text-muted-foreground">
-        No entries yet — this ranking fills in once prices and compute data
-        are available.
+        No entries yet — this ranking fills in once prices and compute data are
+        available.
       </p>
     );
   }
@@ -151,9 +151,7 @@ export function RankingsTable({
                           ? "descending"
                           : undefined
                     }
-                    className={cn(
-                      header.column.id !== "name" && "text-right",
-                    )}
+                    className={cn(header.column.id !== "name" && "text-right")}
                   >
                     <button
                       type="button"

@@ -74,9 +74,7 @@ export function FreshnessLine({
       {freshness.provisional && (
         <Badge
           variant="warning"
-          title={freshness.provisionalReasons
-            .map(provisionalLabel)
-            .join("; ")}
+          title={freshness.provisionalReasons.map(provisionalLabel).join("; ")}
         >
           <AlertTriangle className="size-3" aria-hidden />
           Provisional

@@ -27,12 +27,10 @@ export function rarityClass(rarity: string | null | undefined): string {
  */
 export function ItemIcon({
   icon,
-  name,
   size = 24,
   className,
 }: {
   icon: string | null | undefined;
-  name: string;
   size?: number;
   className?: string;
 }) {
@@ -40,7 +38,10 @@ export function ItemIcon({
   if (icon) {
     try {
       const url = new URL(icon);
-      if (url.protocol === "https:" && url.hostname === "render.guildwars2.com") {
+      if (
+        url.protocol === "https:" &&
+        url.hostname === "render.guildwars2.com"
+      ) {
         src = url.toString();
       }
     } catch {
@@ -93,7 +94,7 @@ export function ItemLink({
         className,
       )}
     >
-      <ItemIcon icon={icon} name={name} size={iconSize} />
+      <ItemIcon icon={icon} size={iconSize} />
       <span className="truncate">{name}</span>
     </Link>
   );

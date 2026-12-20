@@ -83,11 +83,7 @@ describe("XSS regression (audit S3 tombstone)", () => {
 
   it("drops non-ArenaNet icon URLs", () => {
     const html = renderToString(
-      <ItemLink
-        id={1}
-        name="Evil"
-        icon="https://evil.example.com/x.png"
-      />,
+      <ItemLink id={1} name="Evil" icon="https://evil.example.com/x.png" />,
     );
     expect(html).not.toContain("evil.example.com");
   });

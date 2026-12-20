@@ -20,9 +20,7 @@ export function EmptyState({
     >
       <p className="font-medium">{title}</p>
       {children && (
-        <div className="max-w-md text-sm text-muted-foreground">
-          {children}
-        </div>
+        <div className="max-w-md text-sm text-muted-foreground">{children}</div>
       )}
     </div>
   );

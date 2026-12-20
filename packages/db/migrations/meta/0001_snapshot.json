@@ -102,12 +102,8 @@
           "name": "computed_costs_item_id_items_id_fk",
           "tableFrom": "computed_costs",
           "tableTo": "items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -115,12 +111,8 @@
           "name": "computed_costs_recipe_id_recipes_id_fk",
           "tableFrom": "computed_costs",
           "tableTo": "recipes",
-          "columnsFrom": [
-            "recipe_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["recipe_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -207,12 +199,8 @@
           "name": "container_drops_container_item_id_items_id_fk",
           "tableFrom": "container_drops",
           "tableTo": "items",
-          "columnsFrom": [
-            "container_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["container_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -220,12 +208,8 @@
           "name": "container_drops_drop_item_id_items_id_fk",
           "tableFrom": "container_drops",
           "tableTo": "items",
-          "columnsFrom": [
-            "drop_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["drop_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -233,12 +217,8 @@
           "name": "container_drops_currency_id_currencies_id_fk",
           "tableFrom": "container_drops",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "currency_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["currency_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -438,12 +418,8 @@
           "name": "forge_ingredients_forge_recipe_id_forge_recipes_id_fk",
           "tableFrom": "forge_ingredients",
           "tableTo": "forge_recipes",
-          "columnsFrom": [
-            "forge_recipe_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["forge_recipe_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -451,12 +427,8 @@
           "name": "forge_ingredients_item_id_items_id_fk",
           "tableFrom": "forge_ingredients",
           "tableTo": "items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -464,12 +436,8 @@
           "name": "forge_ingredients_currency_id_currencies_id_fk",
           "tableFrom": "forge_ingredients",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "currency_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["currency_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -477,10 +445,7 @@
       "compositePrimaryKeys": {
         "forge_ingredients_forge_recipe_id_position_pk": {
           "name": "forge_ingredients_forge_recipe_id_position_pk",
-          "columns": [
-            "forge_recipe_id",
-            "position"
-          ]
+          "columns": ["forge_recipe_id", "position"]
         }
       },
       "uniqueConstraints": {},
@@ -543,12 +508,8 @@
           "name": "forge_recipes_output_item_id_items_id_fk",
           "tableFrom": "forge_recipes",
           "tableTo": "items",
-          "columnsFrom": [
-            "output_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["output_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -601,12 +562,8 @@
           "name": "front_page_rankings_item_id_items_id_fk",
           "tableFrom": "front_page_rankings",
           "tableTo": "items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -614,10 +571,7 @@
       "compositePrimaryKeys": {
         "front_page_rankings_category_rank_pk": {
           "name": "front_page_rankings_category_rank_pk",
-          "columns": [
-            "category",
-            "rank"
-          ]
+          "columns": ["category", "rank"]
         }
       },
       "uniqueConstraints": {},
@@ -945,12 +899,8 @@
           "name": "price_history_item_id_items_id_fk",
           "tableFrom": "price_history",
           "tableTo": "items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -958,11 +908,7 @@
       "compositePrimaryKeys": {
         "price_history_item_id_resolution_bucket_start_pk": {
           "name": "price_history_item_id_resolution_bucket_start_pk",
-          "columns": [
-            "item_id",
-            "resolution",
-            "bucket_start"
-          ]
+          "columns": ["item_id", "resolution", "bucket_start"]
         }
       },
       "uniqueConstraints": {},
@@ -1023,12 +969,8 @@
           "name": "prices_current_item_id_items_id_fk",
           "tableFrom": "prices_current",
           "tableTo": "items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1085,12 +1027,8 @@
           "name": "recipe_ingredients_recipe_id_recipes_id_fk",
           "tableFrom": "recipe_ingredients",
           "tableTo": "recipes",
-          "columnsFrom": [
-            "recipe_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["recipe_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1098,12 +1036,8 @@
           "name": "recipe_ingredients_item_id_items_id_fk",
           "tableFrom": "recipe_ingredients",
           "tableTo": "items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1111,12 +1045,8 @@
           "name": "recipe_ingredients_currency_id_currencies_id_fk",
           "tableFrom": "recipe_ingredients",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "currency_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["currency_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1124,10 +1054,7 @@
       "compositePrimaryKeys": {
         "recipe_ingredients_recipe_id_position_pk": {
           "name": "recipe_ingredients_recipe_id_position_pk",
-          "columns": [
-            "recipe_id",
-            "position"
-          ]
+          "columns": ["recipe_id", "position"]
         }
       },
       "uniqueConstraints": {},
@@ -1230,12 +1157,8 @@
           "name": "recipes_output_item_id_items_id_fk",
           "tableFrom": "recipes",
           "tableTo": "items",
-          "columnsFrom": [
-            "output_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["output_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1318,12 +1241,8 @@
           "name": "salvage_entries_item_id_items_id_fk",
           "tableFrom": "salvage_entries",
           "tableTo": "items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1331,12 +1250,8 @@
           "name": "salvage_entries_kit_item_id_items_id_fk",
           "tableFrom": "salvage_entries",
           "tableTo": "items",
-          "columnsFrom": [
-            "kit_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["kit_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1344,12 +1259,8 @@
           "name": "salvage_entries_result_item_id_items_id_fk",
           "tableFrom": "salvage_entries",
           "tableTo": "items",
-          "columnsFrom": [
-            "result_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["result_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1438,12 +1349,8 @@
           "name": "vendor_offers_item_id_items_id_fk",
           "tableFrom": "vendor_offers",
           "tableTo": "items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1451,12 +1358,8 @@
           "name": "vendor_offers_currency_id_currencies_id_fk",
           "tableFrom": "vendor_offers",
           "tableTo": "currencies",
-          "columnsFrom": [
-            "currency_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["currency_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }

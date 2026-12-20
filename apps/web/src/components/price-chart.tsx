@@ -28,8 +28,13 @@ export function PriceChart({ history }: { history: PricePoint[] }) {
   const [failed, setFailed] = useState(false);
 
   const points = useMemo(() => {
-    if (rangeDays === null) return history;
-    const cutoff = Date.now() - rangeDays * 24 * 60 * 60 * 1000;
+    if (rangeDays === null || history.length === 0) return history;
+    // Range is relative to the newest data point, not wall-clock now,
+    // so stale data still charts its most recent window.
+    const newest = Math.max(
+      ...history.map((point) => new Date(point.t).getTime()),
+    );
+    const cutoff = newest - rangeDays * 24 * 60 * 60 * 1000;
     const filtered = history.filter(
       (point) => new Date(point.t).getTime() >= cutoff,
     );
@@ -125,8 +130,8 @@ export function PriceChart({ history }: { history: PricePoint[] }) {
   if (history.length < 2) {
     return (
       <p className="py-6 text-sm text-muted-foreground">
-        Not enough price history yet — history accumulates as the worker
-        records prices over time.
+        Not enough price history yet — history accumulates as the worker records
+        prices over time.
       </p>
     );
   }

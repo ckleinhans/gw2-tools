@@ -33,8 +33,7 @@ export function Sparkline({
     .map((value, index) => {
       if (value === null || !Number.isFinite(value)) return null;
       const x = pad + (index / (values.length - 1)) * (width - pad * 2);
-      const y =
-        height - pad - ((value - min) / span) * (height - pad * 2);
+      const y = height - pad - ((value - min) / span) * (height - pad * 2);
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .filter((point): point is string => point !== null)

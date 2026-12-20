@@ -31,13 +31,12 @@ export async function GET(
     if (!db) throw unavailable();
     const item = await getItemDetail(db, itemId);
     if (!item) throw notFound("Item not found");
-    const [recipes, vendorOffers, forgeRecipes, freshness] =
-      await Promise.all([
-        getItemRecipes(db, itemId),
-        getVendorOffers(db, itemId),
-        getForgeRecipes(db, itemId),
-        getFreshness(db),
-      ]);
+    const [recipes, vendorOffers, forgeRecipes, freshness] = await Promise.all([
+      getItemRecipes(db, itemId),
+      getVendorOffers(db, itemId),
+      getForgeRecipes(db, itemId),
+      getFreshness(db),
+    ]);
     return jsonOk(
       { itemId, recipes, vendorOffers, forgeRecipes, freshness },
       CACHE.item,

@@ -33,10 +33,7 @@ const paramsSchema = z.object({
   page: z.coerce.number().int().min(1).max(200).catch(1),
 });
 
-function pageHref(
-  params: z.infer<typeof paramsSchema>,
-  page: number,
-): string {
+function pageHref(params: z.infer<typeof paramsSchema>, page: number): string {
   const search = new URLSearchParams();
   if (params.q) search.set("q", params.q);
   if (params.sort !== "relevance") search.set("sort", params.sort);
@@ -106,10 +103,7 @@ export default async function ItemsPage({
           />
         </div>
         <div>
-          <label
-            htmlFor="item-sort"
-            className="mb-1 block text-sm font-medium"
-          >
+          <label htmlFor="item-sort" className="mb-1 block text-sm font-medium">
             Sort
           </label>
           <select
@@ -158,8 +152,8 @@ export default async function ItemsPage({
           <p className="text-sm text-muted-foreground" role="status">
             {page.total.toLocaleString("en-US")} item
             {page.total === 1 ? "" : "s"}
-            {params.q ? ` matching “${params.q}”` : ""} · page {params.page}{" "}
-            of {totalPages.toLocaleString("en-US")}
+            {params.q ? ` matching “${params.q}”` : ""} · page {params.page} of{" "}
+            {totalPages.toLocaleString("en-US")}
           </p>
           <SearchResults results={page.results} />
           {totalPages > 1 && (
@@ -178,9 +172,7 @@ export default async function ItemsPage({
               )}
               {params.page < totalPages ? (
                 <Button asChild variant="outline" size="sm">
-                  <Link href={pageHref(params, params.page + 1)}>
-                    Next →
-                  </Link>
+                  <Link href={pageHref(params, params.page + 1)}>Next →</Link>
                 </Button>
               ) : (
                 <span />

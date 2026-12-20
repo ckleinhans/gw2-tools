@@ -80,9 +80,7 @@ describe("internal API routes (pglite fixture)", () => {
   });
 
   it("rankings rejects unknown category", async () => {
-    const response = await rankings(
-      request("/api/rankings?category=nope"),
-    );
+    const response = await rankings(request("/api/rankings?category=nope"));
     expect(response.status).toBe(400);
   });
 

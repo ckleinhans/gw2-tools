@@ -12,14 +12,14 @@ export function SiteFooter() {
         <WikiAttribution />
         <p className="text-xs">
           © ArenaNet LLC. All rights reserved. NCSOFT, ArenaNet, Guild Wars,
-          Guild Wars 2, GW2, and all associated logos and designs are
-          trademarks or registered trademarks of NCSOFT Corporation. All
-          other trademarks are the property of their respective owners.
+          Guild Wars 2, GW2, and all associated logos and designs are trademarks
+          or registered trademarks of NCSOFT Corporation. All other trademarks
+          are the property of their respective owners.
         </p>
         <p className="text-xs">
-          Prices and profit figures are estimates from trading-post data and
-          can change before you act on them. Nothing here is financial
-          advice, in-game or otherwise.
+          Prices and profit figures are estimates from trading-post data and can
+          change before you act on them. Nothing here is financial advice,
+          in-game or otherwise.
         </p>
       </div>
     </footer>

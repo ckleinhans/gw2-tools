@@ -50,9 +50,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@gw2-tools/core", "@gw2-tools/db", "@gw2-tools/gw2-api"],
   images: {
     // Item icons hotlinked from ArenaNet's render CDN only.
-    remotePatterns: [
-      { protocol: "https", hostname: "render.guildwars2.com" },
-    ],
+    remotePatterns: [{ protocol: "https", hostname: "render.guildwars2.com" }],
   },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];

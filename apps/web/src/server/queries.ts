@@ -151,9 +151,7 @@ export async function searchItems(
   const { limit, offset } = params;
   if (!db) return { results: [], total: 0, limit, offset };
   const q = params.q.trim().toLowerCase();
-  const tradableClause = params.tradableOnly
-    ? sql`and i.tradable`
-    : sql``;
+  const tradableClause = params.tradableOnly ? sql`and i.tradable` : sql``;
   const matchClause =
     q === ""
       ? sql`true`
@@ -189,21 +187,19 @@ export async function searchItems(
   ]);
 
   return {
-    results: rowsResult.rows.map(
-      (row): ItemSummary => ({
-        id: row.id,
-        name: row.name,
-        type: row.type,
-        rarity: row.rarity,
-        level: row.level,
-        icon: row.icon,
-        tradable: row.tradable,
-        buyPrice: row.buy_price,
-        sellPrice: row.sell_price,
-        buyQuantity: row.buy_quantity,
-        sellQuantity: row.sell_quantity,
-      }),
-    ),
+    results: rowsResult.rows.map((row): ItemSummary => ({
+      id: row.id,
+      name: row.name,
+      type: row.type,
+      rarity: row.rarity,
+      level: row.level,
+      icon: row.icon,
+      tradable: row.tradable,
+      buyPrice: row.buy_price,
+      sellPrice: row.sell_price,
+      buyQuantity: row.buy_quantity,
+      sellQuantity: row.sell_quantity,
+    })),
     total: countResult.rows[0]?.total ?? 0,
     limit,
     offset,
@@ -504,9 +500,7 @@ export function selectHistory(
     if (selected.length > 0) {
       if (range === "all") {
         // Weekly buckets predate daily retention; merge both tiers.
-        const merged = points.filter(
-          (point) => point.resolution !== "hourly",
-        );
+        const merged = points.filter((point) => point.resolution !== "hourly");
         return merged.sort((a, b) => a.t.localeCompare(b.t));
       }
       return selected.sort((a, b) => a.t.localeCompare(b.t));
@@ -604,10 +598,7 @@ export async function getItemDetail(
 
 // --- Recipes ------------------------------------------------------------------
 
-async function loadRecipes(
-  db: Db,
-  recipeIds: number[],
-): Promise<Recipe[]> {
+async function loadRecipes(db: Db, recipeIds: number[]): Promise<Recipe[]> {
   if (recipeIds.length === 0) return [];
   const [recipeRows, ingredientRows] = await Promise.all([
     db.select().from(recipes).where(inArray(recipes.id, recipeIds)),
@@ -615,7 +606,10 @@ async function loadRecipes(
       .select()
       .from(recipeIngredients)
       .where(inArray(recipeIngredients.recipeId, recipeIds))
-      .orderBy(asc(recipeIngredients.recipeId), asc(recipeIngredients.position)),
+      .orderBy(
+        asc(recipeIngredients.recipeId),
+        asc(recipeIngredients.position),
+      ),
   ]);
 
   const itemIds = new Set<number>();
@@ -805,13 +799,9 @@ export async function getForgeRecipes(
       .map((row) => ({
         itemId: row.itemId,
         itemName:
-          row.itemId !== null
-            ? (itemById.get(row.itemId)?.name ?? null)
-            : null,
+          row.itemId !== null ? (itemById.get(row.itemId)?.name ?? null) : null,
         itemIcon:
-          row.itemId !== null
-            ? (itemById.get(row.itemId)?.icon ?? null)
-            : null,
+          row.itemId !== null ? (itemById.get(row.itemId)?.icon ?? null) : null,
         currencyId: row.currencyId,
         currencyName:
           row.currencyId !== null

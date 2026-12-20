@@ -43,10 +43,10 @@ export default async function HomePage() {
           Guild Wars 2 profit rankings
         </h1>
         <p className="max-w-2xl text-muted-foreground">
-          Crafting, trading-post spread, price movement, salvage, container,
-          and Mystic Forge opportunities, recomputed from live trading-post
-          prices on every price cycle. Unofficial fan tools — not affiliated
-          with ArenaNet.
+          Crafting, trading-post spread, price movement, salvage, container, and
+          Mystic Forge opportunities, recomputed from live trading-post prices
+          on every price cycle. Unofficial fan tools — not affiliated with
+          ArenaNet.
         </p>
         <FreshnessLine freshness={freshness} />
       </div>

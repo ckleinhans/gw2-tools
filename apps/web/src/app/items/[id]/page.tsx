@@ -25,7 +25,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatAge, formatCount, itemHref, parseItemSegment } from "@/lib/format";
+import {
+  formatAge,
+  formatCount,
+  itemHref,
+  parseItemSegment,
+} from "@/lib/format";
 import {
   UNAVAILABLE_FRESHNESS,
   type ItemDetail,
@@ -63,8 +68,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const itemId = parseItemSegment((await params).id);
   if (itemId === null) return { title: "Item" };
-  const item = await safe("item-metadata", () =>
-    getItemDetail(getDb(), itemId),
+  const item = await safe(
+    "item-metadata",
+    () => getItemDetail(getDb(), itemId),
     null,
   );
   if (!item) return { title: "Item" };
@@ -141,9 +147,7 @@ function RecipeList({
                 {ingredient.itemId !== null ? (
                   <ItemLink
                     id={ingredient.itemId}
-                    name={
-                      ingredient.itemName ?? `Item ${ingredient.itemId}`
-                    }
+                    name={ingredient.itemName ?? `Item ${ingredient.itemId}`}
                     icon={ingredient.itemIcon}
                     iconSize={20}
                   />
@@ -166,8 +170,8 @@ function BreakdownSection({ item }: { item: ItemDetail }) {
   if (!computed) {
     return (
       <EmptyState title="No computed cost yet">
-        Craft/acquisition costs appear after the first compute cycle runs
-        over ingested prices.
+        Craft/acquisition costs appear after the first compute cycle runs over
+        ingested prices.
       </EmptyState>
     );
   }
@@ -175,7 +179,9 @@ function BreakdownSection({ item }: { item: ItemDetail }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Cheapest acquisition: {methodLabel(computed.method)}</CardTitle>
+        <CardTitle>
+          Cheapest acquisition: {methodLabel(computed.method)}
+        </CardTitle>
         <CardDescription>
           Computed {formatAge(computed.computedAt)} from buy-order pricing,
           assuming all recipes and disciplines are available.
@@ -210,9 +216,7 @@ function BreakdownSection({ item }: { item: ItemDetail }) {
                   </TableCell>
                   <TableCell>
                     {methodLabel(ingredient.method)}
-                    {ingredient.vendorName
-                      ? ` (${ingredient.vendorName})`
-                      : ""}
+                    {ingredient.vendorName ? ` (${ingredient.vendorName})` : ""}
                   </TableCell>
                   <TableCell className="text-right">
                     <Money copper={ingredient.totalCostCopper} />
@@ -323,7 +327,7 @@ export default async function ItemPage({
       </nav>
 
       <div className="flex flex-wrap items-start gap-4">
-        <ItemIcon icon={item.icon} name={item.name} size={64} />
+        <ItemIcon icon={item.icon} size={64} />
         <div className="flex min-w-0 flex-col gap-1.5">
           <h1
             className={`text-3xl font-bold tracking-tight ${rarityClass(item.rarity)}`}
@@ -386,7 +390,9 @@ export default async function ItemPage({
           sub={computed ? methodLabel(computed.method) : undefined}
         >
           <Money
-            copper={computed?.breakdown?.unitCostCopper ?? computed?.directBuy ?? null}
+            copper={
+              computed?.breakdown?.unitCostCopper ?? computed?.directBuy ?? null
+            }
           />
         </StatCard>
         <StatCard label="Cost to craft">
@@ -401,8 +407,8 @@ export default async function ItemPage({
         <CardHeader>
           <CardTitle>Price history</CardTitle>
           <CardDescription>
-            Trading-post buy-order and sell-list prices. Drag to zoom;
-            history depth grows as the worker records prices.
+            Trading-post buy-order and sell-list prices. Drag to zoom; history
+            depth grows as the worker records prices.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -497,8 +503,7 @@ export default async function ItemPage({
                         <ItemLink
                           id={ingredient.itemId}
                           name={
-                            ingredient.itemName ??
-                            `Item ${ingredient.itemId}`
+                            ingredient.itemName ?? `Item ${ingredient.itemId}`
                           }
                           icon={ingredient.itemIcon}
                           iconSize={20}
