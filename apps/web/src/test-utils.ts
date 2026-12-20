@@ -381,7 +381,10 @@ async function seed(db: Db): Promise<void> {
       currencyValues: {
         coin: { copperPerUnit: "1", via: "definition" },
         karma: { copperPerUnit: "2", via: "vendor_offer:1 (Test Vendor)" },
-        laurel: { copperPerUnit: "50", via: "exchange_recipe:1 (Laurel to ore)" },
+        laurel: {
+          copperPerUnit: "50",
+          via: "exchange_recipe:1 (Laurel to ore)",
+        },
         gem: { copperPerUnit: "200", via: "exchange:gems_to_gold" },
       },
       unpricedCurrencies: ["fractal-relic"],

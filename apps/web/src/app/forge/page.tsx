@@ -89,22 +89,29 @@ export default async function ForgePage({
         title="Mystic Forge"
         description={
           <>
-            Deterministic forge recipes priced per batch: ingredient
-            acquisition cost versus net sell value of the output. Chance
-            outcomes (rarity upgrades, precursor gambles) have no recipe
-            table here — use the calculator below with published research
-            rates instead of pretending they are exact.
+            Deterministic forge recipes priced per batch: ingredient acquisition
+            cost versus net sell value of the output. Chance outcomes (rarity
+            upgrades, precursor gambles) have no recipe table here — use the
+            calculator below with published research rates instead of pretending
+            they are exact.
           </>
         }
         freshness={freshness}
       />
 
-      <section aria-labelledby="forge-recipes-heading" className="flex flex-col gap-4">
+      <section
+        aria-labelledby="forge-recipes-heading"
+        className="flex flex-col gap-4"
+      >
         <h2 id="forge-recipes-heading" className="text-xl font-semibold">
           Deterministic recipes
         </h2>
         <FilterForm action="/forge" label="Forge recipe filters">
-          <FilterField label="Search output" htmlFor="forge-q" className="min-w-48 flex-1">
+          <FilterField
+            label="Search output"
+            htmlFor="forge-q"
+            className="min-w-48 flex-1"
+          >
             <Input
               id="forge-q"
               name="q"
@@ -225,9 +232,9 @@ export default async function ForgePage({
         <CardHeader>
           <CardTitle>Precursor gamble calculator</CardTitle>
           <CardDescription>
-            Four same-type exotic weapons (average level 75+) for a chance at
-            a precursor. Enter your own prices; rates are research estimates
-            with a sensitivity range, not ArenaNet-published odds.
+            Four same-type exotic weapons (average level 75+) for a chance at a
+            precursor. Enter your own prices; rates are research estimates with
+            a sensitivity range, not ArenaNet-published odds.
           </CardDescription>
         </CardHeader>
         <CardContent>

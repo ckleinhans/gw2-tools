@@ -158,7 +158,10 @@ describe("tool API routes (pglite fixture)", () => {
     const karma = body.data.currencies.find(
       (row: { currencyId: string }) => row.currencyId === "karma",
     );
-    expect(karma).toMatchObject({ copperPerUnit: 2, via: "Vendor: Test Vendor" });
+    expect(karma).toMatchObject({
+      copperPerUnit: 2,
+      via: "Vendor: Test Vendor",
+    });
     expect(body.data.unpricedCurrencies).toEqual(["fractal-relic"]);
     expect(body.data.quotes).toHaveLength(2);
     expect(body.data.spreadFraction).toBeCloseTo(10 / 210, 10);
@@ -280,7 +283,9 @@ describe("tool API routes (pglite fixture)", () => {
   });
 
   it("batch summaries preserve order and omit missing ids", async () => {
-    const response = await batch(request("/api/items/batch?ids=19683,424242,19699"));
+    const response = await batch(
+      request("/api/items/batch?ids=19683,424242,19699"),
+    );
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.items.map((item: { id: number }) => item.id)).toEqual([

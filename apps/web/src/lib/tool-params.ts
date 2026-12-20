@@ -35,13 +35,7 @@ export function boolParam(defaultValue: boolean) {
 }
 
 export function optionalIntParam(min: number, max: number) {
-  return z.coerce
-    .number()
-    .int()
-    .min(min)
-    .max(max)
-    .optional()
-    .catch(undefined);
+  return z.coerce.number().int().min(min).max(max).optional().catch(undefined);
 }
 
 export function optionalNumberParam(min: number, max: number) {

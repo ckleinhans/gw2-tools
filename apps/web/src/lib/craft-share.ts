@@ -20,7 +20,9 @@ export function encodeCraftList(targets: CraftTargetInput[]): string {
     .join(",");
 }
 
-export function decodeCraftList(value: string | null | undefined): CraftTargetInput[] {
+export function decodeCraftList(
+  value: string | null | undefined,
+): CraftTargetInput[] {
   if (!value) return [];
   const merged = new Map<number, number>();
   for (const part of value.split(",")) {

@@ -47,11 +47,10 @@ const EMPTY_EXCHANGE: ExchangeData = {
 };
 
 function copperPerUnit(value: number | null) {
-  if (value === null) return <span className="text-muted-foreground">unpriced</span>;
+  if (value === null)
+    return <span className="text-muted-foreground">unpriced</span>;
   if (value < 1) {
-    return (
-      <span className="tabular-nums">{value.toFixed(4)}c</span>
-    );
+    return <span className="tabular-nums">{value.toFixed(4)}c</span>;
   }
   return <Money copper={Math.round(value)} />;
 }
@@ -89,8 +88,8 @@ export default async function ExchangePage() {
               <>
                 {" "}
                 Round-trip spread:{" "}
-                <PercentCell value={data.spreadFraction} fraction /> kept by
-                the exchange.
+                <PercentCell value={data.spreadFraction} fraction /> kept by the
+                exchange.
               </>
             )}
           </CardDescription>
@@ -119,7 +118,10 @@ export default async function ExchangePage() {
         </CardContent>
       </Card>
 
-      <section aria-labelledby="currency-values-heading" className="flex flex-col gap-3">
+      <section
+        aria-labelledby="currency-values-heading"
+        className="flex flex-col gap-3"
+      >
         <h2 id="currency-values-heading" className="text-xl font-semibold">
           Currency values
         </h2>
@@ -167,21 +169,24 @@ export default async function ExchangePage() {
           <NoteCallout title="Unpriced currencies">
             <p>
               No route currently prices: {data.unpricedCurrencies.join(", ")}.
-              Recipes and vendor offers needing them are treated as
-              infeasible by the solver rather than costed at zero.
+              Recipes and vendor offers needing them are treated as infeasible
+              by the solver rather than costed at zero.
             </p>
           </NoteCallout>
         )}
       </section>
 
-      <section aria-labelledby="vendor-routes-heading" className="flex flex-col gap-3">
+      <section
+        aria-labelledby="vendor-routes-heading"
+        className="flex flex-col gap-3"
+      >
         <h2 id="vendor-routes-heading" className="text-xl font-semibold">
           Best vendor conversion routes
         </h2>
         {data.vendorRoutes.length === 0 ? (
           <EmptyState title="No vendor routes yet">
-            Vendor offers appear here after wiki ingestion; routes need a
-            priced output item to value.
+            Vendor offers appear here after wiki ingestion; routes need a priced
+            output item to value.
           </EmptyState>
         ) : (
           <div className="overflow-hidden rounded-xl border">
@@ -230,7 +235,10 @@ export default async function ExchangePage() {
         <WikiAttribution />
       </section>
 
-      <section aria-labelledby="exchange-recipes-heading" className="flex flex-col gap-3">
+      <section
+        aria-labelledby="exchange-recipes-heading"
+        className="flex flex-col gap-3"
+      >
         <h2 id="exchange-recipes-heading" className="text-xl font-semibold">
           Exchange recipes
         </h2>
@@ -239,9 +247,9 @@ export default async function ExchangePage() {
             <p>
               Curated currency-exchange recipes (laurel, fractal, and similar
               conversions beyond vendor offers) have no ingestion yet, so
-              currency values above come from vendor routes and the gem
-              quote only. When exchange recipes are imported they will list
-              here and feed the same valuation.
+              currency values above come from vendor routes and the gem quote
+              only. When exchange recipes are imported they will list here and
+              feed the same valuation.
             </p>
           </NoteCallout>
         ) : data.exchangeRecipes.length === 0 ? (

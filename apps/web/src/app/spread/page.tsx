@@ -99,18 +99,22 @@ export default async function SpreadPage({
         title="Trading-post spread"
         description={
           <>
-            Flip economics for every tradable item: place a buy order 1c
-            above the highest bid, relist 1c below the lowest listing, and
-            keep what remains after the 5% listing and 10% exchange fees.
-            Book quantities are depth, not sales velocity — thin books can
-            show spreads nobody will fill.
+            Flip economics for every tradable item: place a buy order 1c above
+            the highest bid, relist 1c below the lowest listing, and keep what
+            remains after the 5% listing and 10% exchange fees. Book quantities
+            are depth, not sales velocity — thin books can show spreads nobody
+            will fill.
           </>
         }
         freshness={freshness}
       />
 
       <FilterForm action="/spread" label="Spread filters">
-        <FilterField label="Search item" htmlFor="spread-q" className="min-w-48 flex-1">
+        <FilterField
+          label="Search item"
+          htmlFor="spread-q"
+          className="min-w-48 flex-1"
+        >
           <Input
             id="spread-q"
             name="q"
@@ -254,12 +258,11 @@ export default async function SpreadPage({
           />
           <NoteCallout title="Reading this table">
             <p>
-              Profit assumes both orders fill at the shown prices and the
-              relist sells without being undercut. “Relists covered” is how
-              many extra 5% listing fees the profit can absorb before the
-              flip stops paying. There is no sales-velocity data in the
-              schema yet, so profit-per-day is not shown rather than guessed
-              from book depth.
+              Profit assumes both orders fill at the shown prices and the relist
+              sells without being undercut. “Relists covered” is how many extra
+              5% listing fees the profit can absorb before the flip stops
+              paying. There is no sales-velocity data in the schema yet, so
+              profit-per-day is not shown rather than guessed from book depth.
             </p>
           </NoteCallout>
         </>
@@ -267,4 +270,3 @@ export default async function SpreadPage({
     </div>
   );
 }
-

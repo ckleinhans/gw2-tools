@@ -107,16 +107,21 @@ const CONSOLATION_ID = 2;
 export function precursorGamble(inputs: PrecursorInputs): PrecursorResult {
   const probability = Math.min(Math.max(inputs.probability, 1e-9), 0.999999);
   const p = rationalFromDecimal(String(probability));
-  const attemptCost = rationalFromInt(
-    Math.round(inputs.inputPriceCopper) * 4,
-  );
+  const attemptCost = rationalFromInt(Math.round(inputs.inputPriceCopper) * 4);
   const values = new Map([
     [PRECURSOR_ID, rationalFromInt(Math.round(inputs.precursorValueCopper))],
-    [CONSOLATION_ID, rationalFromInt(Math.round(inputs.consolationValueCopper))],
+    [
+      CONSOLATION_ID,
+      rationalFromInt(Math.round(inputs.consolationValueCopper)),
+    ],
   ]);
   const ev = forgeExpectedValue(
     [
-      { probability: p, outputs: [{ itemId: PRECURSOR_ID, count: 1 }], label: "precursor" },
+      {
+        probability: p,
+        outputs: [{ itemId: PRECURSOR_ID, count: 1 }],
+        label: "precursor",
+      },
       {
         probability: sub(rational(1n), p),
         outputs: [{ itemId: CONSOLATION_ID, count: 1 }],

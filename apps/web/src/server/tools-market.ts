@@ -320,7 +320,8 @@ export async function listSpread(
 
 // --- Delta --------------------------------------------------------------------
 
-export type DeltaSort = "percent-desc" | "percent-asc" | "abs-desc" | "combo" | "name";
+export type DeltaSort =
+  "percent-desc" | "percent-asc" | "abs-desc" | "combo" | "name";
 export type DeltaDirection = "all" | "up" | "down";
 
 export interface DeltaParams {
@@ -361,7 +362,8 @@ export async function listDelta(
   const { limit, offset } = params;
   if (!db) return { rows: [], total: 0, limit, offset };
   const now = params.now ?? new Date();
-  const windowDays = params.window === "1d" ? 1 : params.window === "7d" ? 7 : 30;
+  const windowDays =
+    params.window === "1d" ? 1 : params.window === "7d" ? 7 : 30;
   const resolution = params.window === "1d" ? "hourly" : "daily";
   // Reference: latest bucket at/before (now - window), looking back one
   // more window so a young/sparse history still yields a reference.
@@ -379,7 +381,9 @@ export async function listDelta(
     clauses.push(sql`d.reference_sell_price >= ${params.minReferencePrice}`);
   }
   if (params.minSellQuantity !== undefined) {
-    clauses.push(sql`coalesce(d.sell_quantity, 0) >= ${params.minSellQuantity}`);
+    clauses.push(
+      sql`coalesce(d.sell_quantity, 0) >= ${params.minSellQuantity}`,
+    );
   }
   const where = sql.join(clauses, sql` and `);
   const order =

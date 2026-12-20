@@ -104,7 +104,11 @@ export async function solveCraftList(
   const seenRecipeIds = new Set<number>();
   const seenForgeIds = new Set<number>();
 
-  for (let depth = 0; depth < CRAFT_LIMITS.maxDepth && frontier.length > 0; depth++) {
+  for (
+    let depth = 0;
+    depth < CRAFT_LIMITS.maxDepth && frontier.length > 0;
+    depth++
+  ) {
     const [recipeRows, forgeRows, vendorRows] = await Promise.all([
       db
         .select()
@@ -135,7 +139,10 @@ export async function solveCraftList(
                 newRecipes.map((row) => row.id),
               ),
             )
-            .orderBy(asc(recipeIngredients.recipeId), asc(recipeIngredients.position))
+            .orderBy(
+              asc(recipeIngredients.recipeId),
+              asc(recipeIngredients.position),
+            )
         : Promise.resolve([]),
       newForge.length > 0
         ? db
@@ -176,7 +183,8 @@ export async function solveCraftList(
     }
     for (const row of newRecipes) {
       seenRecipeIds.add(row.id);
-      if (!Number.isSafeInteger(row.outputCount) || row.outputCount <= 0) continue;
+      if (!Number.isSafeInteger(row.outputCount) || row.outputCount <= 0)
+        continue;
       const ingredients = toIngredients(ingredientsByRecipe.get(row.id) ?? []);
       if (!ingredients) continue;
       coreRecipes.push({
@@ -200,7 +208,8 @@ export async function solveCraftList(
     }
     for (const row of newForge) {
       seenForgeIds.add(row.id);
-      if (!Number.isSafeInteger(row.outputCount) || row.outputCount <= 0) continue;
+      if (!Number.isSafeInteger(row.outputCount) || row.outputCount <= 0)
+        continue;
       const ingredients = toIngredients(ingredientsByForge.get(row.id) ?? []);
       if (!ingredients) continue;
       coreForgeRecipes.push({
@@ -235,7 +244,10 @@ export async function solveCraftList(
   const catalogIds = [...visited];
   const [itemRows, priceRows, metadata, currencyRows] = await Promise.all([
     db.select().from(items).where(inArray(items.id, catalogIds)),
-    db.select().from(pricesCurrent).where(inArray(pricesCurrent.itemId, catalogIds)),
+    db
+      .select()
+      .from(pricesCurrent)
+      .where(inArray(pricesCurrent.itemId, catalogIds)),
     getComputeMetadata(db),
     db.select({ id: currencies.id, name: currencies.name }).from(currencies),
   ]);
@@ -305,9 +317,7 @@ export async function solveCraftList(
       feasible: result.feasible,
       totalCost: targetCost,
       method: unit.feasible ? unit.method : null,
-      reasons: item
-        ? result.reasons
-        : ["item-not-found", ...result.reasons],
+      reasons: item ? result.reasons : ["item-not-found", ...result.reasons],
     });
     for (const entry of result.shoppingList) {
       const existing = shopping.get(entry.itemId);
@@ -345,7 +355,11 @@ export async function solveCraftList(
       }
     }
     for (const step of result.crafts) {
-      const key = JSON.stringify([step.method, step.recipeId, step.outputItemId]);
+      const key = JSON.stringify([
+        step.method,
+        step.recipeId,
+        step.outputItemId,
+      ]);
       const existing = crafts.get(key);
       if (existing) {
         existing.batches += step.batches;
@@ -369,13 +383,16 @@ export async function solveCraftList(
     ...[...crafts.values()].map((step) => step.outputItemId),
   ]);
   const values = await loadItemValues(db, [...resultItemIds]);
-  const currencyNameById = new Map(currencyRows.map((row) => [row.id, row.name]));
+  const currencyNameById = new Map(
+    currencyRows.map((row) => [row.id, row.name]),
+  );
   const shoppingList = [...shopping.entries()]
     .map(([itemId, entry]) => ({
       itemId,
       name: values.get(itemId)?.name ?? itemById.get(itemId)?.name ?? null,
       icon: values.get(itemId)?.icon ?? itemById.get(itemId)?.icon ?? null,
-      rarity: values.get(itemId)?.rarity ?? itemById.get(itemId)?.rarity ?? null,
+      rarity:
+        values.get(itemId)?.rarity ?? itemById.get(itemId)?.rarity ?? null,
       quantity: entry.quantity,
       unitPrice: entry.unitPrice,
       totalCost: entry.totalCost,
@@ -403,7 +420,9 @@ export async function solveCraftList(
           itemById.get(step.outputItemId)?.name ??
           null,
       }))
-      .sort((a, b) => a.outputItemId - b.outputItemId || a.recipeId - b.recipeId),
+      .sort(
+        (a, b) => a.outputItemId - b.outputItemId || a.recipeId - b.recipeId,
+      ),
     currencySpent: [...currencySpent.entries()]
       .map(([currencyId, amount]) => ({
         currencyId,
@@ -412,7 +431,10 @@ export async function solveCraftList(
       }))
       .sort((a, b) => a.currencyId.localeCompare(b.currencyId)),
     totalCost: allFeasible ? totalCost : null,
-    shoppingTotal: shoppingList.reduce((sum, entry) => sum + entry.totalCost, 0),
+    shoppingTotal: shoppingList.reduce(
+      (sum, entry) => sum + entry.totalCost,
+      0,
+    ),
     priceMode,
     catalogSize: visited.size,
     truncated,

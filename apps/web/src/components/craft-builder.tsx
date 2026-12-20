@@ -132,9 +132,7 @@ export function CraftBuilder({
         }
         setResult((await response.json()) as CraftResponse);
       } catch (caught) {
-        setError(
-          caught instanceof Error ? caught.message : "Solving failed.",
-        );
+        setError(caught instanceof Error ? caught.message : "Solving failed.");
       } finally {
         setSolving(false);
       }
@@ -208,12 +206,18 @@ export function CraftBuilder({
 
   return (
     <div className="flex flex-col gap-5">
-      <section aria-labelledby="craft-add-heading" className="flex flex-col gap-2">
+      <section
+        aria-labelledby="craft-add-heading"
+        className="flex flex-col gap-2"
+      >
         <h2 id="craft-add-heading" className="text-lg font-semibold">
           Add items
         </h2>
         <div className="max-w-md">
-          <label htmlFor="craft-search" className="mb-1 block text-sm font-medium">
+          <label
+            htmlFor="craft-search"
+            className="mb-1 block text-sm font-medium"
+          >
             Search by name
           </label>
           <Input
@@ -229,7 +233,9 @@ export function CraftBuilder({
         {debounced.length >= 2 && (
           <div className="max-w-md overflow-hidden rounded-md border">
             {searchQuery.isPending ? (
-              <p className="px-3 py-2 text-sm text-muted-foreground">Searching…</p>
+              <p className="px-3 py-2 text-sm text-muted-foreground">
+                Searching…
+              </p>
             ) : searchQuery.isError ? (
               <p className="px-3 py-2 text-sm text-muted-foreground">
                 Search unavailable right now.
@@ -277,7 +283,10 @@ export function CraftBuilder({
         )}
       </section>
 
-      <section aria-labelledby="craft-list-heading" className="flex flex-col gap-3">
+      <section
+        aria-labelledby="craft-list-heading"
+        className="flex flex-col gap-3"
+      >
         <h2 id="craft-list-heading" className="text-lg font-semibold">
           Your list
         </h2>
@@ -316,7 +325,10 @@ export function CraftBuilder({
                           value={entry.quantity}
                           aria-label={`Quantity of ${entry.name}`}
                           onChange={(event) =>
-                            setQuantity(entry.itemId, Number(event.target.value))
+                            setQuantity(
+                              entry.itemId,
+                              Number(event.target.value),
+                            )
                           }
                           className="ml-auto w-28 text-right"
                         />
@@ -339,7 +351,10 @@ export function CraftBuilder({
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <label htmlFor="craft-price-mode" className="mb-1 block text-sm font-medium">
+                <label
+                  htmlFor="craft-price-mode"
+                  className="mb-1 block text-sm font-medium"
+                >
                   Ingredient pricing
                 </label>
                 <select
@@ -351,7 +366,9 @@ export function CraftBuilder({
                   className={selectClassName}
                 >
                   <option value="buy-order">Buy orders (patient)</option>
-                  <option value="instant-buy">Instant buy (sell listings)</option>
+                  <option value="instant-buy">
+                    Instant buy (sell listings)
+                  </option>
                 </select>
               </div>
               <Button
@@ -378,7 +395,9 @@ export function CraftBuilder({
             </div>
             {shareUrl && (
               <p className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="break-all text-muted-foreground">{shareUrl}</span>
+                <span className="break-all text-muted-foreground">
+                  {shareUrl}
+                </span>
                 <CopyTextButton text={shareUrl} label="Copy link" />
               </p>
             )}
@@ -392,7 +411,10 @@ export function CraftBuilder({
       </section>
 
       {result && (
-        <section aria-labelledby="craft-result-heading" className="flex flex-col gap-4">
+        <section
+          aria-labelledby="craft-result-heading"
+          className="flex flex-col gap-4"
+        >
           <div className="flex flex-col gap-1">
             <h2 id="craft-result-heading" className="text-lg font-semibold">
               Shopping list

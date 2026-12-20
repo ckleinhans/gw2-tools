@@ -8,7 +8,13 @@ import {
   priceToSell,
   type Rational,
 } from "@gw2-tools/core";
-import { appState, computedCosts, items, pricesCurrent, type Db } from "@gw2-tools/db";
+import {
+  appState,
+  computedCosts,
+  items,
+  pricesCurrent,
+  type Db,
+} from "@gw2-tools/db";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
@@ -103,7 +109,10 @@ export async function getComputeMetadata(
   }
   // Coin is 1c by definition even before the first compute run.
   if (!currencyValues.has("coin")) {
-    currencyValues.set("coin", { value: rationalFromInt(1), via: "definition" });
+    currencyValues.set("coin", {
+      value: rationalFromInt(1),
+      via: "definition",
+    });
   }
   return {
     currencyValues,
@@ -183,7 +192,12 @@ export async function loadItemValues(
     const price = priceById.get(item.id);
     const computed = computedById.get(item.id);
     const listPrice = priceToSell(
-      price ? { sellPrice: price.sellPrice !== null ? BigInt(price.sellPrice) : null } : undefined,
+      price
+        ? {
+            sellPrice:
+              price.sellPrice !== null ? BigInt(price.sellPrice) : null,
+          }
+        : undefined,
     );
     const sellNet =
       computed?.sellValue !== null && computed?.sellValue !== undefined

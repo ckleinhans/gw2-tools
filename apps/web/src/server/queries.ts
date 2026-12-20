@@ -598,7 +598,10 @@ export async function getItemDetail(
 
 // --- Recipes ------------------------------------------------------------------
 
-export async function loadRecipes(db: Db, recipeIds: number[]): Promise<Recipe[]> {
+export async function loadRecipes(
+  db: Db,
+  recipeIds: number[],
+): Promise<Recipe[]> {
   if (recipeIds.length === 0) return [];
   const [recipeRows, ingredientRows] = await Promise.all([
     db.select().from(recipes).where(inArray(recipes.id, recipeIds)),

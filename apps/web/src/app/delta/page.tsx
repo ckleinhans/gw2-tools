@@ -105,15 +105,19 @@ export default async function DeltaPage({
               : params.window === "7d"
                 ? "a week"
                 : "a month"}{" "}
-            ago. The combo score blends percent and absolute movement, so a
-            200% jump on a 3-copper item does not outrank a real move.
+            ago. The combo score blends percent and absolute movement, so a 200%
+            jump on a 3-copper item does not outrank a real move.
           </>
         }
         freshness={freshness}
       />
 
       <FilterForm action="/delta" label="Delta filters">
-        <FilterField label="Search item" htmlFor="delta-q" className="min-w-48 flex-1">
+        <FilterField
+          label="Search item"
+          htmlFor="delta-q"
+          className="min-w-48 flex-1"
+        >
           <Input
             id="delta-q"
             name="q"
@@ -197,7 +201,9 @@ export default async function DeltaPage({
       {page.total === 0 ? (
         <EmptyState
           title={
-            freshness.status !== "ok" ? "No price history yet" : "No items match"
+            freshness.status !== "ok"
+              ? "No price history yet"
+              : "No items match"
           }
         >
           {freshness.status === "unavailable"
@@ -270,7 +276,8 @@ export default async function DeltaPage({
             params={{
               q: params.q || undefined,
               window: params.window === "7d" ? undefined : params.window,
-              direction: params.direction === "all" ? undefined : params.direction,
+              direction:
+                params.direction === "all" ? undefined : params.direction,
               minPercent: params.minPercent?.toString(),
               minReference: params.minReference?.toString(),
               minQuantity: params.minQuantity?.toString(),
@@ -283,10 +290,10 @@ export default async function DeltaPage({
           />
           <NoteCallout title="Reference buckets">
             <p>
-              The reference is the latest history bucket at or before the
-              window target, looking back one extra window. Young databases
-              therefore compare against the oldest bucket they have; the
-              reference age column shows exactly how old each comparison is.
+              The reference is the latest history bucket at or before the window
+              target, looking back one extra window. Young databases therefore
+              compare against the oldest bucket they have; the reference age
+              column shows exactly how old each comparison is.
             </p>
           </NoteCallout>
         </>

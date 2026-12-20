@@ -101,8 +101,8 @@ export default async function RecipesPage({
             unit. Profit assumes buy-order ingredient prices and selling the
             output undercutting the lowest listing, after the 5% + 10%
             trading-post fees. Recipes marked{" "}
-            <Badge variant="secondary">cheapest route</Badge> are the route
-            the profit figure belongs to.
+            <Badge variant="secondary">cheapest route</Badge> are the route the
+            profit figure belongs to.
           </>
         }
         freshness={freshness}

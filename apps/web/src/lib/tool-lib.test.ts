@@ -26,7 +26,9 @@ describe("precursor gamble calculator", () => {
   });
 
   it("presets carry sourced rates in a sane range", () => {
-    const byId = new Map(PRECURSOR_PRESETS.map((preset) => [preset.id, preset]));
+    const byId = new Map(
+      PRECURSOR_PRESETS.map((preset) => [preset.id, preset]),
+    );
     expect(byId.get("wiki-exotic")?.probability).toBe(0.0083);
     expect(byId.get("older")?.probability).toBeCloseTo(0.00721, 5);
     expect(byId.get("rare")?.probability).toBeCloseTo(0.00166, 5);
@@ -72,7 +74,9 @@ describe("craft list share encoding", () => {
   });
 
   it("caps target count", () => {
-    const many = Array.from({ length: 40 }, (_, i) => `${1000 + i}x1`).join(",");
+    const many = Array.from({ length: 40 }, (_, i) => `${1000 + i}x1`).join(
+      ",",
+    );
     expect(decodeCraftList(many)).toHaveLength(25);
   });
 });

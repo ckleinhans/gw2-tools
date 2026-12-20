@@ -97,10 +97,9 @@ export default async function SalvagePage({
         title="Salvage expected value"
         description={
           <>
-            Expected salvage returns per item or rarity group, net of kit
-            cost per use, versus the cheapest way to acquire the item.
-            Results are valued at net sell value (else vendor value, else
-            replacement cost).
+            Expected salvage returns per item or rarity group, net of kit cost
+            per use, versus the cheapest way to acquire the item. Results are
+            valued at net sell value (else vendor value, else replacement cost).
           </>
         }
         freshness={freshness}
@@ -109,16 +108,20 @@ export default async function SalvagePage({
       <NoteCallout title="Data gap: salvage rates are not ingested yet">
         <p>
           Salvage yield research lives in curated tables that have not been
-          imported into this database yet, so this table stays empty until
-          that import lands. The math is ready: when rows exist, kit cost
-          per use comes from the kit&apos;s acquisition cost divided by its
-          charges, and groups with unknown kit charges show gross expected
-          value with the gap labeled instead of an assumed kit cost.
+          imported into this database yet, so this table stays empty until that
+          import lands. The math is ready: when rows exist, kit cost per use
+          comes from the kit&apos;s acquisition cost divided by its charges, and
+          groups with unknown kit charges show gross expected value with the gap
+          labeled instead of an assumed kit cost.
         </p>
       </NoteCallout>
 
       <FilterForm action="/salvage" label="Salvage filters">
-        <FilterField label="Search item, kit, or result" htmlFor="salvage-q" className="min-w-48 flex-1">
+        <FilterField
+          label="Search item, kit, or result"
+          htmlFor="salvage-q"
+          className="min-w-48 flex-1"
+        >
           <Input
             id="salvage-q"
             name="q"
@@ -196,7 +199,9 @@ export default async function SalvagePage({
               </TableHeader>
               <TableBody>
                 {page.rows.map((row, index) => (
-                  <TableRow key={`${row.itemId ?? row.itemType}-${row.kitItemId}-${index}`}>
+                  <TableRow
+                    key={`${row.itemId ?? row.itemType}-${row.kitItemId}-${index}`}
+                  >
                     <TableCell className="max-w-0">
                       {row.itemId !== null && row.itemName ? (
                         <ItemLink

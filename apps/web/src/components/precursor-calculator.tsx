@@ -70,13 +70,16 @@ export function PrecursorCalculator() {
     probability: Number.isFinite(probability) ? probability : 0.0083,
     attempts: Math.max(1, Math.floor(Number(attempts) || 1)),
   };
-  const result = useMemo(() => precursorGamble(inputs), [
-    inputs.inputPriceCopper,
-    inputs.precursorValueCopper,
-    inputs.consolationValueCopper,
-    inputs.probability,
-    inputs.attempts,
-  ]);
+  const result = useMemo(
+    () => precursorGamble(inputs),
+    [
+      inputs.inputPriceCopper,
+      inputs.precursorValueCopper,
+      inputs.consolationValueCopper,
+      inputs.probability,
+      inputs.attempts,
+    ],
+  );
   const preset = PRECURSOR_PRESETS.find((entry) => entry.id === presetId);
 
   return (
@@ -101,7 +104,10 @@ export function PrecursorCalculator() {
           onChange={setConsolationGold}
         />
         <div>
-          <label htmlFor="precursor-preset" className="mb-1 block text-sm font-medium">
+          <label
+            htmlFor="precursor-preset"
+            className="mb-1 block text-sm font-medium"
+          >
             Rate preset
           </label>
           <select
@@ -148,7 +154,10 @@ export function PrecursorCalculator() {
           />
         </div>
         <div>
-          <label htmlFor="precursor-attempts" className="mb-1 block text-sm font-medium">
+          <label
+            htmlFor="precursor-attempts"
+            className="mb-1 block text-sm font-medium"
+          >
             Attempts
           </label>
           <Input
@@ -163,7 +172,9 @@ export function PrecursorCalculator() {
         </div>
       </div>
 
-      {preset && <p className="text-sm text-muted-foreground">{preset.source}</p>}
+      {preset && (
+        <p className="text-sm text-muted-foreground">{preset.source}</p>
+      )}
 
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
@@ -257,9 +268,9 @@ export function PrecursorCalculator() {
           Expected value is an average over many precursors. A single chase
           routinely runs two to three times the expected attempts, and the
           consolation value assumes you actually sell or reuse every
-          non-precursor outcome at the stated price. Four weapons of the
-          same type (average level 75+) guarantee the output type; mixing
-          types dilutes the chance of the specific precursor you want.
+          non-precursor outcome at the stated price. Four weapons of the same
+          type (average level 75+) guarantee the output type; mixing types
+          dilutes the chance of the specific precursor you want.
         </p>
         <p>
           Rates:{" "}

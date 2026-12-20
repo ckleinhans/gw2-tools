@@ -41,11 +41,11 @@ export default async function CraftPage({
         title="Craft list"
         description={
           <>
-            Add items and quantities; the solver prices every ingredient by
-            its cheapest route — buy, craft, forge, or vendor — and returns
-            the shopping list. Your list is saved in this browser only and
-            can be shared as a link; nothing is stored server-side and no
-            account data is involved.
+            Add items and quantities; the solver prices every ingredient by its
+            cheapest route — buy, craft, forge, or vendor — and returns the
+            shopping list. Your list is saved in this browser only and can be
+            shared as a link; nothing is stored server-side and no account data
+            is involved.
           </>
         }
         freshness={freshness}

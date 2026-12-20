@@ -85,16 +85,20 @@ export default async function BagsPage({
         description={
           <>
             Expected contents value per opening, from community drop-rate
-            research, versus the cheapest way to acquire the container.
-            Drops are valued at net sell value (else vendor value, else
-            replacement cost); currency drops at their opportunity cost.
+            research, versus the cheapest way to acquire the container. Drops
+            are valued at net sell value (else vendor value, else replacement
+            cost); currency drops at their opportunity cost.
           </>
         }
         freshness={freshness}
       />
 
       <FilterForm action="/bags" label="Bag filters">
-        <FilterField label="Search container" htmlFor="bags-q" className="min-w-48 flex-1">
+        <FilterField
+          label="Search container"
+          htmlFor="bags-q"
+          className="min-w-48 flex-1"
+        >
           <Input
             id="bags-q"
             name="q"
@@ -126,7 +130,9 @@ export default async function BagsPage({
       {page.total === 0 ? (
         <EmptyState
           title={
-            freshness.status !== "ok" ? "No container data yet" : "No containers match"
+            freshness.status !== "ok"
+              ? "No container data yet"
+              : "No containers match"
           }
         >
           {freshness.status === "unavailable"
@@ -205,9 +211,9 @@ export default async function BagsPage({
             <p>
               Average counts come from player research samples; small samples
               (see min sample) make the expected value noisy, and a single
-              opening almost never returns the average. Rows with unpriced
-              drops show partial EV and no profit rather than an understated
-              number presented as exact.
+              opening almost never returns the average. Rows with unpriced drops
+              show partial EV and no profit rather than an understated number
+              presented as exact.
             </p>
           </NoteCallout>
         </>

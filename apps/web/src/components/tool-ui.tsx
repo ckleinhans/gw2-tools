@@ -5,7 +5,11 @@ import { FreshnessLine } from "@/components/freshness";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { Button } from "@/components/ui/button";
-import { formatCount, formatFractionPercent, formatPercent } from "@/lib/format";
+import {
+  formatCount,
+  formatFractionPercent,
+  formatPercent,
+} from "@/lib/format";
 import type { RecipeIngredient } from "@/lib/types";
 import type { DropDetail } from "@/lib/tool-types";
 import type { Freshness } from "@/lib/types";
@@ -156,7 +160,9 @@ export function Pagination({
         >
           {page > 1 ? (
             <Button asChild variant="outline" size="sm">
-              <Link href={pageHref(basePath, params, page - 1)}>← Previous</Link>
+              <Link href={pageHref(basePath, params, page - 1)}>
+                ← Previous
+              </Link>
             </Button>
           ) : (
             <span />

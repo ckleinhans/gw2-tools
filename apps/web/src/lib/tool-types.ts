@@ -303,7 +303,11 @@ export interface CraftResult {
   shoppingList: CraftShoppingEntry[];
   vendorPurchases: CraftVendorPurchase[];
   crafts: CraftStepDto[];
-  currencySpent: { currencyId: string; currencyName: string | null; amount: number }[];
+  currencySpent: {
+    currencyId: string;
+    currencyName: string | null;
+    amount: number;
+  }[];
   /** Sum of feasible target costs; null when any target is infeasible. */
   totalCost: number | null;
   /** Trading-post shopping total only (excludes currency value). */

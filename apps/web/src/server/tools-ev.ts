@@ -69,12 +69,13 @@ import {
 /** Safety cap on drop rows scanned per request (wiki groups are small). */
 const MAX_DROP_ROWS = 20_000;
 
-function paginate<T>(
-  rows: T[],
-  limit: number,
-  offset: number,
-): ToolPage<T> {
-  return { rows: rows.slice(offset, offset + limit), total: rows.length, limit, offset };
+function paginate<T>(rows: T[], limit: number, offset: number): ToolPage<T> {
+  return {
+    rows: rows.slice(offset, offset + limit),
+    total: rows.length,
+    limit,
+    offset,
+  };
 }
 
 function matches(q: string, ...names: (string | null | undefined)[]): boolean {
@@ -116,11 +117,15 @@ function dropDetails(
 ): DropDetail[] {
   return rows.map((row, index) => ({
     itemId: row.itemId,
-    itemName: row.itemId !== null ? (values.get(row.itemId)?.name ?? null) : null,
-    itemIcon: row.itemId !== null ? (values.get(row.itemId)?.icon ?? null) : null,
+    itemName:
+      row.itemId !== null ? (values.get(row.itemId)?.name ?? null) : null,
+    itemIcon:
+      row.itemId !== null ? (values.get(row.itemId)?.icon ?? null) : null,
     currencyId: row.currencyId,
     currencyName:
-      row.currencyId !== null ? (currencyNames.get(row.currencyId) ?? null) : null,
+      row.currencyId !== null
+        ? (currencyNames.get(row.currencyId) ?? null)
+        : null,
     averageCount: row.averageCount,
     sampleSize: row.sampleSize,
     valueCopper: copperDto(contributions[index]?.value),
@@ -157,7 +162,8 @@ export async function listContainers(
   db: Db | null,
   params: ContainerParams,
 ): Promise<ToolPage<ContainerRow>> {
-  if (!db) return { rows: [], total: 0, limit: params.limit, offset: params.offset };
+  if (!db)
+    return { rows: [], total: 0, limit: params.limit, offset: params.offset };
   const [dropRows, metadata, currencyNames] = await Promise.all([
     db
       .select()
@@ -167,7 +173,10 @@ export async function listContainers(
     getComputeMetadata(db),
     loadCurrencyNames(db),
   ]);
-  const groups = new Map<string, { containerItemId: number; source: string; rows: DropInput[] }>();
+  const groups = new Map<
+    string,
+    { containerItemId: number; source: string; rows: DropInput[] }
+  >();
   for (const row of dropRows) {
     const key = JSON.stringify([row.containerItemId, row.source]);
     const group = groups.get(key) ?? {
@@ -187,7 +196,8 @@ export async function listContainers(
   const itemIds = new Set<number>();
   for (const group of groups.values()) {
     itemIds.add(group.containerItemId);
-    for (const row of group.rows) if (row.itemId !== null) itemIds.add(row.itemId);
+    for (const row of group.rows)
+      if (row.itemId !== null) itemIds.add(row.itemId);
   }
   const values = await loadItemValues(db, [...itemIds]);
   const itemValue = (itemId: number) => values.get(itemId)?.dropValue ?? null;
@@ -224,7 +234,8 @@ export async function listContainers(
     params.sort === "name"
       ? a.name.localeCompare(b.name) || a.containerItemId - b.containerItemId
       : params.sort === "ev"
-        ? b.expectedValue - a.expectedValue || a.containerItemId - b.containerItemId
+        ? b.expectedValue - a.expectedValue ||
+          a.containerItemId - b.containerItemId
         : (b.profit ?? Number.NEGATIVE_INFINITY) -
             (a.profit ?? Number.NEGATIVE_INFINITY) ||
           a.containerItemId - b.containerItemId,
@@ -263,7 +274,11 @@ export async function listSalvage(
   };
   if (!db) return empty;
   const [entryRows, metadata, currencyNames] = await Promise.all([
-    db.select().from(salvageEntries).orderBy(asc(salvageEntries.id)).limit(MAX_DROP_ROWS),
+    db
+      .select()
+      .from(salvageEntries)
+      .orderBy(asc(salvageEntries.id))
+      .limit(MAX_DROP_ROWS),
     getComputeMetadata(db),
     loadCurrencyNames(db),
   ]);
@@ -279,7 +294,13 @@ export async function listSalvage(
   }
   const groups = new Map<string, Group>();
   for (const row of entryRows) {
-    const key = JSON.stringify([row.itemId, row.itemType, row.rarity, row.kitItemId, row.source]);
+    const key = JSON.stringify([
+      row.itemId,
+      row.itemType,
+      row.rarity,
+      row.kitItemId,
+      row.source,
+    ]);
     const group = groups.get(key) ?? {
       itemId: row.itemId,
       itemType: row.itemType,
@@ -301,7 +322,8 @@ export async function listSalvage(
   for (const group of groups.values()) {
     if (group.itemId !== null) itemIds.add(group.itemId);
     if (group.kitItemId !== null) itemIds.add(group.kitItemId);
-    for (const row of group.rows) if (row.itemId !== null) itemIds.add(row.itemId);
+    for (const row of group.rows)
+      if (row.itemId !== null) itemIds.add(row.itemId);
   }
   const values = await loadItemValues(db, [...itemIds]);
   const itemValue = (itemId: number) => values.get(itemId)?.dropValue ?? null;
@@ -310,7 +332,8 @@ export async function listSalvage(
   const rows: SalvageRow[] = [];
   for (const group of groups.values()) {
     const item = group.itemId !== null ? values.get(group.itemId) : undefined;
-    const kit = group.kitItemId !== null ? values.get(group.kitItemId) : undefined;
+    const kit =
+      group.kitItemId !== null ? values.get(group.kitItemId) : undefined;
     const rarity = group.rarity ?? item?.rarity ?? null;
     if (params.rarity && rarity !== params.rarity) continue;
     if (
@@ -342,7 +365,12 @@ export async function listSalvage(
       Number.isSafeInteger(charges) &&
       charges > 0
     ) {
-      const ev = salvageExpectedValue(drops, itemValue, { kitCost, uses: charges }, { currencyValue });
+      const ev = salvageExpectedValue(
+        drops,
+        itemValue,
+        { kitCost, uses: charges },
+        { currencyValue },
+      );
       expectedValue = ev.expectedValue;
       kitCostPerUse = ev.kitCostPerUse;
       netValue = ev.netValue;
@@ -367,7 +395,8 @@ export async function listSalvage(
         ? sub(netValue, itemCost)
         : null;
     if (group.itemId === null && note === null) {
-      note = "Generic type/rarity group; compare net value against the specific item's cost.";
+      note =
+        "Generic type/rarity group; compare net value against the specific item's cost.";
     }
     rows.push({
       itemId: group.itemId,
@@ -393,20 +422,27 @@ export async function listSalvage(
   const filtered = params.profitableOnly
     ? rows.filter((row) => row.profit !== null && row.profit > 0)
     : rows;
-  const byNullableDesc = (pick: (row: SalvageRow) => number | null) =>
+  const byNullableDesc =
+    (pick: (row: SalvageRow) => number | null) =>
     (a: SalvageRow, b: SalvageRow) =>
-      (pick(b) ?? Number.NEGATIVE_INFINITY) - (pick(a) ?? Number.NEGATIVE_INFINITY);
+      (pick(b) ?? Number.NEGATIVE_INFINITY) -
+      (pick(a) ?? Number.NEGATIVE_INFINITY);
   filtered.sort(
     params.sort === "name"
       ? (a, b) =>
-          (a.itemName ?? a.itemType ?? "").localeCompare(b.itemName ?? b.itemType ?? "")
+          (a.itemName ?? a.itemType ?? "").localeCompare(
+            b.itemName ?? b.itemType ?? "",
+          )
       : params.sort === "ev"
         ? (a, b) => b.expectedValue - a.expectedValue
         : params.sort === "net"
           ? byNullableDesc((row) => row.netValue)
           : byNullableDesc((row) => row.profit),
   );
-  return { ...paginate(filtered, params.limit, params.offset), datasetEmpty: false };
+  return {
+    ...paginate(filtered, params.limit, params.offset),
+    datasetEmpty: false,
+  };
 }
 
 // --- Forge (deterministic) ------------------------------------------------------
@@ -425,7 +461,8 @@ export async function listForge(
   db: Db | null,
   params: ForgeParams,
 ): Promise<ToolPage<ForgeRow>> {
-  if (!db) return { rows: [], total: 0, limit: params.limit, offset: params.offset };
+  if (!db)
+    return { rows: [], total: 0, limit: params.limit, offset: params.offset };
   const [recipeRows, metadata, currencyNames] = await Promise.all([
     db.select().from(forgeRecipes).orderBy(asc(forgeRecipes.id)).limit(5_000),
     getComputeMetadata(db),
@@ -437,11 +474,20 @@ export async function listForge(
   const ingredientRows = await db
     .select()
     .from(forgeIngredients)
-    .where(inArray(forgeIngredients.forgeRecipeId, recipeRows.map((row) => row.id)))
-    .orderBy(asc(forgeIngredients.forgeRecipeId), asc(forgeIngredients.position));
+    .where(
+      inArray(
+        forgeIngredients.forgeRecipeId,
+        recipeRows.map((row) => row.id),
+      ),
+    )
+    .orderBy(
+      asc(forgeIngredients.forgeRecipeId),
+      asc(forgeIngredients.position),
+    );
   const itemIds = new Set<number>();
   for (const row of recipeRows) itemIds.add(row.outputItemId);
-  for (const row of ingredientRows) if (row.itemId !== null) itemIds.add(row.itemId);
+  for (const row of ingredientRows)
+    if (row.itemId !== null) itemIds.add(row.itemId);
   const values = await loadItemValues(db, [...itemIds]);
   const currencyValue = currencyValueFn(metadata);
   const ingredientsByRecipe = new Map<number, typeof ingredientRows>();
@@ -524,10 +570,11 @@ export async function listForge(
     : rows;
   filtered.sort((a, b) =>
     params.sort === "name"
-      ? a.outputName.localeCompare(b.outputName) || a.forgeRecipeId - b.forgeRecipeId
+      ? a.outputName.localeCompare(b.outputName) ||
+        a.forgeRecipeId - b.forgeRecipeId
       : params.sort === "cost"
         ? (a.batchCost ?? Number.POSITIVE_INFINITY) -
-            (b.batchCost ?? Number.POSITIVE_INFINITY)
+          (b.batchCost ?? Number.POSITIVE_INFINITY)
         : (b.profit ?? Number.NEGATIVE_INFINITY) -
             (a.profit ?? Number.NEGATIVE_INFINITY) ||
           a.forgeRecipeId - b.forgeRecipeId,
@@ -572,8 +619,16 @@ export async function getExchange(db: Db | null): Promise<ExchangeData> {
     await Promise.all([
       getComputeMetadata(db),
       db.select().from(currencies).orderBy(asc(currencies.name)),
-      db.select().from(vendorOffers).orderBy(asc(vendorOffers.id)).limit(MAX_DROP_ROWS),
-      db.select().from(exchangeRecipes).orderBy(asc(exchangeRecipes.id)).limit(1_000),
+      db
+        .select()
+        .from(vendorOffers)
+        .orderBy(asc(vendorOffers.id))
+        .limit(MAX_DROP_ROWS),
+      db
+        .select()
+        .from(exchangeRecipes)
+        .orderBy(asc(exchangeRecipes.id))
+        .limit(1_000),
       db
         .select()
         .from(exchangeRates)
@@ -596,11 +651,16 @@ export async function getExchange(db: Db | null): Promise<ExchangeData> {
     }
   }
   for (const [pair, quote] of metadata.exchangeQuotes) {
-    if ((pair === "gems_to_gold" || pair === "gold_to_gems") && !quoteByPair.has(pair)) {
+    if (
+      (pair === "gems_to_gold" || pair === "gold_to_gems") &&
+      !quoteByPair.has(pair)
+    ) {
       quoteByPair.set(pair, { pair, ...quote });
     }
   }
-  const quotes = [...quoteByPair.values()].sort((a, b) => a.pair.localeCompare(b.pair));
+  const quotes = [...quoteByPair.values()].sort((a, b) =>
+    a.pair.localeCompare(b.pair),
+  );
   const sellQuote = quoteByPair.get("gems_to_gold");
   const buyQuote = quoteByPair.get("gold_to_gems");
   const spreadFraction =
@@ -613,7 +673,9 @@ export async function getExchange(db: Db | null): Promise<ExchangeData> {
         )
       : null;
 
-  const currencyNameById = new Map(currencyRows.map((row) => [row.id, row.name]));
+  const currencyNameById = new Map(
+    currencyRows.map((row) => [row.id, row.name]),
+  );
   const currencyRowsDto = currencyRows.map((row) => {
     const entry = metadata.currencyValues.get(row.id);
     return {
@@ -645,13 +707,18 @@ export async function getExchange(db: Db | null): Promise<ExchangeData> {
   const values = await loadItemValues(db, offerItemIds);
   const vendorRoutes: VendorRouteRow[] = [];
   for (const offer of offerRows) {
-    if (!offer.currencyId || offer.currencyId === "coin" || offer.costAmount <= 0) {
+    if (
+      !offer.currencyId ||
+      offer.currencyId === "coin" ||
+      offer.costAmount <= 0
+    ) {
       continue;
     }
     const item = values.get(offer.itemId);
     const unitValue = item?.dropValue ?? null;
     if (!item || unitValue === null) continue;
-    const perUnit = rationalToNumber(unitValue) * offer.quantity / offer.costAmount;
+    const perUnit =
+      (rationalToNumber(unitValue) * offer.quantity) / offer.costAmount;
     if (!Number.isFinite(perUnit) || perUnit <= 0) continue;
     vendorRoutes.push({
       currencyId: offer.currencyId,
@@ -686,7 +753,9 @@ export async function getExchange(db: Db | null): Promise<ExchangeData> {
   const label = (amount: z.infer<typeof exchangeAmountSchema>[number]) =>
     amount.kind === "item"
       ? (recipeValues.get(amount.itemId ?? -1)?.name ?? `Item ${amount.itemId}`)
-      : (currencyNameById.get(amount.currencyId ?? "") ?? amount.currencyId ?? "currency");
+      : (currencyNameById.get(amount.currencyId ?? "") ??
+        amount.currencyId ??
+        "currency");
   const exchangeRecipeRows: ExchangeRecipeRow[] = parsedRecipes
     .filter((entry) => entry.inputs.success && entry.outputs.success)
     .map((entry) => ({
@@ -694,10 +763,16 @@ export async function getExchange(db: Db | null): Promise<ExchangeData> {
       name: entry.row.name,
       source: entry.row.source,
       inputs: entry.inputs.success
-        ? entry.inputs.data.map((amount) => ({ label: label(amount), count: amount.count }))
+        ? entry.inputs.data.map((amount) => ({
+            label: label(amount),
+            count: amount.count,
+          }))
         : [],
       outputs: entry.outputs.success
-        ? entry.outputs.data.map((amount) => ({ label: label(amount), count: amount.count }))
+        ? entry.outputs.data.map((amount) => ({
+            label: label(amount),
+            count: amount.count,
+          }))
         : [],
     }));
 
@@ -711,4 +786,3 @@ export async function getExchange(db: Db | null): Promise<ExchangeData> {
     exchangeRecipesEmpty: recipeRows.length === 0,
   };
 }
-

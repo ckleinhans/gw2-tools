@@ -83,9 +83,9 @@ export default async function CraftEverythingPage({
         title="Craft everything"
         description={
           <>
-            Discipline coverage, the cheapest known recipe in each rating
-            band, and what crafting every distinct output once would cost at
-            current cheapest-craft prices.
+            Discipline coverage, the cheapest known recipe in each rating band,
+            and what crafting every distinct output once would cost at current
+            cheapest-craft prices.
           </>
         }
         freshness={freshness}
@@ -94,13 +94,12 @@ export default async function CraftEverythingPage({
       <NoteCallout title="Honest scope: this is not an XP-optimal leveling guide">
         <p>
           The database has recipes, ratings, and prices, but no discovery or
-          experience data, so a true cheapest leveling path cannot be
-          computed from it. The band table shows the cheapest known recipe
-          whose minimum rating falls in each band — a cost floor and a
-          starting point, not a claim that crafting it repeatedly is the
-          fastest or cheapest way to gain rating. Account-bound unlocks,
-          time-gated recipes, and your existing materials are also not
-          modeled here; use the{" "}
+          experience data, so a true cheapest leveling path cannot be computed
+          from it. The band table shows the cheapest known recipe whose minimum
+          rating falls in each band — a cost floor and a starting point, not a
+          claim that crafting it repeatedly is the fastest or cheapest way to
+          gain rating. Account-bound unlocks, time-gated recipes, and your
+          existing materials are also not modeled here; use the{" "}
           <Link href="/craft" className="underline underline-offset-2">
             craft list
           </Link>{" "}
@@ -122,8 +121,8 @@ export default async function CraftEverythingPage({
               <CardDescription>
                 Sum of cheapest craft cost over every distinct recipe output.
                 Intermediates are counted at their own craft cost as well as
-                inside their parents, so this is an everything-once tally,
-                not a shopping list.
+                inside their parents, so this is an everything-once tally, not a
+                shopping list.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -217,12 +216,15 @@ export default async function CraftEverythingPage({
             </div>
             <p className="text-sm text-muted-foreground">
               Recipes with no discipline (forge-style or unrestricted) are not
-              counted in this table. Profitable means cheapest craft cost
-              below net sell value at last compute.
+              counted in this table. Profitable means cheapest craft cost below
+              net sell value at last compute.
             </p>
           </section>
 
-          <section aria-labelledby="bands-heading" className="flex flex-col gap-3">
+          <section
+            aria-labelledby="bands-heading"
+            className="flex flex-col gap-3"
+          >
             <h2 id="bands-heading" className="text-xl font-semibold">
               Cheapest known recipe per rating band
             </h2>
@@ -296,7 +298,9 @@ export default async function CraftEverythingPage({
             )}
             <div>
               <Button asChild variant="outline" size="sm">
-                <Link href="/recipes?sort=profit">Browse profitable recipes</Link>
+                <Link href="/recipes?sort=profit">
+                  Browse profitable recipes
+                </Link>
               </Button>
             </div>
           </section>

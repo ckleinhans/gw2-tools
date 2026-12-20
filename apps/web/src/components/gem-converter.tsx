@@ -24,14 +24,21 @@ export function GemConverter({ quotes }: { quotes: GemQuoteDto[] }) {
   const soldFor = useMemo(
     () =>
       sellQuote
-        ? Number(gemsToCoins(gemsAmount, gemQuoteFromApi(sellQuote.coinsPerGem)))
+        ? Number(
+            gemsToCoins(gemsAmount, gemQuoteFromApi(sellQuote.coinsPerGem)),
+          )
         : null,
     [sellQuote, gemsAmount],
   );
   const boughtGems = useMemo(
     () =>
       buyQuote
-        ? Number(coinsToGems(BigInt(goldCopper), gemQuoteFromApi(buyQuote.coinsPerGem)))
+        ? Number(
+            coinsToGems(
+              BigInt(goldCopper),
+              gemQuoteFromApi(buyQuote.coinsPerGem),
+            ),
+          )
         : null,
     [buyQuote, goldCopper],
   );
@@ -48,7 +55,10 @@ export function GemConverter({ quotes }: { quotes: GemQuoteDto[] }) {
   return (
     <div className="flex flex-wrap items-end gap-4">
       <div>
-        <label htmlFor="gem-sell-amount" className="mb-1 block text-sm font-medium">
+        <label
+          htmlFor="gem-sell-amount"
+          className="mb-1 block text-sm font-medium"
+        >
           Sell gems
         </label>
         <div className="flex items-center gap-2">
@@ -73,7 +83,10 @@ export function GemConverter({ quotes }: { quotes: GemQuoteDto[] }) {
         )}
       </div>
       <div>
-        <label htmlFor="gem-buy-amount" className="mb-1 block text-sm font-medium">
+        <label
+          htmlFor="gem-buy-amount"
+          className="mb-1 block text-sm font-medium"
+        >
           Buy gems with gold
         </label>
         <div className="flex items-center gap-2">
@@ -88,7 +101,9 @@ export function GemConverter({ quotes }: { quotes: GemQuoteDto[] }) {
           />
           <span aria-hidden>→</span>
           <span className="font-medium tabular-nums">
-            {boughtGems !== null ? `${formatCount(boughtGems)} gems` : "no quote"}
+            {boughtGems !== null
+              ? `${formatCount(boughtGems)} gems`
+              : "no quote"}
           </span>
         </div>
         {buyQuote && (
