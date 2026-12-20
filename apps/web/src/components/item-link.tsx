@@ -88,14 +88,18 @@ export function ItemLink({
   return (
     <Link
       href={itemHref(id, name)}
+      title={name}
       className={cn(
-        "inline-flex min-w-0 items-center gap-2 font-medium hover:underline",
+        // flex (not inline-flex) + max-w-full so the link is bounded by
+        // its table cell; min-w-0 on the name span lets truncate engage
+        // instead of overflowing into neighbouring columns.
+        "flex min-w-0 max-w-full items-center gap-2 font-medium hover:underline",
         rarityClass(rarity),
         className,
       )}
     >
       <ItemIcon icon={icon} size={iconSize} />
-      <span className="truncate">{name}</span>
+      <span className="min-w-0 truncate">{name}</span>
     </Link>
   );
 }
