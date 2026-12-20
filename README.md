@@ -1,30 +1,52 @@
-# gw2-tools
+# GW2 Tools
 
-Guild Wars 2 crafting-profit calculator. Inspired by gw2profits.com.
+Unofficial Guild Wars 2 crafting and trading-post profit tools — Inspired by gw2profits.com. It is a standalone,
+self-hostable Docker application.
 
-## Architecture
+## Layout
 
-- Plain original page scripts (no framework): `the original implementation`, `the original implementation`,
-  `the original implementation`, `the original implementation`, `the original implementation`, salvage/bag calculators, `the original implementation` API.
-- MySQL/MariaDB via mysqli. Schema in `schema.sql` (14 tables, structure only;
-  item/recipe/price data is regenerated from the GW2 API by the cron scripts).
-- Cron scripts (`cron scripts`) download item/recipe data and prices from
-  api.guildwars2.com in pages, and recompute crafting costs. They are gated by
-  a `CRON_SECRET` environment variable passed as `?code=...`.
+pnpm monorepo (Node 24):
+
+- `apps/web` — Next.js (App Router) + Tailwind CSS. Serves the tools; reads
+  precomputed results, never computes per request.
+- `apps/worker` — Node worker: ingests items/recipes/prices from the official
+  GW2 API and materializes calculation results into Postgres.
+- `packages/core` — pure calculation logic (craft solver, salvage/forge/
+  exchange expected value). No database, no network; unit-tested.
+- `packages/db` — Drizzle schema, migrations, and query layer (Postgres).
+- `packages/gw2-api` — typed GW2 API client with rate limiting and response
+  validation.
+
 
 ## Running locally
 
-    cp .env.example .env   # set DB_PASSWORD, DB_ROOT_PASSWORD, CRON_SECRET
-    docker compose up -d
+    pnpm install
+    pnpm dev          # web app on http://localhost:3000
 
-Site on http://localhost:8082. First boot imports `schema.sql`; data tables
-start empty until the cron download scripts have run.
+Checks (also run in CI):
 
-## Security status (initial version, Dec 2026)
+    pnpm typecheck
+    pnpm lint
+    pnpm format:check
+    pnpm test
+    pnpm build
 
-Configuration comes from the environment:
-`the original implementation` reads environment variables, cron gate moved from a literal
-string to `CRON_SECRET`, `the original implementation`/`the original implementation` debug pages excluded.
+Docker Compose stack (web + worker + Postgres) lands with the deployment
+component; until then the web app runs standalone with placeholder content.
 
-Still TODO before any public exposure: prepared statements throughout
-(222 raw queries, 0 prepared), output escaping audit, compatibility pass. Keep it private until then.
+## License
+
+GNU General Public License (see repository license).
+
+## Notices
+
+Unofficial fansite. Not affiliated with, endorsed, sponsored, or approved by
+ArenaNet LLC or NCSOFT Corporation. Game data via the official Guild Wars 2
+API.
+
+© ArenaNet LLC. All rights reserved. NCSOFT, ArenaNet, Guild Wars, Guild
+Wars 2, GW2, Heart of Thorns, Path of Fire, End of Dragons, Secrets of the
+Obscure, Janthir Wilds, Visions of Eternity, and all associated logos,
+designs, and composite marks are trademarks or registered trademarks of
+NCSOFT Corporation. All other trademarks are the property of their
+respective owners.
