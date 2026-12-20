@@ -14,10 +14,13 @@
  * upstream type describes the full documented payload at the pinned
  * schema version.
  */
+import type { Account } from "@gw2api/types/data/account";
 import type { Exchange, Listing, Price } from "@gw2api/types/data/commerce";
+import type { Createsubtoken } from "@gw2api/types/data/createsubtoken";
 import type { Currency } from "@gw2api/types/data/currency";
 import type { Item } from "@gw2api/types/data/item";
 import type { Recipe } from "@gw2api/types/data/recipe";
+import type { Permission, Tokeninfo } from "@gw2api/types/data/tokeninfo";
 import { z } from "zod";
 
 import type { PINNED_SCHEMA_VERSION } from "./http.js";
@@ -34,6 +37,14 @@ export type Gw2Listing = Listing;
 export type Gw2Exchange = Exchange;
 /** Currency (`/v2/currencies`). */
 export type Gw2Currency = Currency;
+/** API-key permission scope, e.g. `account`, `wallet`, `tradingpost`. */
+export type Gw2Permission = Permission;
+/** Token info at the pinned schema version (`/v2/tokeninfo`). */
+export type Gw2TokenInfo = Tokeninfo<typeof PINNED_SCHEMA_VERSION>;
+/** Subtoken creation result (`/v2/createsubtoken`). Treat as a secret. */
+export type Gw2Subtoken = Createsubtoken;
+/** Account at the pinned schema version (`/v2/account`). */
+export type Gw2Account = Account<typeof PINNED_SCHEMA_VERSION>;
 
 const id = z.number().int();
 const loose = z.looseObject;
@@ -118,4 +129,31 @@ export const currencySchema = loose({
   description: z.string(),
   order: id,
   icon: z.string().optional(),
+});
+
+export const tokenInfoSchema = loose({
+  id: z.string(),
+  name: z.string(),
+  permissions: z.array(z.string()),
+  type: z.string().optional(),
+  expires_at: z.string().optional(),
+  issued_at: z.string().optional(),
+  urls: z.array(z.string()).optional(),
+});
+
+export const subtokenSchema = loose({
+  subtoken: z.string(),
+});
+
+export const accountSchema = loose({
+  id: z.string(),
+  name: z.string(),
+  age: id,
+  world: id,
+  guilds: z.array(z.string()),
+  guild_leader: z.array(z.string()).optional(),
+  created: z.string(),
+  access: z.array(z.string()),
+  commander: z.boolean(),
+  last_modified: z.string().optional(),
 });

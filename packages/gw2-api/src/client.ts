@@ -15,6 +15,7 @@ import {
   type Gw2RequestOptions,
 } from "./http.js";
 import {
+  accountSchema,
   buildSchema,
   currencySchema,
   exchangeSchema,
@@ -23,13 +24,19 @@ import {
   listingSchema,
   priceSchema,
   recipeSchema,
+  subtokenSchema,
+  tokenInfoSchema,
+  type Gw2Account,
   type Gw2Build,
   type Gw2Currency,
   type Gw2Exchange,
   type Gw2Item,
   type Gw2Listing,
+  type Gw2Permission,
   type Gw2Price,
   type Gw2Recipe,
+  type Gw2Subtoken,
+  type Gw2TokenInfo,
 } from "./schemas.js";
 
 /** The API accepts at most 200 IDs per bulk request. */
@@ -54,6 +61,18 @@ export interface PageResult<T> {
   /** Results on this page (`X-Result-Count`), when sent. */
   resultCount: number | undefined;
 }
+
+export interface CreateSubtokenOptions {
+  /** Permission scopes the subtoken may use; must be non-empty. */
+  permissions: readonly Gw2Permission[];
+  /** Expiry instant; sent to the API as an ISO-8601 timestamp. */
+  expire: Date | string;
+  /** Optional URL prefixes the subtoken is restricted to. */
+  urls?: readonly string[];
+}
+
+/** Per-call options for authenticated methods (the key is positional). */
+export type AuthenticatedOptions = Omit<Gw2RequestOptions, "apiKey">;
 
 export interface PageOptions extends Gw2RequestOptions {
   /** Zero-based page index. Default 0. */
@@ -191,6 +210,79 @@ export class Gw2ApiClient {
     return this.#page("/v2/currencies", currencySchema, options);
   }
 
+  /**
+   * Info about an API key or subtoken (`/v2/tokeninfo`): name, granted
+   * permissions, and for subtokens the expiry. The key is used for this
+   * call only and is never stored on the client.
+   */
+  async tokenInfo(
+    apiKey: string,
+    options: AuthenticatedOptions = {},
+  ): Promise<Gw2TokenInfo> {
+    assertApiKey(apiKey);
+    const { data } = await this.#http.request(
+      "/v2/tokeninfo",
+      tokenInfoSchema,
+      {
+        ...options,
+        apiKey,
+      },
+    );
+    return data as Gw2TokenInfo;
+  }
+
+  /**
+   * Mint a scoped, expiring subtoken from a full API key
+   * (`/v2/createsubtoken`), e.g. to hand a browser-side feature a
+   * read-only, short-lived credential. The returned subtoken is a secret.
+   */
+  async createSubtoken(
+    apiKey: string,
+    subtoken: CreateSubtokenOptions,
+    options: AuthenticatedOptions = {},
+  ): Promise<Gw2Subtoken> {
+    assertApiKey(apiKey);
+    if (subtoken.permissions.length === 0) {
+      throw new RangeError("permissions must be non-empty");
+    }
+    const expire =
+      subtoken.expire instanceof Date
+        ? subtoken.expire
+        : new Date(subtoken.expire);
+    if (Number.isNaN(expire.getTime())) {
+      throw new RangeError(`expire is not a valid date: ${subtoken.expire}`);
+    }
+    const { data } = await this.#http.request(
+      "/v2/createsubtoken",
+      subtokenSchema,
+      {
+        ...options,
+        apiKey,
+        query: {
+          permissions: subtoken.permissions.join(","),
+          expire: expire.toISOString(),
+          ...(subtoken.urls && subtoken.urls.length > 0
+            ? { urls: subtoken.urls.join(",") }
+            : {}),
+        },
+      },
+    );
+    return data as Gw2Subtoken;
+  }
+
+  /** Basic account info (`/v2/account`). Requires the `account` scope. */
+  async account(
+    apiKey: string,
+    options: AuthenticatedOptions = {},
+  ): Promise<Gw2Account> {
+    assertApiKey(apiKey);
+    const { data } = await this.#http.request("/v2/account", accountSchema, {
+      ...options,
+      apiKey,
+    });
+    return data as Gw2Account;
+  }
+
   async #ids(path: string, options: Gw2RequestOptions): Promise<number[]> {
     const { data } = await this.#http.request(path, idListSchema, options);
     return data;
@@ -301,6 +393,12 @@ function headerInt(headers: Headers, name: string): number | undefined {
   }
   const parsed = Number(value);
   return Number.isInteger(parsed) ? parsed : undefined;
+}
+
+function assertApiKey(apiKey: string): void {
+  if (typeof apiKey !== "string" || apiKey.trim() === "") {
+    throw new RangeError("apiKey must be a non-empty string");
+  }
 }
 
 function assertPositiveInteger(value: number, name: string): void {

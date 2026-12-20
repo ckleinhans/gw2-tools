@@ -27,16 +27,22 @@ export {
 export {
   Gw2ApiClient,
   MAX_IDS_PER_REQUEST,
+  type AuthenticatedOptions,
   type BulkResult,
+  type CreateSubtokenOptions,
   type PageOptions,
   type PageResult,
 } from "./client.js";
 export type {
+  Gw2Account,
   Gw2Build,
   Gw2Currency,
   Gw2Exchange,
   Gw2Item,
   Gw2Listing,
+  Gw2Permission,
   Gw2Price,
   Gw2Recipe,
+  Gw2Subtoken,
+  Gw2TokenInfo,
 } from "./schemas.js";
