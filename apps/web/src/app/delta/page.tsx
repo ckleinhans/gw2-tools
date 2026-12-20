@@ -215,7 +215,7 @@ export default async function DeltaPage({
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border">
-            <Table>
+            <Table className="min-w-[60rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Item</TableHead>

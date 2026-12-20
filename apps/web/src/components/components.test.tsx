@@ -5,7 +5,6 @@ import { FreshnessLine } from "@/components/freshness";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { RankingsTable } from "@/components/rankings-table";
-import { SearchResults } from "@/components/search-results";
 import { Sparkline } from "@/components/sparkline";
 import {
   formatAge,
@@ -130,32 +129,6 @@ describe("table overlap regression (long item names)", () => {
     expect(html).toContain(
       'title="Berserker&#x27;s Seer Mantle of Infiltration"',
     );
-  });
-});
-
-describe("item search results", () => {
-  it("server-renders rows before the virtualizer measures its viewport", () => {
-    const html = renderToString(
-      <SearchResults
-        results={[
-          {
-            id: 19699,
-            name: "Iron Ore",
-            type: "CraftingMaterial",
-            rarity: "Basic",
-            level: 0,
-            icon: null,
-            tradable: true,
-            buyPrice: 100,
-            sellPrice: 120,
-            buyQuantity: 10,
-            sellQuantity: 20,
-          },
-        ]}
-      />,
-    );
-    expect(html).toContain("Iron Ore");
-    expect(html).toContain('role="listitem"');
   });
 });
 

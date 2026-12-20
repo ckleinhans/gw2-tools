@@ -183,7 +183,7 @@ export default async function SalvagePage({
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border">
-            <Table>
+            <Table className="min-w-[72rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Salvage target</TableHead>

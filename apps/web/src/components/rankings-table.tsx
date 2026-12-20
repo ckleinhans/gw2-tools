@@ -52,7 +52,7 @@ function MetricValue({
   return (
     <span
       className={cn(
-        "tabular-nums",
+        "whitespace-nowrap tabular-nums",
         metric !== null && metric > 0 && "text-profit",
         metric !== null && metric < 0 && "text-loss",
       )}
@@ -136,7 +136,18 @@ export function RankingsTable({
 
   return (
     <div>
-      <Table>
+      {/* Fixed layout + explicit widths: the item column absorbs slack
+          and truncates; numeric columns keep their width and never wrap
+          or collide. min-w keeps columns usable on narrow screens via
+          the wrapper's horizontal scroll. */}
+      <Table className="min-w-[36rem] table-fixed">
+        <colgroup>
+          <col className="w-10" />
+          <col />
+          <col className="w-28" />
+          <col className="w-24" />
+          <col className="w-24" />
+        </colgroup>
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
@@ -158,7 +169,7 @@ export function RankingsTable({
                       type="button"
                       onClick={header.column.getToggleSortingHandler()}
                       className={cn(
-                        "inline-flex items-center gap-1 hover:text-foreground",
+                        "inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground",
                         header.column.id !== "name" && "flex-row-reverse",
                       )}
                     >
@@ -187,7 +198,8 @@ export function RankingsTable({
                 <TableCell
                   key={cell.id}
                   className={cn(
-                    cell.column.id !== "name" && "text-right",
+                    cell.column.id !== "name" &&
+                      "whitespace-nowrap text-right tabular-nums",
                     cell.column.id === "name" && "max-w-0",
                   )}
                 >

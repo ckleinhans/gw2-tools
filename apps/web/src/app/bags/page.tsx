@@ -144,7 +144,7 @@ export default async function BagsPage({
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border">
-            <Table>
+            <Table className="min-w-[48rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Container</TableHead>
