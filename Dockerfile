@@ -40,8 +40,9 @@ RUN pnpm build
 
 FROM node:24.24.0-alpine AS runtime
 # Commit the image was built from; surfaced by /api/health so the
-# running build is identifiable without shell access. Compose passes
-# it from the stack .env (GIT_SHA); "unknown" for ad-hoc builds.
+# running build is identifiable without shell access. CI passes the
+# main commit when publishing to GHCR; the local-build override
+# passes GIT_SHA from the shell; "unknown" for ad-hoc builds.
 ARG GIT_SHA=unknown
 LABEL org.opencontainers.image.revision=$GIT_SHA
 ENV NODE_ENV=production

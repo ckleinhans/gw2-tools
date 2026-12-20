@@ -1,9 +1,13 @@
 # Production stack for the host (Docker Compose). See README.md for
-# the full runbook; this file is copied to compose.yaml in the stack
-# directory on the host, next to a .env built from .env.example.
+# the full runbook. The Docker Compose stack is just this file (saved as
+# compose.yaml in the stack directory) plus a .env built from
+# .env.example -- no repo checkout on the host: the app image is pulled
+# from GHCR, where CI publishes it from main only
+# (.github/workflows/publish.yml). To build from a checkout instead,
+# layer docker-compose.build.yml on top (README.md).
 #
-# Shape: web + worker + one-shot migrate share one locally built image
-# (no registry publishing); Postgres is reachable only inside the stack
+# Shape: web + worker + one-shot migrate share one published image;
+# Postgres is reachable only inside the stack
 # network. The web port binds to localhost only: the reverse proxy
 # on the same host is the only way in, so LAN
 # clients cannot bypass the proxy by hitting the host
@@ -17,13 +21,13 @@
 name: gw2-tools
 
 x-image: &image
-  build:
-    context: .
-    args:
-      # Stamped into the image and reported by /api/health. Set GIT_SHA
-      # in the stack .env to the deployed commit (README.md).
-      GIT_SHA: ${GIT_SHA:-unknown}
-  image: gw2-tools:${GW2_IMAGE_TAG:-latest}
+  # Published by CI from main: latest tracks main, sha-<short> pins an
+  # exact commit (rollback: set GW2_IMAGE_TAG=sha-<short> in .env).
+  # The image carries its commit in GW2_BUILD_ID, reported by
+  # /api/health, so the stack .env needs no GIT_SHA. While the repo
+  # (and therefore the package) is private, the host needs a
+  # read:packages docker login to pull; see README.md.
+  image: ghcr.io/ckleinhans/gw2-tools:${GW2_IMAGE_TAG:-latest}
 
 x-logging: &logging
   logging:

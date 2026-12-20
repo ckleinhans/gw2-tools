@@ -12,6 +12,10 @@
 #   POSTGRES_PASSWORD, GW2_WEB_PASSWORD, GW2_WORKER_PASSWORD,
 #   ACCOUNT_SESSION_SECRET
 # Optional: GW2_IMAGE_TAG (default ci), WEB_PORT (default 3210).
+# The image must already exist locally as
+# ghcr.io/ckleinhans/gw2-tools:$GW2_IMAGE_TAG (the workflow builds it
+# with that name/tag and loads it, never pushes); compose is run with
+# --no-build and the tag is not latest, so nothing is pulled.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
