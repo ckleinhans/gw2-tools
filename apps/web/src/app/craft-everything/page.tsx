@@ -83,15 +83,17 @@ export default async function CraftEverythingPage({
         title="Craft everything"
         description={
           <>
-            Discipline coverage, the cheapest known recipe in each rating band,
-            and what crafting every distinct output once would cost at current
-            cheapest-craft prices.
+            A curiosity page, mostly. How many recipes each discipline has, the
+            cheapest recipe at each rating band, and what it would cost to craft
+            every single thing in the game once. If you are leveling a
+            discipline, the band table is a decent place to look for cheap
+            crafts, but it is not a leveling guide.
           </>
         }
         freshness={freshness}
       />
 
-      <NoteCallout title="Honest scope: this is not an XP-optimal leveling guide">
+      <NoteCallout title="Not a leveling guide">
         <p>
           The database has recipes, ratings, and prices, but no discovery or
           experience data, so a true cheapest leveling path cannot be computed
@@ -110,8 +112,8 @@ export default async function CraftEverythingPage({
       {data.disciplines.length === 0 ? (
         <EmptyState title="No discipline data yet">
           {freshness.status === "unavailable"
-            ? "The database is not reachable right now."
-            : "Discipline data appears after recipe ingestion and compute."}
+            ? "Can't reach the database right now. Try again in a bit."
+            : "No discipline data yet. It shows up once recipes and prices are in."}
         </EmptyState>
       ) : (
         <>

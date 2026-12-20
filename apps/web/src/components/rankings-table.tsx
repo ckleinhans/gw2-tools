@@ -128,8 +128,7 @@ export function RankingsTable({
   if (rows.length === 0) {
     return (
       <p className="px-4 py-6 text-sm text-muted-foreground">
-        No entries yet — this ranking fills in once prices and compute data are
-        available.
+        Nothing here yet. This fills in once prices are in.
       </p>
     );
   }

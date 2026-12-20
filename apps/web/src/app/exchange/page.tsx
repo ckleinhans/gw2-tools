@@ -69,11 +69,11 @@ export default async function ExchangePage() {
         title="Currency exchange"
         description={
           <>
-            What each account currency is worth in copper, priced by its best
-            conversion route (vendor offers and exchange recipes) during the
-            last compute run. These are best-route values: daily caps and
-            liquidity are not in the data, so a capped route can overstate a
-            currency you hold in bulk.
+            Laurels, fractal relics, karma: what is your pile of account
+            currency actually worth in gold? Each currency is priced by the best
+            way to convert it, usually buying something from a vendor and
+            selling it. One catch: daily caps are not factored in, so a route
+            that only works a few times a day will overstate a big stockpile.
           </>
         }
         freshness={freshness}
@@ -128,8 +128,8 @@ export default async function ExchangePage() {
         {!hasCurrencies ? (
           <EmptyState title="No currency values yet">
             {freshness.status === "unavailable"
-              ? "The database is not reachable right now."
-              : "Currency opportunity costs appear after ingestion and the first compute run."}
+              ? "Can't reach the database right now. Try again in a bit."
+              : "Currency values show up once prices are in and crunched."}
           </EmptyState>
         ) : (
           <div className="overflow-hidden rounded-xl border">
@@ -243,7 +243,7 @@ export default async function ExchangePage() {
           Exchange recipes
         </h2>
         {data.exchangeRecipesEmpty ? (
-          <NoteCallout title="Data gap: exchange recipes are not ingested yet">
+          <NoteCallout title="Some conversions are missing">
             <p>
               Curated currency-exchange recipes (laurel, fractal, and similar
               conversions beyond vendor offers) have no ingestion yet, so

@@ -97,22 +97,21 @@ export default async function SalvagePage({
         title="Salvage expected value"
         description={
           <>
-            Expected salvage returns per item or rarity group, net of kit cost
-            per use, versus the cheapest way to acquire the item. Results are
-            valued at net sell value (else vendor value, else replacement cost).
+            Is it worth buying gear just to salvage it? This compares what the
+            materials are worth on average (the expected value, or EV) against
+            the price of the item plus one use of the kit. EV is a long-run
+            average. Any single salvage can come up empty or hit an ecto.
           </>
         }
         freshness={freshness}
       />
 
-      <NoteCallout title="Data gap: salvage rates are not ingested yet">
+      <NoteCallout title="Salvage rates are not loaded yet">
         <p>
-          Salvage yield research lives in curated tables that have not been
-          imported into this database yet, so this table stays empty until that
-          import lands. The math is ready: when rows exist, kit cost per use
-          comes from the kit&apos;s acquisition cost divided by its charges, and
-          groups with unknown kit charges show gross expected value with the gap
-          labeled instead of an assumed kit cost.
+          The salvage rates have not been loaded yet, so this table is empty for
+          now. The page is built and ready. It just needs the drop-rate data,
+          and showing made-up numbers in the meantime would be worse than
+          showing nothing.
         </p>
       </NoteCallout>
 
@@ -175,7 +174,7 @@ export default async function SalvagePage({
           }
         >
           {freshness.status === "unavailable"
-            ? "The database is not reachable right now."
+            ? "Can't reach the database right now. Try again in a bit."
             : page.datasetEmpty
               ? "This fills in once salvage yield research is imported; see the data-gap note above."
               : "Try widening the rarity or profit filters."}

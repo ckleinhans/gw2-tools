@@ -51,16 +51,16 @@ export default async function GuidePage() {
         title="Guide"
         description={
           <>
-            What the numbers on this site mean, what they assume, and where they
-            can mislead. Short version: everything is an estimate from
-            trading-post data at last compute, and expected value is an average
-            you will rarely see on any single attempt.
+            How the numbers here work, and where they can steer you wrong. The
+            short version: everything is worked out from trading post prices,
+            prices move, and an "average" return is something you only see after
+            many attempts.
           </>
         }
         freshness={freshness}
       />
 
-      <Section id="fees" title="Trading-post fees and price conventions">
+      <Section id="fees" title="Fees, and which prices we use">
         <p>
           Selling on the trading post costs a 5% listing fee (paid up front,
           again on every relist) plus a 10% exchange fee on completion, each
@@ -80,7 +80,7 @@ export default async function GuidePage() {
         </p>
       </Section>
 
-      <Section id="cost" title="Cheapest cost: buy, craft, forge, or vendor">
+      <Section id="cost" title="Cheapest way to get an item">
         <p>
           For every item the solver compares buying it, crafting it through each
           known recipe (recursively pricing ingredients the same way), forging
@@ -116,7 +116,7 @@ export default async function GuidePage() {
         </p>
       </Section>
 
-      <Section id="ev" title="Expected value: bags, salvage, and the forge">
+      <Section id="ev" title="Expected value (bags, salvage, forge)">
         <p>
           Container, salvage, and gamble figures multiply community-measured
           average yields by item values. They are averages over many attempts
@@ -137,7 +137,7 @@ export default async function GuidePage() {
         </p>
       </Section>
 
-      <Section id="freshness" title="Data age and provisional results">
+      <Section id="freshness" title="How fresh is this data?">
         <p>
           Prices refresh on a rolling cycle and costs recompute after each full
           cycle; every page shows how old its prices and compute are. Early in a

@@ -99,11 +99,12 @@ export default async function SpreadPage({
         title="Trading-post spread"
         description={
           <>
-            Flip economics for every tradable item: place a buy order 1c above
-            the highest bid, relist 1c below the lowest listing, and keep what
-            remains after the 5% listing and 10% exchange fees. Book quantities
-            are depth, not sales velocity — thin books can show spreads nobody
-            will fill.
+            Flipping, in one table. The spread is the gap between the highest
+            buy order and the lowest sell listing. Buy at the first, relist at
+            the second, pay 15% in fees, and the profit column is what is left.
+            ROI is that profit compared to what you tied up. Watch the
+            quantities: a fat spread on an item nobody trades is not free money,
+            it is a buy order that never fills.
           </>
         }
         freshness={freshness}
@@ -179,9 +180,9 @@ export default async function SpreadPage({
           title={freshness.status !== "ok" ? "No prices yet" : "No items match"}
         >
           {freshness.status === "unavailable"
-            ? "The database is not reachable right now."
+            ? "Can't reach the database right now. Try again in a bit."
             : freshness.status === "empty"
-              ? "Spreads appear here after the first price ingestion cycle."
+              ? "No prices in yet, so no spreads to show."
               : "Try lowering the profit, ROI, or quantity filters."}
         </EmptyState>
       ) : (
@@ -258,11 +259,12 @@ export default async function SpreadPage({
           />
           <NoteCallout title="Reading this table">
             <p>
-              Profit assumes both orders fill at the shown prices and the relist
-              sells without being undercut. “Relists covered” is how many extra
-              5% listing fees the profit can absorb before the flip stops
-              paying. There is no sales-velocity data in the schema yet, so
-              profit-per-day is not shown rather than guessed from book depth.
+              Profit assumes your buy order fills and your relist sells before
+              someone undercuts you. It does not always go that way.
+              &ldquo;Relists covered&rdquo; is how many times you can relist
+              (paying the 5% fee each time) before the flip stops making money.
+              There is no data on how fast items actually sell, so there is no
+              profit-per-day column. Anyone showing you one is guessing.
             </p>
           </NoteCallout>
         </>

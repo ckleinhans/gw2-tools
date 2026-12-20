@@ -46,8 +46,7 @@ export function GemConverter({ quotes }: { quotes: GemQuoteDto[] }) {
   if (!sellQuote && !buyQuote) {
     return (
       <p className="text-sm text-muted-foreground">
-        No gem exchange quote recorded yet — the converter appears once the
-        exchange sync job has run.
+        No gem quote yet. The converter shows up once exchange rates are in.
       </p>
     );
   }

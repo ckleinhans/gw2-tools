@@ -80,6 +80,12 @@ export default async function ItemsPage({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight">Items</h1>
+        <p className="max-w-3xl text-muted-foreground">
+          Look up any item in the game. Click through for its price history,
+          what it costs to craft, and whether crafting or buying is cheaper. Buy
+          order is what buyers are offering; sell listing is the cheapest one
+          for sale right now.
+        </p>
         <FreshnessLine freshness={freshness} />
       </div>
 
@@ -142,10 +148,10 @@ export default async function ItemsPage({
           }
         >
           {freshness.status === "unavailable"
-            ? "The database is not reachable right now."
+            ? "Can't reach the database right now. Try again in a bit."
             : freshness.status === "empty"
-              ? "Items appear here after the first ingestion cycle populates the catalog."
-              : "Try a shorter or differently spelled search — matching is fuzzy, but not magic."}
+              ? "No items loaded yet. They show up once the catalog is in."
+              : "Nothing matched. Try fewer words, or check the spelling."}
         </EmptyState>
       ) : (
         <>

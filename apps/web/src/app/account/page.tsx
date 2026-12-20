@@ -23,10 +23,10 @@ export default function AccountPage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight">Account</h1>
         <p className="max-w-3xl text-muted-foreground">
-          Connect a Guild Wars 2 API key to see your wallet, owned materials,
-          crafting disciplines, unlocked recipes, and daily crafting status —
-          and to let the craft list solver subtract what you already own and
-          respect your unlocks and discipline ratings.
+          Optional, but handy. Connect an API key and the site can see your
+          wallet, materials, crafting disciplines, and unlocked recipes. The
+          craft list then subtracts what you already own instead of telling you
+          to buy it again.
         </p>
       </div>
 
@@ -39,12 +39,10 @@ export default function AccountPage() {
         </h2>
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
           <li>
-            Your API key is sent once, in the body of a POST request (never in a
-            URL), and used on the server only to check its permissions and mint
-            a <strong>subtoken</strong>: a scoped, expiring derivative
-            credential restricted to the account endpoints this site reads. The
-            key itself is then discarded — it is not stored in a database,
-            cookie, or log, and this site cannot recover it.
+            Your key is sent once and used to create a <strong>subtoken</strong>
+            : a temporary, limited version of the key that can only read the
+            account data this site needs. The real key is thrown away right
+            after. It is not saved anywhere, so there is nothing here to leak.
           </li>
           <li>
             Your browser holds only that subtoken, in a signed{" "}
@@ -55,9 +53,9 @@ export default function AccountPage() {
             tradingpost, are dropped.
           </li>
           <li>
-            Account data is cached in server memory for up to 5 minutes, keyed
-            by a hash of the subtoken, so repeat views do not hammer the GW2
-            API. Nothing about your account is written to the site database.
+            Your account data is kept in server memory for up to 5 minutes so
+            the site is not constantly asking ArenaNet for it. It is never
+            written to the database.
           </li>
           <li>
             GW2 API keys are <strong>read-only</strong>: they cannot move items,

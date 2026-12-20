@@ -293,8 +293,8 @@ export default async function ItemPage({
           <FreshnessLine freshness={freshness} />
           <EmptyState title="Item data not available yet">
             {freshness.status === "unavailable"
-              ? "The database is not reachable right now."
-              : "Items appear here after the first ingestion cycle populates the catalog."}
+              ? "Can't reach the database right now. Try again in a bit."
+              : "No items loaded yet. They show up once the catalog is in."}
           </EmptyState>
         </div>
       );

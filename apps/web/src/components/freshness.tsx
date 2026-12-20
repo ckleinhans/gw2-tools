@@ -26,7 +26,7 @@ export function FreshnessLine({
         )}
       >
         <AlertTriangle className="size-4" aria-hidden />
-        Data unavailable — the database is not reachable right now.
+        Data unavailable. Can't reach the database right now.
       </p>
     );
   }
@@ -39,7 +39,7 @@ export function FreshnessLine({
         )}
       >
         <Clock className="size-4" aria-hidden />
-        No data yet — ingestion has not populated the database.
+        No data yet. Prices have not loaded for the first time.
       </p>
     );
   }

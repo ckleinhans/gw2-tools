@@ -169,12 +169,12 @@ export function CraftBuilder({
           if (response.status === 401) {
             setAccountConnected(false);
             throw new Error(
-              "Your account session has expired — reconnect on the Account page, or solve without account data.",
+              "Your account session expired. Reconnect on the Account page, or solve without it.",
             );
           }
           throw new Error(
             response.status === 503
-              ? "Data is temporarily unavailable — try again shortly."
+              ? "Data is unavailable right now. Try again in a bit."
               : `Solving failed (${response.status}).`,
           );
         }
@@ -340,8 +340,8 @@ export function CraftBuilder({
         </h2>
         {entries.length === 0 ? (
           <EmptyState title="Your craft list is empty">
-            Search above and add items with quantities. The list is saved in
-            this browser only; share it with the share link once it has items.
+            Search above and add what you want to make. Your list is saved in
+            this browser, and you can share it as a link.
           </EmptyState>
         ) : (
           <>

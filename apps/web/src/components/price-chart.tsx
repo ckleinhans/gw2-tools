@@ -130,8 +130,7 @@ export function PriceChart({ history }: { history: PricePoint[] }) {
   if (history.length < 2) {
     return (
       <p className="py-6 text-sm text-muted-foreground">
-        Not enough price history yet — history accumulates as the worker records
-        prices over time.
+        Not much price history yet. It builds up over time, so check back later.
       </p>
     );
   }
