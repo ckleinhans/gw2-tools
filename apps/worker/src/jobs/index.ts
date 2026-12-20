@@ -1,7 +1,7 @@
 import type { JobContext, JobFn, JobOptions } from "../context.js";
 import { runJob, type JobOutcome, type LockProvider } from "../runner.js";
 import { makeSyncBuild } from "./build.js";
-import { computeCosts } from "./compute.js";
+import { computeCosts, computeSalvage } from "./compute.js";
 import { downsampleHistory } from "./downsample.js";
 import { syncExchange } from "./exchange.js";
 import { syncItems } from "./items.js";
@@ -74,6 +74,13 @@ export function createJobs(lock: LockProvider): JobDefinition[] {
       name: "compute-costs",
       description: "Solve full catalog -> computed_costs (shallow breakdowns)",
       fn: computeCosts,
+      lockName: "compute",
+    },
+    {
+      name: "compute-salvage",
+      description:
+        "Salvage/container/forge EV profit rankings -> front_page_rankings",
+      fn: computeSalvage,
       lockName: "compute",
     },
     {

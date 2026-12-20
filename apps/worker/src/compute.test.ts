@@ -4,6 +4,7 @@ import {
   containerDrops,
   exchangeRates,
   exchangeRecipes,
+  frontPageRankings,
   forgeIngredients,
   forgeRecipes,
   items,
@@ -19,7 +20,11 @@ import {
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { computeCosts, replaceMaterialization } from "./jobs/compute.js";
+import {
+  computeCosts,
+  computeSalvage,
+  replaceMaterialization,
+} from "./jobs/compute.js";
 import { runJob } from "./runner.js";
 import {
   denyingLock,
@@ -78,7 +83,7 @@ export async function seedFixtureCatalog(db: Db): Promise<void> {
     item(12, "Glob of Ectoplasm"),
     item(13, "Delta Up"),
     item(14, "Delta Down"),
-    item(15, "Unavailable Relic", { tradable: false }),
+    item(15, "Unavailable Relic", { tradable: false, vendorValue: 0 }),
     item(17, "Shard Item"),
     item(18, "Refined Dust"),
     item(19, "Deep Craft"),
@@ -514,5 +519,161 @@ describe("compute-costs", () => {
       jobName: "compute-costs",
       status: "skipped",
     });
+  });
+});
+
+describe("compute-salvage (EV rankings)", () => {
+  it("materializes salvage/container/forge profit rankings", async () => {
+    const db = await freshDb();
+    await seedFixtureCatalog(db);
+    // Stale rows: EV categories are replaced, other categories kept.
+    await db.insert(frontPageRankings).values([
+      {
+        category: "salvage-profit",
+        rank: 1,
+        itemId: 1,
+        metric: 999,
+        computedAt: NOW,
+      },
+      {
+        category: "spread-profit",
+        rank: 1,
+        itemId: 1,
+        metric: 10,
+        computedAt: NOW,
+      },
+    ]);
+    const result = await computeSalvage(
+      fakeContext(db, { now: () => NOW }),
+      {},
+    );
+    expect(result.rowsProcessed).toBe(3);
+
+    const rows = await db
+      .select()
+      .from(frontPageRankings)
+      .orderBy(asc(frontPageRankings.category), asc(frontPageRankings.rank));
+    const byCategory = new Map(rows.map((row) => [row.category, row]));
+    // Bag EV: 0.5*339 + 2*101 + 10*(33/50) = 378.1; cost 201.
+    expect(byCategory.get("container-profit")).toMatchObject({
+      rank: 1,
+      itemId: 10,
+    });
+    expect(byCategory.get("container-profit")?.metric).toBeCloseTo(177.1, 6);
+    // Forge: sell value 594 - ingredient cost 455.
+    expect(byCategory.get("forge-profit")).toMatchObject({
+      rank: 1,
+      itemId: 9,
+      metric: 139,
+    });
+    // Salvage: 0.9*186 + 101 - 901/250 kit - 201 item = 63.796.
+    expect(byCategory.get("salvage-profit")).toMatchObject({
+      rank: 1,
+      itemId: 11,
+    });
+    expect(byCategory.get("salvage-profit")?.metric).toBeCloseTo(63.796, 6);
+    // Front-page category untouched by the EV-scoped replace.
+    expect(byCategory.get("spread-profit")?.metric).toBe(10);
+  });
+
+  it("expands generic salvage, excludes unpriced/unknown-kit groups", async () => {
+    const db = await freshDb();
+    await seedFixtureCatalog(db);
+    await db.insert(items).values([
+      {
+        id: 21,
+        name: "Cheap Rare Armor",
+        type: "Armor",
+        rarity: "Rare",
+        tradable: true,
+      },
+      { id: 22, name: "Mystery Bag", type: "Container", tradable: true },
+    ]);
+    await db.insert(pricesCurrent).values([
+      {
+        itemId: 21,
+        buyPrice: 10,
+        buyQuantity: 100,
+        sellPrice: 20,
+        sellQuantity: 100,
+        updatedAt: NOW,
+      },
+      {
+        itemId: 22,
+        buyPrice: 10,
+        buyQuantity: 100,
+        sellPrice: 20,
+        sellQuantity: 100,
+        updatedAt: NOW,
+      },
+    ]);
+    await db.insert(salvageEntries).values([
+      // Generic Armor/Rare: 2 ore EV 202 - kit 901/250 - item 11.
+      {
+        itemType: "Armor",
+        rarity: "Rare",
+        kitItemId: 20,
+        resultItemId: 1,
+        averageCount: 2,
+        source: "generic",
+      },
+      // Kit item 1 has no details.charges: group skipped, not assumed.
+      {
+        itemId: 13,
+        kitItemId: 1,
+        resultItemId: 1,
+        averageCount: 5,
+        source: "curated",
+      },
+    ]);
+    await db.insert(containerDrops).values([
+      // Unpriced relic drop poisons the group despite the ore.
+      {
+        containerItemId: 22,
+        dropItemId: 15,
+        averageCount: 1,
+        source: "wiki",
+      },
+      {
+        containerItemId: 22,
+        dropItemId: 1,
+        averageCount: 10,
+        source: "wiki",
+      },
+    ]);
+
+    const result = await computeSalvage(
+      fakeContext(db, { now: () => NOW }),
+      {},
+    );
+    const salvage = await db
+      .select()
+      .from(frontPageRankings)
+      .where(eq(frontPageRankings.category, "salvage-profit"))
+      .orderBy(asc(frontPageRankings.rank));
+    expect(salvage.map((row) => row.itemId)).toEqual([21, 11]);
+    expect(salvage[0]?.metric).toBeCloseTo(202 - 901 / 250 - 11, 6);
+    const containers = await db
+      .select()
+      .from(frontPageRankings)
+      .where(eq(frontPageRankings.category, "container-profit"));
+    expect(containers.map((row) => row.itemId)).toEqual([10]);
+    expect(result.details).toMatchObject({
+      evStats: {
+        salvageKitUsesUnknownGroups: 1,
+        containerUnpricedGroups: 1,
+      },
+    });
+  });
+
+  it("cold start: empty DB yields empty categories, success", async () => {
+    const db = await freshDb();
+    const result = await computeSalvage(
+      fakeContext(db, { now: () => NOW }),
+      {},
+    );
+    expect(result.rowsProcessed).toBe(0);
+    expect(result.details).toMatchObject({ provisional: true });
+    expect(await db.select().from(frontPageRankings)).toHaveLength(0);
   });
 });

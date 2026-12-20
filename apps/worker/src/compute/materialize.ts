@@ -2,23 +2,28 @@ import {
   COIN_CURRENCY,
   add,
   compare,
+  containerExpectedValue,
   copperToNumber,
   createSolver,
   currencyValuesFromEdges,
   maxRational,
   mul,
   priceToBuy,
+  rankByMetric,
   rational,
   rationalFromDecimal,
   rationalFromInt,
+  rationalToNumber,
   rationalToString,
   roundCopper,
+  salvageExpectedValue,
   sellValue,
   sub,
   valueCurrencies,
   type BreakdownNode,
   type ConversionEdge,
   type CurrencyValuation,
+  type ExpectedDrop,
   type Rational,
   type Solver,
   type UnitCostResult,
@@ -635,4 +640,294 @@ export function methodCounts(
     counts[result.method] = (counts[result.method] ?? 0) + 1;
   }
   return counts;
+}
+
+/** Rows kept per ranking category (web shows a prefix). */
+export const RANKING_LIMIT = 25;
+
+/** Categories owned by the EV compute job. */
+export const EV_CATEGORIES = [
+  "salvage-profit",
+  "container-profit",
+  "forge-profit",
+] as const;
+
+export interface RankingMaterialization {
+  rows: RankingRow[];
+  /** Group/skip counters for job_runs.details. */
+  stats: Record<string, number>;
+}
+
+function rankingRows(
+  prepared: PreparedCompute,
+  category: string,
+  entries: readonly { itemId: number; metric: Rational | null }[],
+): RankingRow[] {
+  return rankByMetric(
+    entries.map((entry) => ({ ...entry, payload: null })),
+    RANKING_LIMIT,
+  ).map((entry, index) => ({
+    category,
+    rank: index + 1,
+    itemId: entry.itemId,
+    metric: rationalToNumber(entry.metric),
+    computedAt: prepared.computedAt,
+  }));
+}
+
+/**
+ * Value of an EV drop: sell it (list net), else vendor it, else use
+ * it (replacement cost). Null when none prices it — the group is
+ * then excluded from rankings rather than understated.
+ */
+function dropItemValue(
+  prepared: PreparedCompute,
+  itemId: number,
+): Rational | null {
+  const sold = sellValue(prepared.snapshot.catalog.prices.get(itemId), "list");
+  if (sold !== null) return sold;
+  const vendorValue = prepared.snapshot.items.get(itemId)?.vendorValue ?? 0;
+  if (vendorValue > 0) return rationalFromInt(vendorValue);
+  return prepared.results.get(itemId)?.unitCost ?? null;
+}
+
+function expectedDrops(
+  rows: readonly {
+    dropItemId?: number | null;
+    resultItemId?: number;
+    currencyId?: string | null;
+    averageCount: number;
+    sampleSize: number | null;
+    source: string;
+  }[],
+): ExpectedDrop[] {
+  return rows.map((row) => ({
+    ...(row.resultItemId !== undefined
+      ? { itemId: row.resultItemId }
+      : row.dropItemId !== null && row.dropItemId !== undefined
+        ? { itemId: row.dropItemId }
+        : { currencyId: row.currencyId as string }),
+    averageCount: rationalFromDecimal(String(row.averageCount)),
+    ...(row.sampleSize !== null ? { sampleSize: row.sampleSize } : {}),
+    source: row.source,
+  }));
+}
+
+function bestPerItem(
+  candidates: readonly { itemId: number; profit: Rational }[],
+): { itemId: number; metric: Rational }[] {
+  const best = new Map<number, Rational>();
+  for (const candidate of candidates) {
+    if (candidate.profit.numerator <= 0n) continue;
+    const existing = best.get(candidate.itemId);
+    if (!existing || compare(candidate.profit, existing) > 0) {
+      best.set(candidate.itemId, candidate.profit);
+    }
+  }
+  return [...best.entries()].map(([itemId, metric]) => ({ itemId, metric }));
+}
+
+/**
+ * Salvage / container / forge EV rankings (metric = expected profit
+ * in copper per item/container/forge batch, best route per item,
+ * positive profit only).
+ *
+ * Schema limits, honestly: `salvage_entries` and `exchange_recipes`
+ * have no ingestion yet (curated import is a later follow-up), so
+ * salvage rankings are empty until rows exist; kit uses come from
+ * `items.details.charges` because the schema has no kit-uses column
+ * (groups whose kit charges are unknown are skipped, not assumed);
+ * forge recipes are deterministic only — chance-outcome tables
+ * (precursor gamble) have no schema representation, so core
+ * `forgeExpectedValue` has no materialized input yet.
+ */
+export function materializeEvRankings(
+  prepared: PreparedCompute,
+): RankingMaterialization {
+  const { snapshot } = prepared;
+  const stats: Record<string, number> = {};
+  const bump = (key: string, by = 1) => {
+    stats[key] = (stats[key] ?? 0) + by;
+  };
+  const itemValue = (itemId: number) => dropItemValue(prepared, itemId);
+  const currencyValue = (currencyId: string) =>
+    prepared.currencyValues.get(currencyId) ?? null;
+
+  // --- Salvage -----------------------------------------------------
+  const invalidSalvage = new Set(snapshot.diagnostics.invalidSalvageEntryIds);
+  interface SalvageGroup {
+    targetItemIds: number[] | null; // null: generic type/rarity target
+    itemType: string | null;
+    rarity: string | null;
+    kitItemId: number | null;
+    rows: (typeof snapshot.salvageEntries)[number][];
+    invalid: boolean;
+  }
+  const salvageGroups = new Map<string, SalvageGroup>();
+  for (const row of snapshot.salvageEntries) {
+    const key = JSON.stringify([
+      row.itemId,
+      row.itemType,
+      row.rarity,
+      row.kitItemId,
+      row.source,
+    ]);
+    const group = salvageGroups.get(key) ?? {
+      targetItemIds: row.itemId !== null ? [row.itemId] : null,
+      itemType: row.itemType,
+      rarity: row.rarity,
+      kitItemId: row.kitItemId,
+      rows: [],
+      invalid: false,
+    };
+    group.rows.push(row);
+    if (invalidSalvage.has(row.id)) group.invalid = true;
+    salvageGroups.set(key, group);
+  }
+  bump("salvageGroups", salvageGroups.size);
+  const salvageCandidates: { itemId: number; profit: Rational }[] = [];
+  for (const group of salvageGroups.values()) {
+    if (group.invalid) {
+      bump("salvageInvalidGroups");
+      continue;
+    }
+    if (group.kitItemId === null) {
+      bump("salvageNoKitGroups");
+      continue;
+    }
+    const kitItem = snapshot.items.get(group.kitItemId);
+    const charges = kitItem?.details?.charges;
+    if (
+      typeof charges !== "number" ||
+      !Number.isSafeInteger(charges) ||
+      charges <= 0
+    ) {
+      bump("salvageKitUsesUnknownGroups");
+      continue;
+    }
+    const kitCost = prepared.results.get(group.kitItemId)?.unitCost;
+    if (!kitCost) {
+      bump("salvageKitUnpricedGroups");
+      continue;
+    }
+    const ev = salvageExpectedValue(
+      expectedDrops(group.rows),
+      itemValue,
+      { kitCost, uses: charges },
+      { currencyValue },
+    );
+    if (ev.unpriced.length > 0) {
+      bump("salvageUnpricedGroups");
+      continue;
+    }
+    const targets =
+      group.targetItemIds ??
+      snapshot.itemIds.filter((itemId) => {
+        const item = snapshot.items.get(itemId);
+        return (
+          item !== undefined &&
+          (group.itemType === null || item.type === group.itemType) &&
+          (group.rarity === null || item.rarity === group.rarity)
+        );
+      });
+    if (targets.length === 0) bump("salvageNoTargetGroups");
+    for (const itemId of targets) {
+      const itemCost = prepared.results.get(itemId)?.unitCost;
+      if (!itemCost) continue;
+      salvageCandidates.push({
+        itemId,
+        profit: sub(ev.netValue, itemCost),
+      });
+    }
+  }
+
+  // --- Containers --------------------------------------------------
+  const invalidDrops = new Set(snapshot.diagnostics.invalidContainerDropIds);
+  const containerGroups = new Map<
+    string,
+    {
+      containerItemId: number;
+      rows: (typeof snapshot.containerDrops)[number][];
+      invalid: boolean;
+    }
+  >();
+  for (const row of snapshot.containerDrops) {
+    const key = JSON.stringify([row.containerItemId, row.source]);
+    const group = containerGroups.get(key) ?? {
+      containerItemId: row.containerItemId,
+      rows: [],
+      invalid: false,
+    };
+    group.rows.push(row);
+    if (invalidDrops.has(row.id)) group.invalid = true;
+    containerGroups.set(key, group);
+  }
+  bump("containerGroups", containerGroups.size);
+  const containerCandidates: { itemId: number; profit: Rational }[] = [];
+  for (const group of containerGroups.values()) {
+    if (group.invalid) {
+      bump("containerInvalidGroups");
+      continue;
+    }
+    const containerCost = prepared.results.get(group.containerItemId)?.unitCost;
+    if (!containerCost) {
+      bump("containerUnpricedCostGroups");
+      continue;
+    }
+    const ev = containerExpectedValue(expectedDrops(group.rows), itemValue, {
+      currencyValue,
+      containerCost,
+    });
+    if (ev.unpriced.length > 0) {
+      bump("containerUnpricedGroups");
+      continue;
+    }
+    if (ev.profitVsBuy !== null) {
+      containerCandidates.push({
+        itemId: group.containerItemId,
+        profit: ev.profitVsBuy,
+      });
+    }
+  }
+
+  // --- Forge (deterministic recipes) -------------------------------
+  const forgeById = new Map(
+    (snapshot.catalog.forgeRecipes ?? []).map((recipe) => [recipe.id, recipe]),
+  );
+  const forgeCandidates: { itemId: number; profit: Rational }[] = [];
+  for (const itemId of snapshot.itemIds) {
+    const result = prepared.results.get(itemId);
+    if (!result) continue;
+    const sold = sellValue(snapshot.catalog.prices.get(itemId), "list");
+    for (const alternative of result.alternatives) {
+      if (alternative.method !== "forge" || alternative.unitCost === null) {
+        continue;
+      }
+      bump("forgeRecipesEvaluated");
+      if (sold === null) {
+        bump("forgeOutputUnpriced");
+        continue;
+      }
+      const recipe =
+        alternative.recipeId !== undefined
+          ? forgeById.get(alternative.recipeId)
+          : undefined;
+      const outputCount = rationalFromInt(recipe?.outputCount ?? 1);
+      forgeCandidates.push({
+        itemId,
+        profit: mul(sub(sold, alternative.unitCost), outputCount),
+      });
+    }
+  }
+
+  const rows = [
+    ...rankingRows(prepared, "salvage-profit", bestPerItem(salvageCandidates)),
+    ...rankingRows(
+      prepared,
+      "container-profit",
+      bestPerItem(containerCandidates),
+    ),
+    ...rankingRows(prepared, "forge-profit", bestPerItem(forgeCandidates)),
+  ];
+  return { rows, stats };
 }

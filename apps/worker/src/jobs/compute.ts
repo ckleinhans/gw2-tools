@@ -4,9 +4,11 @@ import { inArray } from "drizzle-orm";
 import { chunk, setAppState, type JobFn } from "../context.js";
 import { loadCatalog } from "../compute/catalog.js";
 import {
+  EV_CATEGORIES,
   computeDetails,
   computeMetadata,
   materializeComputedCosts,
+  materializeEvRankings,
   methodCounts,
   prepareCompute,
   type ComputedCostRow,
@@ -79,31 +81,80 @@ function prefixedCounts(
   );
 }
 
+export type ComputeScope = "costs" | "ev";
+
 /**
- * `compute-costs`: solver over the full catalog → `computed_costs`
- * (shallow breakdowns; see compute/materialize.ts). Cold start (empty
- * DB / no prices) succeeds with unavailable rows and provisional
- * metadata rather than crashing.
+ * One compute scope end to end: snapshot -> prepare (currency values
+ * + full solve) -> materialize -> atomic replace of the owned slice.
+ * Scopes share the snapshot/prepare machinery; `compute-all` (wired
+ * in the cadence commit) runs every scope from one snapshot.
  */
-export const computeCosts: JobFn = async (ctx) => {
-  const snapshot = await loadCatalog(ctx.db, ctx.now());
+async function runCompute(
+  ctx: Parameters<JobFn>[0],
+  scope: ComputeScope,
+): Promise<{ rowsProcessed: number; details: Record<string, unknown> }> {
+  const snapshot = await loadCatalog(ctx.db, ctx.now(), {
+    includeEvData: scope === "ev",
+  });
   const computedAt = ctx.now();
   const prepared = prepareCompute(snapshot, computedAt);
-  const rows = materializeComputedCosts(prepared);
-  const counts = {
-    computedCosts: rows.length,
-    feasible: rows.filter((row) => row.method !== "unavailable").length,
-    unavailable: rows.filter((row) => row.method === "unavailable").length,
-    ...prefixedCounts("method", methodCounts(prepared)),
-  };
+
+  let costRows: ComputedCostRow[] | undefined;
+  let rankingRows: RankingRow[] | undefined;
+  let rankingCategories: readonly string[] | undefined;
+  const counts: Record<string, number> = {};
+  let extraDetails: Record<string, unknown> = {};
+
+  if (scope === "costs") {
+    costRows = materializeComputedCosts(prepared);
+    counts.computedCosts = costRows.length;
+    counts.feasible = costRows.filter(
+      (row) => row.method !== "unavailable",
+    ).length;
+    counts.unavailable = costRows.filter(
+      (row) => row.method === "unavailable",
+    ).length;
+    Object.assign(counts, prefixedCounts("method", methodCounts(prepared)));
+  } else {
+    const ev = materializeEvRankings(prepared);
+    rankingRows = ev.rows;
+    rankingCategories = EV_CATEGORIES;
+    counts.rankings = ev.rows.length;
+    for (const category of EV_CATEGORIES) {
+      counts[`ranking:${category}`] = ev.rows.filter(
+        (row) => row.category === category,
+      ).length;
+    }
+    extraDetails = { evStats: ev.stats };
+  }
+
   await replaceMaterialization(ctx.db, {
-    computedCostRows: rows,
-    metadataKey: "compute:costs:metadata",
+    ...(costRows !== undefined ? { computedCostRows: costRows } : {}),
+    ...(rankingCategories !== undefined
+      ? { rankingCategories, rankingRows: rankingRows ?? [] }
+      : {}),
+    metadataKey: `compute:${scope}:metadata`,
     metadata: computeMetadata(prepared, counts),
     computedAt,
   });
   return {
-    rowsProcessed: rows.length,
-    details: computeDetails(prepared, counts),
+    rowsProcessed: (costRows?.length ?? 0) + (rankingRows?.length ?? 0),
+    details: { ...computeDetails(prepared, counts), ...extraDetails },
   };
-};
+}
+
+/**
+ * `compute-costs`: solver over the full catalog -> `computed_costs`
+ * (shallow breakdowns; see compute/materialize.ts). Cold start (empty
+ * DB / no prices) succeeds with unavailable rows and provisional
+ * metadata rather than crashing.
+ */
+export const computeCosts: JobFn = (ctx) => runCompute(ctx, "costs");
+
+/**
+ * `compute-salvage`: salvage/container/forge EV profit rankings ->
+ * `front_page_rankings` EV categories (category-scoped replace, so
+ * front-page categories are untouched). Empty salvage/container data
+ * yields empty categories, not an error.
+ */
+export const computeSalvage: JobFn = (ctx) => runCompute(ctx, "ev");
