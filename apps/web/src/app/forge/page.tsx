@@ -89,11 +89,12 @@ export default async function ForgePage({
         title="Mystic Forge"
         description={
           <>
-            Deterministic forge recipes priced per batch: ingredient acquisition
-            cost versus net sell value of the output. Chance outcomes (rarity
-            upgrades, precursor gambles) have no recipe table here — use the
-            calculator below with published research rates instead of pretending
-            they are exact.
+            Mystic Forge recipes with a guaranteed output, priced per batch:
+            what the ingredients cost versus what the result sells for after
+            fees. The gambling side of the forge (rarity upgrades, precursor
+            chasing) is not in this table. For that, use the calculator below.
+            It works off player-researched rates, so treat the numbers as
+            educated guesses.
           </>
         }
         freshness={freshness}
@@ -149,9 +150,9 @@ export default async function ForgePage({
             }
           >
             {freshness.status === "unavailable"
-              ? "The database is not reachable right now."
+              ? "Can't reach the database right now. Try again in a bit."
               : freshness.status === "empty"
-                ? "Forge recipes appear here after wiki ingestion runs."
+                ? "Forge recipes have not loaded yet."
                 : "Try a different search, or clear the profitable-only filter."}
           </EmptyState>
         ) : (

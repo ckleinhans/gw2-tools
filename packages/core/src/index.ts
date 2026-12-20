@@ -5,8 +5,7 @@
  *
  * Money is integer copper (bigint); non-integer quantities are exact
  * Rationals and round only at the presentation boundary. See README.md
- * in this package for the API tour and rounding policy, and
- * README.md for intentional differences from the original.
+ * in this package for the API tour and rounding policy.
  */
 export * from "./rational.js";
 export * from "./money.js";

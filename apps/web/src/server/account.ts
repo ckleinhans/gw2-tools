@@ -527,7 +527,7 @@ export interface TurnstileDeps {
 /**
  * Verify a Cloudflare Turnstile token when TURNSTILE_SECRET_KEY is
  * configured; a no-op otherwise. The hook point exists so enabling
- * it is configuration, not code (README.md). Fails closed when
+ * it is configuration, not code. Fails closed when
  * configured but the token is missing/invalid/unverifiable.
  */
 export async function verifyTurnstile(

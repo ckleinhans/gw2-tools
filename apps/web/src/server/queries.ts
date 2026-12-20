@@ -217,25 +217,26 @@ export const RANKING_CATEGORIES: ReadonlyArray<{
   {
     category: "craft-profit",
     title: "Crafting profit",
-    description: "Sell value minus cheapest craft cost",
+    description: "What you make crafting it and selling the result, after fees",
     metricKind: "copper",
   },
   {
     category: "craft-roi",
     title: "Crafting ROI",
-    description: "Craft profit relative to craft cost",
+    description: "Craft profit as a share of what the ingredients cost (ROI)",
     metricKind: "fraction",
   },
   {
     category: "spread-profit",
     title: "Trading-post spread",
-    description: "Buy order to relist profit, fees included",
+    description:
+      "Buy with a buy order, relist it, keep the difference after fees",
     metricKind: "copper",
   },
   {
     category: "spread-roi",
     title: "Spread ROI",
-    description: "Flip profit relative to buy-order cost",
+    description: "Flip profit as a share of the buy order cost (ROI)",
     metricKind: "fraction",
   },
   {
@@ -256,19 +257,19 @@ export const RANKING_CATEGORIES: ReadonlyArray<{
   {
     category: "salvage-profit",
     title: "Salvage profit",
-    description: "Expected salvage value minus kit and item cost",
+    description: "Average salvage returns, minus the item and kit cost",
     metricKind: "copper",
   },
   {
     category: "container-profit",
     title: "Container profit",
-    description: "Expected contents value minus container cost",
+    description: "Average contents value, minus what the bag costs",
     metricKind: "copper",
   },
   {
     category: "forge-profit",
     title: "Mystic Forge profit",
-    description: "Output sell value minus ingredient cost, per batch",
+    description: "Per batch: what the output sells for, minus ingredient cost",
     metricKind: "copper",
   },
 ];
@@ -823,8 +824,7 @@ export async function getForgeRecipes(
 /**
  * Scheduled worker jobs and their staleness thresholds (seconds since
  * last success). Mirrors apps/worker/src/scheduler.ts schedules with
- * headroom for slow runs and a missed cycle or two; the reasoning per
- * job is in README.md. Manual-only compute scopes
+ * headroom for slow runs and a missed cycle or two. Manual-only compute scopes
  * (compute-costs/-salvage/-front-page) are excluded: compute-all is
  * the scheduled materialization that matters.
  */

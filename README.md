@@ -1,93 +1,72 @@
 # GW2 Tools
 
-Unofficial Guild Wars 2 crafting and trading-post profit tools — Inspired by gw2profits.com. It is a standalone,
-self-hostable Docker application.
+Unofficial Guild Wars 2 crafting and trading-post profit tools: what is
+worth crafting, flipping, salvaging, or opening right now, priced from
+the official GW2 API.
 
-## Layout
+Inspired by gw2profits.com.
 
-pnpm monorepo (Node 24):
+## Run it
 
-- `apps/web` — Next.js (App Router) + Tailwind CSS. Serves the tools; reads
-  precomputed results, never computes per request.
-- `apps/worker` — Node worker: ingests items/recipes/prices from the official
-  GW2 API and materializes calculation results into Postgres.
-- `packages/core` — pure calculation logic (craft solver, salvage/forge/
-  exchange expected value). No database, no network; unit-tested.
-- `packages/db` — Drizzle schema, migrations, and query layer (Postgres).
-- `packages/gw2-api` — typed GW2 API client with rate limiting and response
-  validation.
+You need Docker with Compose. Save
+[`docker-compose.prod.yml`](docker-compose.prod.yml) as `compose.yaml`,
+copy [`.env.example`](.env.example) to `.env`, fill in the required
+variables below, then:
 
+    docker compose pull
+    docker compose up -d
 
-## Running locally
+The web tier binds `127.0.0.1:3210` (set `WEB_PORT` to change it). Put
+your own reverse proxy in front if you want it reachable from elsewhere.
+First start takes a while: the worker pulls the item and recipe catalogs
+and a full cycle of prices before the rankings fill in. `GET /api/health`
+reports data freshness and per-job status.
 
-Full stack (web + worker + Postgres) with Docker Compose:
+Update by pulling again and restarting:
 
-    cp .env.example .env   # then set a real POSTGRES_PASSWORD in .env
+    docker compose pull && docker compose up -d
+
+`GW2_IMAGE_TAG` defaults to `latest`; pin `sha-<short>` to roll back to
+an exact build.
+
+## Configuration
+
+All configuration is in `.env`. Generate secrets with
+`openssl rand -hex 32`.
+
+| Variable                                                  | Required | What it does                                                                   |
+| --------------------------------------------------------- | -------- | ------------------------------------------------------------------------------ |
+| `POSTGRES_PASSWORD`                                       | yes      | Database owner password (migrations only)                                      |
+| `GW2_WEB_PASSWORD`                                        | yes      | Password for the web tier's read-only DB role                                  |
+| `GW2_WORKER_PASSWORD`                                     | yes      | Password for the worker's DB role                                              |
+| `ACCOUNT_SESSION_SECRET`                                  | yes      | Signs the account-session cookie                                               |
+| `POSTGRES_DB` / `POSTGRES_USER`                           | no       | Database name / owner (default `gw2`)                                          |
+| `WEB_PORT`                                                | no       | Host port for the web tier (default `3210`)                                    |
+| `GW2_IMAGE_TAG`                                           | no       | Image tag to run (default `latest`)                                            |
+| `HEARTBEAT_PUSH_URL`                                      | no       | URL the worker pings each cycle (`status=up/down`); unset disables             |
+| `TRUST_PROXY_HEADERS`                                     | no       | Set `true` behind a trusted reverse proxy (default `true` in the prod compose) |
+| `TURNSTILE_SECRET_KEY` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | no       | Cloudflare Turnstile bot check on the account form; set both or neither        |
+
+## API keys
+
+The account page accepts a GW2 API key to personalize crafting costs
+around what you own. The key is sent once, used server-side to mint a
+scoped, two-hour subtoken, and then discarded: it is never stored in
+the database, a cookie, or a log. The browser holds only the subtoken,
+in a signed httpOnly cookie.
+
+## Develop
+
+pnpm monorepo (Node 24): `apps/web` (Next.js), `apps/worker`
+(ingestion and compute), `packages/core` (calculation logic),
+`packages/db` (Drizzle schema and migrations), `packages/gw2-api`
+(typed API client).
+
+    cp .env.example .env   # set POSTGRES_PASSWORD
     docker compose up --build
 
-Web on http://localhost:3000; Postgres on 127.0.0.1:5432 (localhost only,
-for dev tooling). `docker compose down` stops the stack; add `-v` to also
-delete the database volume. Web and worker share one image built from the
-root `Dockerfile` (worker overrides the command); the image contains no
-secrets — configuration arrives via `.env`, which is
-gitignored.
-
-Web app only, without Docker (renders empty states until a database with
-ingested data is configured via `DATABASE_URL`/`DATABASE_URL_READONLY`):
-
-    pnpm install
-    pnpm dev          # web app on http://localhost:3000
-
-Checks (also run in CI):
-
-    pnpm typecheck
-    pnpm lint
-    pnpm format:check
-    pnpm test
-    pnpm build
-
-## Database
-
-Schema design: [README.md](README.md). With the compose database
-running, apply migrations and seed from the host:
-
-    DATABASE_URL=postgresql://gw2:<password>@127.0.0.1:5432/gw2 \
-      pnpm --filter @gw2-tools/db migrate
-    DATABASE_URL=postgresql://gw2:<password>@127.0.0.1:5432/gw2 \
-      pnpm --filter @gw2-tools/db seed
-
-Seed is idempotent. Least-privilege roles for deployed environments:
-`packages/db/sql/roles.sql` (web read-only, worker writer); the
-production stack applies migrations + seed + roles automatically via
-its one-shot `migrate` service.
-
-## Ingestion worker
-
-Jobs, schedules, bootstrap order, and the wiki (GFDL) ingestion safety
-model: [README.md](README.md). Compute/materialization
-(solver costs, EV and front-page rankings, freshness/provisional
-labeling): [README.md](README.md). Quick version:
-`worker` runs the scheduler daemon, `worker <job> [--full] [--trigger]`
-runs one job, `worker list` lists them.
-
-## Web tier
-
-Pages, internal API routes (first-party only — no public JSON API),
-caching, security headers, read-only database access, and attribution:
-[README.md](README.md). Front-page rankings at `/`, item search at
-`/items`, item detail at `/items/<id>-<slug>`, and tools at `/recipes`,
-`/spread`, `/delta`, `/salvage`, `/bags`, `/forge`, `/exchange`,
-`/craft`, `/craft-everything`, and `/guide`.
-
-## Deployment and observability
-
-Production stack (`docker-compose.prod.yml`: web + worker + one-shot
-migrate + Postgres, least-privilege DB roles, localhost-only web
-port; image published to GHCR from `main` only) and the self-hosted
-runbook — Docker Compose stack creation, authenticated staging, backups/restore, update/rollback:
-[README.md](README.md). Structured JSON logging, job
-staleness thresholds, `/api/health`, and external alerting:
-[README.md](README.md).
+Web on http://localhost:3000. Checks: `pnpm typecheck`, `pnpm lint`,
+`pnpm format:check`, `pnpm test`, `pnpm build`.
 
 ## License
 

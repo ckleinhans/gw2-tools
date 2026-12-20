@@ -1,22 +1,20 @@
-# Production stack for the host (Docker Compose). See README.md for
-# the full runbook. The Docker Compose stack is just this file (saved as
-# compose.yaml in the stack directory) plus a .env built from
-# .env.example -- no repo checkout on the host: the app image is pulled
+# Production stack.
+# Deploy with this file (saved as compose.yaml) plus a .env built from
+# .env.example -- no repo checkout required: the app image is pulled
 # from GHCR, where CI publishes it from main only
 # (.github/workflows/publish.yml). To build from a checkout instead,
-# layer docker-compose.build.yml on top (README.md).
+# layer docker-compose.build.yml on top.
 #
 # Shape: web + worker + one-shot migrate share one published image;
-# Postgres is reachable only inside the stack
-# network. The web port binds to localhost only: the reverse proxy
-# on the same host is the only way in, so LAN
-# clients cannot bypass the proxy by hitting the host
-# directly. Port 3210 is the default host port (set WEB_PORT to change it).
+# Postgres is reachable only inside the stack network. The web port
+# binds to localhost only, so a reverse proxy on the same host is the
+# intended ingress and the app is not directly reachable from other
+# machines. Set WEB_PORT to change the host port.
 #
 # Egress the host firewall must allow: worker -> api.guildwars2.com:443
 # and wiki.guildwars2.com:443; web -> api.guildwars2.com:443 (account
 # features) and challenges.cloudflare.com:443 (Turnstile verify, only
-# if enabled). Optional worker heartbeat -> the heartbeat monitor push URL host.
+# if enabled). Optional worker heartbeat -> the heartbeat URL host.
 
 name: gw2-tools
 
@@ -26,7 +24,7 @@ x-image: &image
   # The image carries its commit in GW2_BUILD_ID, reported by
   # /api/health, so the stack .env needs no GIT_SHA. While the repo
   # (and therefore the package) is private, the host needs a
-  # read:packages docker login to pull; see README.md.
+  # read:packages docker login to pull.
   image: ghcr.io/ckleinhans/gw2-tools:${GW2_IMAGE_TAG:-latest}
 
 x-logging: &logging
@@ -84,7 +82,7 @@ services:
     <<: [*image, *hardening, *logging]
     # One-shot: migrations + seed + least-privilege roles/passwords.
     # Idempotent; runs on every stack start, so a redeploy applies new
-    # migrations before web/worker start. Docker Compose will show this service
+    # migrations before web/worker start. This service shows
     # as "exited" in steady state — that is expected, not a failure
     # (check its exit code/logs if web/worker do not come up).
     command: ["node", "migrate/bootstrap.mjs"]
@@ -115,9 +113,9 @@ services:
       # fail closed (empty state), not fall back to writer credentials.
       DATABASE_URL_READONLY: postgresql://gw2_web:${GW2_WEB_PASSWORD:?set GW2_WEB_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
       ACCOUNT_SESSION_SECRET: ${ACCOUNT_SESSION_SECRET:?set ACCOUNT_SESSION_SECRET in .env}
-      # Safe here because the port is localhost-bound and the reverse proxy is
-      # the only ingress; forwarded client IPs are then trustworthy for
-      # rate limiting. Revisit if the binding ever widens.
+      # Safe only if a trusted reverse proxy on this host is the sole
+      # ingress to the localhost-bound port; forwarded client IPs are
+      # then trustworthy for rate limiting. Set false otherwise.
       TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-true}
       # Optional Turnstile bot check; set both or neither. The site key
       # is read server-side at request time (account page is dynamic),
@@ -151,9 +149,9 @@ services:
       # Writer role (SELECT/INSERT/UPDATE/DELETE + sequences), not the
       # owner: a compromised worker still cannot drop tables or roles.
       DATABASE_URL: postgresql://gw2_worker:${GW2_WORKER_PASSWORD:?set GW2_WORKER_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
-      # Optional heartbeat monitor push-monitor URL (contains a token; keep
-      # it only in .env). Unset disables the heartbeat. See
-      # README.md.
+      # Optional heartbeat push URL (contains a token; keep it only
+      # in .env). Unset disables the heartbeat.
+      #
       HEARTBEAT_PUSH_URL: ${HEARTBEAT_PUSH_URL:-}
     depends_on:
       migrate:
@@ -161,9 +159,8 @@ services:
     healthcheck:
       # No HTTP server in the worker: the check reads job staleness
       # from Postgres (exit 0 while sync-prices succeeded within
-      # 35 min, or during the 45 min startup grace). See
-      # README.md. Docker marks the container unhealthy;
-      # it does not restart it — alerting is heartbeat monitor's job.
+      # 35 min, or during the 45 min startup grace). Docker marks the container unhealthy;
+      # it does not restart it — alerting is the monitor's job.
       test: ["CMD", "node", "worker/index.mjs", "healthcheck"]
       interval: 60s
       timeout: 10s
@@ -181,5 +178,5 @@ services:
 volumes:
   db-data:
     # Stable name regardless of stack directory/project naming, so the
-    # volume is findable for backup/restore (README.md).
+    # volume is findable for backup/restore.
     name: gw2-tools-db-data

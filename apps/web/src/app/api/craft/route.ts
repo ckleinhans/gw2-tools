@@ -26,7 +26,7 @@ import { solveCraftList } from "@/server/tools-craft";
  * With `useAccount: true`, the connected account's owned inventory,
  * unlocked recipes, and discipline ratings feed the solver via the
  * session cookie (rate-limited, same-origin checked). The API key
- * itself is never sent to this endpoint. See README.md.
+ * itself is never sent to this endpoint.
  */
 export async function POST(request: Request): Promise<Response> {
   return handleApi(async () => {

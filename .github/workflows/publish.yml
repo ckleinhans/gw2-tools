@@ -9,14 +9,14 @@ name: Publish image
 # code either. Version tags (v*) publish that release.
 #
 # Tags pushed:
-#   latest      main only (what the Docker Compose stack pulls by default)
+#   latest      main only (what deployments pull by default)
 #   sha-<short> every publish; pin GW2_IMAGE_TAG to one of these
-#               for rollback (README.md)
+#               for rollback
 #   <version>   tag pushes only, e.g. v1.2.3
 #
 # The package inherits the repository's visibility: private while
-# the repo is private, so the host needs a read:packages token to
-# pull (README.md). If the repo later goes public, decide
+# the repo is private, so pulls need a read:packages token to
+# pull. If the repo later goes public, decide
 # explicitly whether the package goes public too.
 
 on:

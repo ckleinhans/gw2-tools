@@ -58,7 +58,7 @@ const catalog: Catalog = {
   ],
 };
 
-describe("price helpers (original +1/-1, the original implementation)", () => {
+describe("price helpers (+1/-1)", () => {
   it("buy-order outbids by 1, instant-buy takes the listing", () => {
     expect(priceToBuy({ buyPrice: 10n, sellPrice: 20n }, "buy-order")).toBe(
       11n,
@@ -207,7 +207,7 @@ describe("unit-cost solver", () => {
     expect(valued.breakdown.currencyCosts).toEqual([
       { currencyId: "karma", amount: rational(100n) },
     ]);
-    // Zero mode: costed at 0 but tracked (original account materials).
+    // Zero mode: costed at 0 but tracked (account materials).
     const zero = solveUnitCost(karmaCatalog, 2, undefined, {
       unpricedCurrency: "zero",
     });

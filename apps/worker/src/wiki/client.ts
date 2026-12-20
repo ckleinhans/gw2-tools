@@ -7,7 +7,7 @@ import type { WikiLike } from "../context.js";
  *
  * Wiki content is licensed under the GNU Free Documentation License
  * (GFDL); rows ingested from it are stored with `source = 'wiki'` and
- * attributed in README.md. Be a polite client: identifying
+ * attributed on the site. Be a polite client: identifying
  * User-Agent, `maxlag` so we back off when the wiki is loaded, a delay
  * between requests, a timeout on every request, and bounded retries.
  */
@@ -15,7 +15,7 @@ import type { WikiLike } from "../context.js";
 export const WIKI_API_URL = "https://wiki.guildwars2.com/api.php";
 export const WIKI_USER_AGENT =
   "gw2-tools/0.0.0 (unofficial Guild Wars 2 fansite; weekly wiki ingestion; " +
-  "+https://example.com)";
+  "+https://github.com/ckleinhans/gw2-tools)";
 
 const askEntrySchema = z.looseObject({
   fulltext: z.string(),

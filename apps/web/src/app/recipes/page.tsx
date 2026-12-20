@@ -97,12 +97,13 @@ export default async function RecipesPage({
         title="Recipes"
         description={
           <>
-            Crafting recipes with cheapest-route cost and profit per output
-            unit. Profit assumes buy-order ingredient prices and selling the
-            output undercutting the lowest listing, after the 5% + 10%
-            trading-post fees. Recipes marked{" "}
-            <Badge variant="secondary">cheapest route</Badge> are the route the
-            profit figure belongs to.
+            Every crafting recipe, with what it costs to make and what you would
+            make selling the result. Costs assume buy orders for ingredients;
+            profit is after the 15% in trading post fees. When an item can be
+            made more than one way, the{" "}
+            <Badge variant="secondary">cheapest route</Badge> badge marks the
+            recipe the profit number is based on. Filter by discipline or
+            rating, or just search.
           </>
         }
         freshness={freshness}
@@ -193,9 +194,9 @@ export default async function RecipesPage({
           }
         >
           {freshness.status === "unavailable"
-            ? "The database is not reachable right now."
+            ? "Can't reach the database right now. Try again in a bit."
             : freshness.status === "empty"
-              ? "Recipes appear here after the first ingestion cycle."
+              ? "No recipes loaded yet."
               : "Try widening the discipline, rating, or profit filters."}
         </EmptyState>
       ) : (

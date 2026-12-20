@@ -22,7 +22,7 @@ import {
  *   precursor probability estimated at 0.83% (~1 in 120 forges) by
  *   player research summarized on the Guild Wars 2 Wiki
  *   "Precursor weapon" page.
- * - The original older estimate was 0.72% (~1 in 139); kept as a
+ * - An older community estimate was 0.72% (~1 in 139); kept as a
  *   sensitivity preset, not presented as current truth.
  * - Rare inputs first need the ~20% rarity upgrade (Wiki "Mystic
  *   Forge" page); the rare preset models the precursor chance as
@@ -55,7 +55,7 @@ export const PRECURSOR_PRESETS: readonly PrecursorPreset[] = [
     label: "Exotics, older estimate (0.72%)",
     probability: 0.00720824084,
     source:
-      "Original precursor tool estimate (~1 in 139), from " +
+      "Older community precursor estimate (~1 in 139), from " +
       "community results published at the time. Kept for sensitivity.",
   },
   {

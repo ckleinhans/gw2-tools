@@ -31,11 +31,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker build -t gw2-tools:ci .
-      - name: Image contains no reference material or env files, runs non-root,
+      - name: Image contains no env files, runs non-root,
           and carries worker + migrate bundles
         run: >-
           docker run --rm --entrypoint sh gw2-tools:ci -c
-          "test ! -e /app/reference && test ! -e /app/.env &&
+          "test ! -e /app/.env &&
           test -f /app/worker/index.mjs &&
           test -f /app/migrate/bootstrap.mjs &&
           test -f /app/migrate/migrations/meta/_journal.json &&

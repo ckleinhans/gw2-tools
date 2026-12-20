@@ -5,13 +5,12 @@
  * totals cannot overflow (the DB layer stores bigint copper in `number`
  * mode; convert at that boundary with copperFromNumber/copperToNumber).
  *
- * Rounding policy (documented divergence from original float math):
+ * Rounding policy:
  * - Exact values stay Rational internally; nothing rounds mid-calculation.
  * - TP fees are charged by the game as two separate integer-copper amounts:
  *   a 5% listing fee when listing and a 10% exchange fee when the sale
  *   completes. Each is rounded UP to the next copper (minimum 1c on a
- *   positive price). Original original approximated the pair as `price * 0.85`
- *   float (the original implementation the original implementation the original implementation), which can
+ *   positive price). Approximating the pair as `price * 0.85` float can
  *   overstate proceeds by up to ~2c per sale. `netProceeds` is the exact
  *   integer result; `netProceedsExact` (85/100 of price) exists for EV
  *   comparisons where fractional copper is meaningful in aggregate.
@@ -73,7 +72,7 @@ export function splitCopper(value: Copper): CopperParts {
 }
 
 /**
- * Original `hundreds_format` (the original implementation) as plain text: higher units
+ * Plain-text copper formatting: higher units
  * appear only when non-zero, and lower units zero-pad to two digits when a
  * higher unit is shown ("1g 02s 03c", "5s 00c", "7c", "0c").
  */
@@ -94,8 +93,7 @@ export function formatRationalCopper(value: Rational): string {
 }
 
 /**
- * Significant-digit decimal formatting, successor to original
- * `decimal_format` (the original implementation): 1234.5 -> "1,235" at 2 digits is
+ * Significant-digit decimal formatting: 1234.5 -> "1,235" at 2 digits is
  * wrong for counts, so this keeps `significantDigits` significant figures
  * for the fractional part only when the value is small. Display only.
  */

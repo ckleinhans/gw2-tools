@@ -43,10 +43,10 @@ export default async function HomePage() {
           Guild Wars 2 profit rankings
         </h1>
         <p className="max-w-2xl text-muted-foreground">
-          Crafting, trading-post spread, price movement, salvage, container, and
-          Mystic Forge opportunities, recomputed from live trading-post prices
-          on every price cycle. Unofficial fan tools — not affiliated with
-          ArenaNet.
+          The best money-making options right now, by category: crafting,
+          flipping, salvage, bags, and the Mystic Forge. Prices update as new
+          trading post data comes in. Pick a category to dig in, or use the
+          tools up top. Unofficial fan site, not affiliated with ArenaNet.
         </p>
         <FreshnessLine freshness={freshness} />
       </div>
@@ -54,8 +54,8 @@ export default async function HomePage() {
       {!hasAnyRows ? (
         <EmptyState title="No rankings yet">
           {freshness.status === "unavailable"
-            ? "The database is not reachable right now. Rankings will appear here once data is available."
-            : "Rankings appear here after the first ingestion and compute cycle populate the database."}
+            ? "Can't reach the database right now. Try again in a bit."
+            : "Nothing here yet. Rankings show up once the first batch of prices has been loaded and crunched."}
         </EmptyState>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">

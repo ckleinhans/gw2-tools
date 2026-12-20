@@ -2,8 +2,8 @@
 
 # One image, three entrypoints: web (default CMD), worker, and the
 # one-shot migrate/bootstrap service (compose overrides the command).
-# Build context is the repo root; .dockerignore keeps reference material,
-# secrets, and local build output out of the image entirely.
+# Build context is the repo root; .dockerignore keeps secrets and
+# local build output out of the image entirely.
 #
 # Base images are pinned to exact patch tags (Dependabot's docker
 # ecosystem proposes bumps; review them like any other update). Pin to
@@ -66,7 +66,7 @@ COPY --from=build --chown=app:app /app/packages/db/dist ./migrate
 COPY --from=build --chown=app:app /app/packages/db/migrations ./migrate/migrations
 USER app
 EXPOSE 3000
-# Web liveness for Docker healthcheck. The worker and
+# Web liveness for Docker healthchecks / external monitors. The worker and
 # migrate services override/disable this in compose (no HTTP server).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1

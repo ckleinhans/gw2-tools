@@ -2,9 +2,7 @@
  * Expected-value math for chance-based acquisition: Mystic Forge gambles
  * (precursor/clover/promotion), salvage, and container/bag opening.
  *
- * Original equivalents spread float constants through the original implementation
- * (chance_precursor = 0.00720824084, line 52), the original implementation, and
- * the original implementation. Here probabilities and average counts are exact Rationals
+ * Here probabilities and average counts are exact Rationals
  * supplied by the caller (wiki research rows in the DB carry average_count
  * as double precision; convert with rationalFromDecimal at the boundary),
  * and every EV result is an exact Rational copper amount. Callers round
@@ -12,8 +10,8 @@
  *
  * Output valuation is explicit: pass a value function (typically built
  * from solver.sellValue or unitCost) so "sell it" vs "use it" EVs are
- * never silently mixed — the original profit-if-used vs profit-if-sold
- * distinction (the original implementation).
+ * never silently mixed — the profit-if-used vs profit-if-sold
+ * distinction.
  */
 import {
   add,
@@ -156,8 +154,7 @@ export function forgeExpectedValue(
  * Gamble economics for a target outcome with per-attempt probability p:
  * expected attempts to first success (1/p) and expected net cost to obtain
  * it when each attempt costs `attemptCost` and non-target outcomes return
- * `expectedConsolationValue` per attempt. Original the original implementation divided
- * ingredient prices by chance_precursor (line 142) — same idea, exact.
+ * `expectedConsolationValue` per attempt.
  */
 export function gambleEconomics(
   probability: Rational,

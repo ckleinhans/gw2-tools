@@ -1,20 +1,15 @@
 /**
  * Recursive cheapest-acquisition solver: buy vs craft vs forge vs vendor.
  *
- * Port of original `calculate_materials` (the original implementation) with its
- * semantics made explicit and its float/taboo-string machinery replaced:
+ * Semantics:
  * - Buy-order price is highest buy order + 1c and list price is lowest sell
- *   listing - 1c (the original implementation), minimum 2c / 1c.
- * - Cycle safety: original threaded a "(id)(id)" taboo string and force-bought
- *   cyclic ingredients (the original implementation). Here a recipe/forge branch
+ *   listing - 1c, minimum 2c / 1c.
+ * - Cycle safety: a recipe/forge branch
  *   that revisits an ancestor item is infeasible; other branches (buy,
  *   vendor, another recipe) still compete.
- * - Multiple recipes per output item: all compete, cheapest wins (original
- *   kept one recipe per output in `recipe_id_by_output_id`).
- * - Pure cheapest wins. Original preferred crafting when within 5% + 5c of
- *   buying (the original implementation) and force-bought low-velocity materials;
- *   that presentation bias is not ported — callers get every evaluated
- *   alternative and can apply their own preference. See README.md.
+ * - Multiple recipes per output item: all compete, cheapest wins.
+ * - Pure cheapest wins, with no presentation bias — callers get every evaluated
+ *   alternative and can apply their own preference.
  * - Costs are exact Rationals per unit; a recipe yielding 10 items at 95c
  *   of ingredients costs exactly 19/2 c per unit, never a rounded float.
  *
@@ -165,7 +160,7 @@ export function priceToBuy(
   if (!quote) return null;
   if (mode === "instant-buy") return positive(quote.sellPrice);
   const buy = positive(quote.buyPrice);
-  // Outbid the highest buy order by 1c; original floor was 2c.
+  // Outbid the highest buy order by 1c; floor is 2c.
   return buy === null ? null : buy + 1n < 2n ? 2n : buy + 1n;
 }
 
@@ -179,7 +174,7 @@ export function priceToSell(quote: PriceQuote | undefined): Copper | null {
 /**
  * Exact copper value of one unit sold/used under `mode`, net of TP fees
  * where fees apply. Null when the needed quote is absent (zero-price
- * cold start yields null, never NaN — the original division-by-zero class).
+ * cold start yields null, never NaN — the division-by-zero class).
  */
 export function sellValue(
   quote: PriceQuote | undefined,

@@ -3,8 +3,8 @@
  *
  * GW2 money is integer copper, but expected values (salvage/forge/container
  * averages, per-unit costs of multi-output recipes, currency rates) are
- * fractions. The original carried those as floats (e.g. `price * 0.85`
- * throughout the original implementation/the original implementation), which silently loses copper at scale.
+ * fractions. Carrying those as floats (e.g. `price * 0.85`) silently
+ * loses copper at scale.
  * Core keeps every non-integer quantity as a normalized Rational and rounds
  * only at the presentation boundary (see money.ts).
  *

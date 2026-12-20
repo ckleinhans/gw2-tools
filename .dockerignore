@@ -1,5 +1,3 @@
-# Reference material: never deployed, never in the image.
-
 # VCS and local state
 .git
 .github

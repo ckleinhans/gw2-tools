@@ -169,7 +169,7 @@ describe("internal API routes (pglite fixture)", () => {
   it("health reports per-job staleness; strict mode 503s when stale", async () => {
     // Fixture has no job successes recorded: every scheduled job is
     // stale, default health still 200s (compose contract), strict
-    // 503s (heartbeat monitor contract).
+    // 503s (strict monitor contract).
     const body = await (await health(request("/api/health"))).json();
     expect(body.degraded).toBe(true);
     expect(body.staleJobs).toContain("sync-prices");

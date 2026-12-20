@@ -26,7 +26,7 @@ import { z } from "zod";
  * from those materialized values plus current prices; the only
  * per-request core math is bounded EV aggregation over wiki drop
  * groups and the craft-list solver over a bounded catalog closure
- * (see README.md). Nothing here writes.
+ *. Nothing here writes.
  */
 
 // --- Compute metadata (currency opportunity costs, gem quotes) ---------------

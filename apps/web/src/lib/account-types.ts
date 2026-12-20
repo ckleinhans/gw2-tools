@@ -3,8 +3,7 @@
  *
  * These shapes cross to the browser; they never contain the user's
  * API key or the session subtoken. The key is used once, server-side,
- * to mint a scoped expiring subtoken held in an httpOnly cookie; see
- * README.md for the full design.
+ * to mint a scoped expiring subtoken held in an httpOnly cookie.
  */
 
 /** Permission scopes this site can use, least-privilege first. */

@@ -105,8 +105,11 @@ export default async function DeltaPage({
               : params.window === "7d"
                 ? "a week"
                 : "a month"}{" "}
-            ago. The combo score blends percent and absolute movement, so a 200%
-            jump on a 3-copper item does not outrank a real move.
+            ago. Delta is just the change: how far the sell price moved, in
+            percent and in coin. Useful for spotting items heating up after a
+            patch, or cooling off. The combo sort mixes percent and absolute
+            change, so a 200% jump on a 3-copper item does not outrank a move
+            that actually matters.
           </>
         }
         freshness={freshness}
@@ -207,9 +210,9 @@ export default async function DeltaPage({
           }
         >
           {freshness.status === "unavailable"
-            ? "The database is not reachable right now."
+            ? "Can't reach the database right now. Try again in a bit."
             : freshness.status === "empty"
-              ? "Delta needs ingested prices plus history buckets; both fill in after ingestion runs."
+              ? "This needs price history, which builds up over time. Nothing to compare yet."
               : `No reference bucket exists about ${params.window} back for these filters yet — history is still accumulating, or the filters are too tight.`}
         </EmptyState>
       ) : (
@@ -288,12 +291,14 @@ export default async function DeltaPage({
             pageSize={PAGE_SIZE}
             noun="item"
           />
-          <NoteCallout title="Reference buckets">
+          <NoteCallout title="How the comparison works">
             <p>
-              The reference is the latest history bucket at or before the window
-              target, looking back one extra window. Young databases therefore
-              compare against the oldest bucket they have; the reference age
-              column shows exactly how old each comparison is.
+              Prices are recorded in buckets over time, and the comparison point
+              is the bucket closest to the window you picked. If the site has
+              not been collecting prices that long yet, it compares against the
+              oldest bucket it has. The reference age column tells you how old
+              each comparison really is, so a “7 day” change on a two-day-old
+              database does not fool you.
             </p>
           </NoteCallout>
         </>

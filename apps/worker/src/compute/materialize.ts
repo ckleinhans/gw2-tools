@@ -191,8 +191,7 @@ function deriveCurrencyEdges(
 
   // Vendor offers: spend currency, receive items. The best such route
   // is the currency's opportunity cost (no liquidity/daily-cap data
-  // exists in the schema, so this is a best-route value, documented
-  // in README.md).
+  // exists in the schema, so this is a best-route value).
   for (const { id, offer } of snapshot.vendorOfferRows) {
     if (offer.currencyId === COIN_CURRENCY) continue;
     if (offer.costAmount === 0) {
@@ -466,7 +465,7 @@ function bestCraft(result: UnitCostResult): {
  * (method `unavailable`, null costs, reasons in the breakdown) so a
  * missing row unambiguously means "not computed yet".
  *
- * Column semantics (README.md): `method` is the cheapest
+ * Column semantics: `method` is the cheapest
  * acquisition overall; `recipe_id`/`cost_to_craft` are the cheapest
  * *craft* recipe and its per-unit cost (null when no craft branch is
  * feasible, even if buying/forging/vendor works — the forge recipe
@@ -977,7 +976,7 @@ export const MIN_DELTA_REFERENCE_COPPER = 50;
  *  - delta-up / delta-down: sell-price percent change vs the latest
  *    daily bucket at/before 7 days ago (fraction, signed)
  * Positive-profit categories only; deterministic tie-break by item id
- * (core rankByMetric). No velocity exists in the schema, so original
+ * (core rankByMetric). No velocity exists in the schema, so
  * profit-per-day cannot be materialized honestly — quantities are
  * book depth, not sales velocity, and are used only as guards.
  */

@@ -26,7 +26,7 @@ and optional `UserContext`, and core returns exact results with breakdowns.
   are not monotone in price (100c nets 85c, 101c nets 84c) because of fee
   rounding; `priceForNetProceeds` accounts for that.
 - Buy-order acquisition costs highest buy order **+ 1c**; listing prices
-  undercut the lowest sell listing by **1c** (original behavior). Absent or
+  undercut the lowest sell listing by **1c** . Absent or
   zero quotes are `null`, never NaN — zero-price cold starts are infeasible
   branches with reasons, not crashes.
 
@@ -65,5 +65,4 @@ and optional `UserContext`, and core returns exact results with breakdowns.
 Hand-computed fixtures (worked in test comments) plus invariant tests:
 solver cost never exceeds direct buy when buying is allowed, cost is
 monotonic in ingredient prices, fees/net bounds, cycle and zero-price
-suites. No reference oracle is used. Intentional differences from the original
-float math are logged in `README.md`.
+suites. No reference oracle is used.

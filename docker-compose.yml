@@ -1,9 +1,8 @@
 # Local/dev stack: web + worker + Postgres.
 # Copy .env.example to .env and set a real POSTGRES_PASSWORD first.
-# This replaces the earlier compose (kept for reference),
-# which mounted the whole repo into the web root. The deployed stack is
+# The deployed stack is
 # docker-compose.prod.yml (least-privilege roles, migrate service,
-# localhost-only web port); see README.md. Dev deliberately keeps
+# localhost-only web port). Dev deliberately keeps
 # owner credentials for both tiers and host-run migrations.
 services:
   web:
@@ -56,7 +55,7 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
     # Localhost-only so local tools (psql, GUI clients) can reach the dev
-    # database without exposing it to the LAN. The production stack will not
+    # database without exposing it to the LAN. The production stack does not
     # publish the database port at all.
     ports:
       - "127.0.0.1:5432:5432"

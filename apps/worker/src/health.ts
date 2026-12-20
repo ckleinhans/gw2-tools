@@ -2,7 +2,7 @@ import { getAppState, type DbExecutor } from "./context.js";
 import { errorFields, logEvent } from "./log.js";
 
 /**
- * Worker liveness/staleness signals (README.md). Silent
+ * Worker liveness/staleness signals. Silent
  * cron death is this system's classic failure mode, so two independent
  * signals watch the same underlying fact — `sync-prices` keeps
  * succeeding (it runs every minute; a full catalog cycle is ~10):
@@ -10,9 +10,9 @@ import { errorFields, logEvent } from "./log.js";
  * 1. Docker healthcheck (`worker healthcheck`, run by compose): exit 0
  *    while the last price success is fresh, or during a bounded
  *    startup grace (first bootstrap ingestion takes a while).
- * 2. Optional heartbeat monitor push heartbeat from the daemon: pings `up`
+ * 2. Optional heartbeat push to an external monitor: pings `up`
  *    only while prices are fresh, `down` when stale, and stops
- *    pinging entirely if the process dies — heartbeat monitor alerts either way.
+ *    pinging entirely if the process dies — the monitor alerts either way.
  *
  * Thresholds: prices are stale at 30 min without a success (plan
  * recommendation; ~3 missed catalog cycles). The healthcheck allows
@@ -99,7 +99,7 @@ export async function readWorkerHealth(
 }
 
 /**
- * One heartbeat monitor push ping. The URL contains the monitor token: it is never
+ * One heartbeat push ping. The URL contains the monitor token: it is never
  * logged, and failures are logged without it. Returns whether the
  * ping was delivered (for tests); the daemon ignores the result —
  * a missed ping is itself the alert signal.
@@ -122,14 +122,14 @@ export async function pingHeartbeat(
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
-      logEvent("warn", "monitor heartbeat ping rejected", {
+      logEvent("warn", "heartbeat ping rejected", {
         status: response.status,
       });
       return false;
     }
     return true;
   } catch (error) {
-    logEvent("warn", "monitor heartbeat ping failed", errorFields(error));
+    logEvent("warn", "heartbeat ping failed", errorFields(error));
     return false;
   }
 }
@@ -144,7 +144,7 @@ export function startHeartbeat(
 ): () => void {
   const pushUrl = env.HEARTBEAT_PUSH_URL;
   if (!pushUrl) return () => {};
-  logEvent("info", "monitor heartbeat enabled", {
+  logEvent("info", "heartbeat enabled", {
     intervalMs: HEARTBEAT_INTERVAL_MS,
     priceStaleMs: PRICE_STALE_MS,
   });
@@ -153,9 +153,9 @@ export function startHeartbeat(
       const health = await readWorkerHealth(db, new Date(), PRICE_STALE_MS);
       await pingHeartbeat(pushUrl, health);
     } catch (error) {
-      // Database unreachable: do not ping. heartbeat monitor's push timeout is the
+      // Database unreachable: do not ping. The monitor's push timeout is the
       // alert; pinging "down" would also work but conflates causes.
-      logEvent("warn", "monitor heartbeat skipped", errorFields(error));
+      logEvent("warn", "heartbeat skipped", errorFields(error));
     }
   };
   void tick();

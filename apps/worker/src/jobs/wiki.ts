@@ -19,8 +19,7 @@ import {
 /**
  * Wiki ingestion (Mystic Forge recipes, vendor offers, container
  * drops) from the GW2 Wiki's Semantic MediaWiki API. Wiki content is
- * GFDL-licensed; stored rows carry `source = 'wiki'` (attribution in
- * README.md). The official API has never exposed forge
+ * GFDL-licensed; stored rows carry `source = 'wiki'`. The official API has never exposed forge
  * recipes, so this is the only source for them.
  *
  * Safety model — the wiki is human-edited and its SMW schema is not a

@@ -84,10 +84,11 @@ export default async function BagsPage({
         title="Bags & containers"
         description={
           <>
-            Expected contents value per opening, from community drop-rate
-            research, versus the cheapest way to acquire the container. Drops
-            are valued at net sell value (else vendor value, else replacement
-            cost); currency drops at their opportunity cost.
+            Bags, boxes, and other containers you open for loot. Expected value
+            (EV) is what the contents are worth on average, based on drop rates
+            players have recorded. Compare it with the cost column: if EV is
+            higher, opening bags pays off over time. One bag can still drop
+            nothing but junk.
           </>
         }
         freshness={freshness}
@@ -136,9 +137,9 @@ export default async function BagsPage({
           }
         >
           {freshness.status === "unavailable"
-            ? "The database is not reachable right now."
+            ? "Can't reach the database right now. Try again in a bit."
             : freshness.status === "empty"
-              ? "Container drop data appears here after wiki ingestion runs."
+              ? "Bag drop data has not loaded yet."
               : "Try a different search, or clear the profitable-only filter."}
         </EmptyState>
       ) : (
@@ -209,11 +210,10 @@ export default async function BagsPage({
           />
           <NoteCallout title="Drop rates are estimates">
             <p>
-              Average counts come from player research samples; small samples
-              (see min sample) make the expected value noisy, and a single
-              opening almost never returns the average. Rows with unpriced drops
-              show partial EV and no profit rather than an understated number
-              presented as exact.
+              Drop rates come from players opening lots of bags and writing down
+              what fell out. Small samples (see the min sample column) mean
+              shakier numbers. And remember, one opening almost never gives you
+              the average. That is the whole point of an average.
             </p>
           </NoteCallout>
         </>

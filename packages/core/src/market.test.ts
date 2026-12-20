@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { craftProfit, delta, rankByMetric, spread } from "./market.js";
 import { rational } from "./rational.js";
 
-describe("spread (original the original implementation)", () => {
+describe("spread", () => {
   it("hand fixture: buy 100, sell 200", () => {
     // Buy cost 101, list 199, fees ceil(9.95)=10 + ceil(19.9)=20,
     // net 169, profit 68, roi 68/101, relist fee 10 => 6 relists.
@@ -36,7 +36,7 @@ describe("spread (original the original implementation)", () => {
   });
 });
 
-describe("delta (original the original implementation)", () => {
+describe("delta", () => {
   it("absolute and percent movement", () => {
     const up = delta(150n, 100n);
     expect(up.absolute).toBe(50n);

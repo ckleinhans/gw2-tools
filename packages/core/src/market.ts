@@ -1,11 +1,11 @@
 /**
  * Spread/flip, delta (price movement), craft-profit, and ranking math.
  *
- * Original: the original implementation (profit = price_to_sell*0.85 - price_to_buy, with
- * velocity-scaled per-day figures and relist counts at line 130) and
- * the original implementation (absolute/percent/combo movement vs historical averages).
+ * Profit is price_to_sell*0.85 - price_to_buy before exact fees, with
+ * velocity-scaled per-day figures, relist counts, and delta movement
+ * (absolute/percent/combo vs historical averages).
  * Fees here are exact integer fees (money.ts), ratios are exact Rationals,
- * and zero/absent quotes yield null instead of the original division-by-zero
+ * and zero/absent quotes yield null instead of division-by-zero
  * or silently wrong ordering.
  */
 import { listingFee, netProceeds, type Copper } from "./money.js";
@@ -36,17 +36,17 @@ export interface SpreadResult {
   roi: Rational;
   /** Listing fee alone; relisting costs this each time. */
   relistFee: Copper;
-  /** Whole relists the profit can absorb (original the original implementation). */
+  /** Whole relists the profit can absorb. */
   relistsAffordable: bigint;
-  /** profit * velocity / 2 when velocity supplied (original per-day model:
+  /** profit * velocity / 2 when velocity supplied (per-day model:
    *  half the velocity is buy-side, half sell-side). Exact Rational. */
   profitPerDay: Rational | null;
 }
 
 /**
  * Flip economics for one item: buy via buy order, relist undercutting.
- * Null when either side of the book is absent (original excluded items with
- * no sell listings, the original implementation).
+ * Null when either side of the book is absent (excludes items with
+ * no sell listings).
  */
 export function spread(
   quote: PriceQuote | undefined,
@@ -82,7 +82,7 @@ export interface DeltaResult {
   /** (current - historical) / historical; null when historical is 0. */
   percent: Rational | null;
   /**
-   * Original combo score (the original implementation): 100*sign*sqrt(|ratio-1|) plus
+   * Combo score: 100*sign*sqrt(|ratio-1|) plus
    * sign*sqrt(|absolute|)/10, blending percent and absolute movement.
    * A display ranking score, hence a sanctioned float.
    */
@@ -117,7 +117,7 @@ export interface CraftProfit {
 /**
  * Profit of crafting/acquiring at `cost` and disposing under `sellMode`
  * ("list"/"instant-sell" net of fees, "use" at replacement cost) — the
- * original profit-if-sold vs profit-if-used pair (the original implementation).
+ * profit-if-sold vs profit-if-used pair.
  */
 export function craftProfit(
   cost: Rational,

@@ -4,16 +4,16 @@
  *
  * This is a first line of defence, not the whole story: it is
  * per-process, so it resets on restart and does not coordinate
- * across instances. The deployment is a single web container behind
- * an edge proxy; the edge should carry the coarse limits (edge
- * rate-limiting rules on /api/account* and /api/craft — see
- * README.md), and this limiter bounds abuse that reaches the
+ * across instances. A reverse proxy / CDN in front should carry
+ * the coarse limits (rate-limiting rules on /api/account* and
+ * /api/craft), and this limiter bounds abuse
+ * that reaches the
  * origin regardless of edge configuration.
  *
  * Client identity: forwarded IP headers are spoofable when the
  * origin is directly reachable, so they are only trusted when the
- * operator sets TRUST_PROXY_HEADERS=true (the reverse proxy
- * deployment, where the origin has no public route). Without it,
+ * operator sets TRUST_PROXY_HEADERS=true (only when a trusted
+ * reverse proxy is the sole ingress and sets these headers). Without it,
  * every caller shares one bucket — fail-closed, still usable for a
  * small site, and impossible to bypass by forging headers.
  */

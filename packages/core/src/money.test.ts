@@ -57,7 +57,7 @@ describe("rational arithmetic", () => {
   });
 });
 
-describe("copper formatting (original hundreds_format, the original implementation)", () => {
+describe("copper formatting", () => {
   it("splits gold/silver/copper", () => {
     expect(splitCopper(10203n)).toEqual({
       negative: false,
@@ -92,12 +92,12 @@ describe("copper formatting (original hundreds_format, the original implementati
 
 describe("TP fees: 5% listing + 10% exchange, each rounded up", () => {
   it("hand-computed fixtures", () => {
-    // 100c: listing 5, exchange 10, net 85 (original *0.85 agrees here).
+    // 100c: listing 5, exchange 10, net 85 (*0.85 agrees here).
     expect(listingFee(100n)).toBe(5n);
     expect(exchangeFee(100n)).toBe(10n);
     expect(netProceeds(100n)).toBe(85n);
     // 101c: listing ceil(5.05)=6, exchange ceil(10.1)=11, net 84.
-    // Original float 101*0.85 = 85.85 overstates by ~2c; documented divergence.
+    // Float 101*0.85 = 85.85 overstates by ~2c.
     expect(listingFee(101n)).toBe(6n);
     expect(exchangeFee(101n)).toBe(11n);
     expect(netProceeds(101n)).toBe(84n);
