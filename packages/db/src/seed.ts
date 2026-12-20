@@ -19,10 +19,9 @@ try {
     .onConflictDoNothing();
   await db
     .insert(appState)
-    .values([
-      { key: "schema_version", value: 1 },
-      { key: "gw2_build_id", value: null },
-    ])
+    // gw2_build_id intentionally absent until first ingestion sets it;
+    // app_state.value is NOT NULL jsonb, absence means "unknown".
+    .values([{ key: "schema_version", value: 1 }])
     .onConflictDoNothing();
   console.log("seed applied");
 } finally {
