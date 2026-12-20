@@ -1,7 +1,10 @@
 # Local/dev stack: web + worker + Postgres.
 # Copy .env.example to .env and set a real POSTGRES_PASSWORD first.
 # This replaces the earlier compose (kept for reference),
-# which mounted the whole repo into the web root.
+# which mounted the whole repo into the web root. The deployed stack is
+# docker-compose.prod.yml (least-privilege roles, migrate service,
+# localhost-only web port); see README.md. Dev deliberately keeps
+# owner credentials for both tiers and host-run migrations.
 services:
   web:
     build: .
@@ -15,7 +18,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -31,11 +34,16 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      # The image healthcheck probes the web HTTP port; the worker has
+      # no HTTP server. (Prod compose gets a staleness check instead.)
+      disable: true
 
   db:
-    # Postgres 17: mature release with the well-known data-volume layout;
-    # major upgrades are a deliberate, tested step later.
-    image: postgres:17-alpine
+    # Postgres 17, pinned patch tag to match prod: mature release with
+    # the well-known data-volume layout; major upgrades are a
+    # deliberate, tested step later.
+    image: postgres:17.12-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-gw2}
