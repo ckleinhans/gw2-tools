@@ -104,7 +104,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const runNamed = (name: string, options: JobOptions) => {
     const job = jobs.find((candidate) => candidate.name === name);
     if (!job) throw new Error(`unknown job ${name} (see: worker list)`);
-    return runJob(job.name, job.fn, ctx, options, lock);
+    return runJob(job.name, job.fn, ctx, options, lock, job.lockName);
   };
 
   try {

@@ -1,0 +1,518 @@
+import {
+  appState,
+  computedCosts,
+  containerDrops,
+  exchangeRates,
+  exchangeRecipes,
+  forgeIngredients,
+  forgeRecipes,
+  items,
+  priceHistory,
+  pricesCurrent,
+  recipeIngredients,
+  recipes,
+  salvageEntries,
+  vendorOffers,
+  jobRuns,
+  type Db,
+} from "@gw2-tools/db";
+import { asc, eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+
+import { computeCosts, replaceMaterialization } from "./jobs/compute.js";
+import { runJob } from "./runner.js";
+import {
+  denyingLock,
+  fakeContext,
+  freshDb,
+  grantingLock,
+  seedCurrencies,
+} from "./test-utils.js";
+
+export const NOW = new Date("2026-12-20T12:00:00.000Z");
+
+/**
+ * Hand-computed fixture catalog. Key numbers (buy-order = buy+1,
+ * list = sell-1 net of 5%+10% fees rounded up):
+ *  - Ore (1): buy 90/sell 120 -> acquire 91, sell value 101.
+ *  - Ingot (2): 3 ore = 273 craft; buy 351; sell value 339; profit 66.
+ *  - Steel (3): 2 ingot + 1 ore = 637 craft; sell value 679.
+ *  - Widget (4): 10 laurel vendor; sell value 509, so laurel is worth
+ *    509/10 via this offer (beats trinket 41/laurel and the exchange
+ *    recipe). Vendor cost 509 > buy 501, so method is buy.
+ *  - Herb (6): 100 karma -> 2 herbs; sell value 33, so karma is worth
+ *    66/100 = 33/50 (beats 100 karma -> 1 laurel = 509/1000 each).
+ *  - Tonic (7): herb 31 + 100 karma (66) = 97 craft; sell value 169.
+ *  - Forge output (9): 2 ore + 1 ingot = 455 forge; sell value 594.
+ *  - Dust (18): 1 ore -> 2 dust = 91/2 per unit; sell value 67.
+ *  - Shard item (17): recipe needs unpriced spirit shards -> buy.
+ *  - Relic (15): nothing -> unavailable.
+ */
+export async function seedFixtureCatalog(db: Db): Promise<void> {
+  await seedCurrencies(db);
+  const item = (
+    id: number,
+    name: string,
+    extra: Partial<typeof items.$inferInsert> = {},
+  ) => ({
+    id,
+    name,
+    type: "CraftingMaterial",
+    rarity: "Fine",
+    vendorValue: 5,
+    tradable: true,
+    ...extra,
+  });
+  await db.insert(items).values([
+    item(1, "Iron Ore"),
+    item(2, "Iron Ingot"),
+    item(3, "Steel Ingot"),
+    item(4, "Vendor Widget"),
+    item(5, "Laurel Trinket"),
+    item(6, "Karma Herb"),
+    item(7, "Karma Tonic"),
+    item(8, "Gem Trinket"),
+    item(9, "Forge Output"),
+    item(10, "Container Bag", { type: "Container" }),
+    item(11, "Salvage Rare", { type: "Armor", rarity: "Rare" }),
+    item(12, "Glob of Ectoplasm"),
+    item(13, "Delta Up"),
+    item(14, "Delta Down"),
+    item(15, "Unavailable Relic", { tradable: false }),
+    item(17, "Shard Item"),
+    item(18, "Refined Dust"),
+    item(19, "Deep Craft"),
+    item(20, "Salvage Kit", {
+      type: "Salvage",
+      details: { type: "Salvage", charges: 250 },
+    }),
+  ]);
+  const price = (
+    itemId: number,
+    buyPrice: number,
+    sellPrice: number,
+    sellQuantity = 100,
+  ) => ({
+    itemId,
+    buyPrice,
+    buyQuantity: 100,
+    sellPrice,
+    sellQuantity,
+    updatedAt: NOW,
+  });
+  await db.insert(pricesCurrent).values([
+    price(1, 90, 120),
+    price(2, 350, 400),
+    price(3, 700, 800),
+    price(4, 500, 600),
+    price(5, 40, 50),
+    price(6, 30, 40),
+    price(7, 150, 200),
+    price(8, 350, 450, 5), // thin sell book: spread ranking excludes it
+    price(9, 600, 700),
+    price(10, 200, 250),
+    price(11, 200, 260),
+    price(12, 180, 220),
+    price(13, 400, 500),
+    price(14, 150, 200),
+    price(17, 500, 600),
+    price(18, 60, 80),
+    price(19, 900, 1000),
+    price(20, 900, 1000),
+  ]);
+  await db.insert(recipes).values([
+    { id: 10, type: "Refinement", outputItemId: 2, outputCount: 1 },
+    { id: 11, type: "Refinement", outputItemId: 3, outputCount: 1 },
+    { id: 12, type: "Refinement", outputItemId: 7, outputCount: 1 },
+    { id: 13, type: "Refinement", outputItemId: 17, outputCount: 1 },
+    { id: 14, type: "Refinement", outputItemId: 18, outputCount: 2 },
+    { id: 15, type: "Refinement", outputItemId: 19, outputCount: 1 },
+  ]);
+  await db.insert(recipeIngredients).values([
+    { recipeId: 10, position: 0, itemId: 1, count: 3 },
+    { recipeId: 11, position: 0, itemId: 2, count: 2 },
+    { recipeId: 11, position: 1, itemId: 1, count: 1 },
+    { recipeId: 12, position: 0, itemId: 6, count: 1 },
+    { recipeId: 12, position: 1, currencyId: "karma", count: 100 },
+    { recipeId: 13, position: 0, itemId: 1, count: 1 },
+    { recipeId: 13, position: 1, currencyId: "spirit-shard", count: 1 },
+    { recipeId: 14, position: 0, itemId: 1, count: 1 },
+    { recipeId: 15, position: 0, itemId: 3, count: 1 },
+  ]);
+  const forge = await db
+    .insert(forgeRecipes)
+    .values({ outputItemId: 9, outputCount: 1, source: "wiki" })
+    .returning({ id: forgeRecipes.id });
+  await db.insert(forgeIngredients).values([
+    { forgeRecipeId: forge[0]?.id as number, position: 0, itemId: 1, count: 2 },
+    { forgeRecipeId: forge[0]?.id as number, position: 1, itemId: 2, count: 1 },
+  ]);
+  // Invalid forge recipe (zero output): excluded and reported.
+  await db
+    .insert(forgeRecipes)
+    .values({ outputItemId: 15, outputCount: 0, source: "wiki" });
+  await db.insert(vendorOffers).values([
+    { itemId: 4, currencyId: "laurel", costAmount: 10, quantity: 1 },
+    { itemId: 5, currencyId: "laurel", costAmount: 1, quantity: 1 },
+    { itemId: 6, currencyId: "karma", costAmount: 100, quantity: 2 },
+    { itemId: 8, currencyId: "gem", costAmount: 2, quantity: 1 },
+    { itemId: 15, currencyId: null, costAmount: 10, quantity: 1 },
+  ]);
+  await db.insert(exchangeRecipes).values([
+    {
+      name: "Laurel to trinket",
+      inputs: [{ kind: "currency", currencyId: "laurel", count: 1 }],
+      outputs: [{ kind: "item", itemId: 5, count: 1 }],
+    },
+    {
+      name: "Karma to laurel",
+      inputs: [{ kind: "currency", currencyId: "karma", count: 100 }],
+      outputs: [{ kind: "currency", currencyId: "laurel", count: 1 }],
+    },
+    {
+      name: "Broken exchange",
+      inputs: [{ bogus: true }],
+      outputs: [{ kind: "item", itemId: 5, count: 1 }],
+    },
+  ]);
+  await db.insert(exchangeRates).values([
+    {
+      pair: "gems_to_gold",
+      quantity: 800,
+      coinsPerGem: 200,
+      recordedAt: NOW,
+    },
+    {
+      pair: "gold_to_gems",
+      quantity: 1_000_000,
+      coinsPerGem: 300,
+      recordedAt: NOW,
+    },
+  ]);
+  await db.insert(containerDrops).values([
+    {
+      containerItemId: 10,
+      dropItemId: 2,
+      averageCount: 0.5,
+      sampleSize: 1000,
+      source: "wiki",
+    },
+    {
+      containerItemId: 10,
+      dropItemId: 1,
+      averageCount: 2,
+      sampleSize: 1000,
+      source: "wiki",
+    },
+    {
+      containerItemId: 10,
+      currencyId: "karma",
+      averageCount: 10,
+      sampleSize: 1000,
+      source: "wiki",
+    },
+  ]);
+  await db.insert(salvageEntries).values([
+    {
+      itemId: 11,
+      kitItemId: 20,
+      resultItemId: 12,
+      averageCount: 0.9,
+      sampleSize: 500,
+      source: "curated",
+    },
+    {
+      itemId: 11,
+      kitItemId: 20,
+      resultItemId: 1,
+      averageCount: 1,
+      sampleSize: 500,
+      source: "curated",
+    },
+  ]);
+  const daily = (itemId: number, sellPrice: number) => ({
+    itemId,
+    resolution: "daily",
+    bucketStart: new Date("2026-12-13T00:00:00.000Z"),
+    buyPrice: sellPrice - 20,
+    sellPrice,
+    buyQuantity: 100,
+    sellQuantity: 100,
+  });
+  await db
+    .insert(priceHistory)
+    .values([daily(1, 100), daily(2, 500), daily(13, 250), daily(14, 400)]);
+  await db.insert(appState).values({
+    key: "prices_last_full_cycle_at",
+    value: NOW.toISOString(),
+    updatedAt: NOW,
+  });
+}
+
+async function computedById(db: Db) {
+  const rows = await db
+    .select()
+    .from(computedCosts)
+    .orderBy(asc(computedCosts.itemId));
+  return new Map(rows.map((row) => [row.itemId, row]));
+}
+
+describe("compute-costs", () => {
+  it("materializes hand-computed costs with shallow breakdowns", async () => {
+    const db = await freshDb();
+    await seedFixtureCatalog(db);
+    const ctx = fakeContext(db, { now: () => NOW });
+    const outcome = await runJob(
+      "compute-costs",
+      computeCosts,
+      ctx,
+      {},
+      grantingLock,
+      "compute",
+    );
+    expect(outcome.status).toBe("success");
+    if (outcome.status !== "success") throw new Error("expected success");
+    expect(outcome.rowsProcessed).toBe(19);
+    expect(outcome.details).toMatchObject({
+      provisional: false,
+      unpricedCurrencies: ["spirit-shard"],
+      currencyValues: {
+        coin: { copperPerUnit: "1" },
+        gem: { copperPerUnit: "200" },
+        karma: { copperPerUnit: "33/50" },
+        laurel: { copperPerUnit: "509/10" },
+      },
+    });
+
+    const byId = await computedById(db);
+    expect(byId.get(2)).toMatchObject({
+      method: "craft",
+      recipeId: 10,
+      costToCraft: 273,
+      directBuy: 351,
+      sellValue: 339,
+      profit: 66,
+      computedAt: NOW,
+    });
+    const ingotBreakdown = byId.get(2)?.breakdown as {
+      ingredients: Record<string, unknown>[];
+      alternatives: unknown[];
+    };
+    expect(ingotBreakdown.ingredients).toHaveLength(1);
+    expect(ingotBreakdown.ingredients[0]).toMatchObject({
+      itemId: 1,
+      method: "buy",
+      quantity: { numerator: "3", denominator: "1" },
+      totalCost: { numerator: "273", denominator: "1" },
+    });
+    // Shallow: direct ingredients carry no nested tree.
+    expect(ingotBreakdown.ingredients[0]).not.toHaveProperty("ingredients");
+
+    expect(byId.get(3)).toMatchObject({
+      method: "craft",
+      recipeId: 11,
+      costToCraft: 637,
+      profit: 42,
+    });
+    // Deep craft: only the direct steel ingredient is stored.
+    const deep = byId.get(19)?.breakdown as {
+      ingredients: { itemId: number }[];
+    };
+    expect(deep.ingredients.map((node) => node.itemId)).toEqual([3]);
+
+    // Laurel valued at 509/10 makes the widget vendor branch 509,
+    // so buying at 501 wins; no craft recipe exists.
+    expect(byId.get(4)).toMatchObject({
+      method: "buy",
+      recipeId: null,
+      costToCraft: null,
+      directBuy: 501,
+      sellValue: 509,
+      profit: null,
+    });
+    expect(byId.get(7)).toMatchObject({
+      method: "craft",
+      recipeId: 12,
+      costToCraft: 97,
+      profit: 72,
+    });
+    // Forge winner: recipe_id stays null (FK is recipes), forge id
+    // and exact cost are in the breakdown; profit column is
+    // craft-specific, acquisition profit is in the breakdown.
+    expect(byId.get(9)).toMatchObject({
+      method: "forge",
+      recipeId: null,
+      costToCraft: null,
+      sellValue: 594,
+      profit: null,
+    });
+    expect(byId.get(9)?.breakdown).toMatchObject({
+      unitCost: { numerator: "455", denominator: "1" },
+      acquisitionProfit: { numerator: "139", denominator: "1" },
+    });
+    expect(
+      (byId.get(9)?.breakdown as { forgeRecipeId?: number }).forgeRecipeId,
+    ).toBeGreaterThan(0);
+
+    // Multi-output exact fraction, rounded half up in columns.
+    expect(byId.get(18)).toMatchObject({ costToCraft: 46, profit: 22 });
+    expect(byId.get(18)?.breakdown).toMatchObject({
+      craftCost: { numerator: "91", denominator: "2" },
+      profit: { numerator: "43", denominator: "2" },
+    });
+
+    // Unpriced spirit shards make the craft branch infeasible.
+    expect(byId.get(17)).toMatchObject({ method: "buy", costToCraft: null });
+    const shardAlternatives = (
+      byId.get(17)?.breakdown as {
+        alternatives: { method: string; reason?: string }[];
+      }
+    ).alternatives;
+    expect(
+      shardAlternatives.find((alt) => alt.method === "craft")?.reason,
+    ).toContain("unpriced currency spirit-shard");
+
+    expect(byId.get(15)).toMatchObject({
+      method: "unavailable",
+      costToCraft: null,
+      directBuy: null,
+      sellValue: null,
+    });
+
+    // job_runs + freshness metadata.
+    const runs = await db.select().from(jobRuns);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({
+      jobName: "compute-costs",
+      status: "success",
+      rowsProcessed: 19,
+    });
+    const metadata = await db
+      .select()
+      .from(appState)
+      .where(eq(appState.key, "compute:costs:metadata"));
+    expect(metadata[0]?.value).toMatchObject({
+      provisional: false,
+      priceAsOf: NOW.toISOString(),
+      pricesLastFullCycleAt: NOW.toISOString(),
+    });
+    const lastSuccess = await db
+      .select()
+      .from(appState)
+      .where(eq(appState.key, "job:compute-costs:last_success_at"));
+    expect(lastSuccess[0]?.value).toBe(NOW.toISOString());
+  });
+
+  it("is idempotent and picks up price changes on re-run", async () => {
+    const db = await freshDb();
+    await seedFixtureCatalog(db);
+    const ctx = fakeContext(db, { now: () => NOW });
+    await computeCosts(ctx, {});
+    const first = await db
+      .select()
+      .from(computedCosts)
+      .orderBy(asc(computedCosts.itemId));
+    await computeCosts(ctx, {});
+    const second = await db
+      .select()
+      .from(computedCosts)
+      .orderBy(asc(computedCosts.itemId));
+    expect(second).toEqual(first);
+
+    // Ore triples: ingot craft (3*191=573) loses to buying (351).
+    await db
+      .update(pricesCurrent)
+      .set({ buyPrice: 190 })
+      .where(eq(pricesCurrent.itemId, 1));
+    await computeCosts(ctx, {});
+    const byId = await computedById(db);
+    expect(byId.get(2)).toMatchObject({ method: "buy", costToCraft: 573 });
+  });
+
+  it("cold start: empty DB and priceless catalog succeed provisionally", async () => {
+    const empty = await freshDb();
+    const emptyResult = await computeCosts(
+      fakeContext(empty, { now: () => NOW }),
+      {},
+    );
+    expect(emptyResult.rowsProcessed).toBe(0);
+    expect(emptyResult.details).toMatchObject({
+      provisional: true,
+      provisionalReasons: expect.arrayContaining([
+        "empty-catalog",
+        "no-prices",
+        "price-cycle-incomplete",
+        "exchange-missing",
+      ]),
+    });
+    expect(await empty.select().from(computedCosts)).toHaveLength(0);
+
+    const db = await freshDb();
+    await db
+      .insert(items)
+      .values({ id: 1, name: "Ore", type: "CraftingMaterial" });
+    const result = await computeCosts(fakeContext(db, { now: () => NOW }), {});
+    expect(result.rowsProcessed).toBe(1);
+    const byId = await computedById(db);
+    expect(byId.get(1)?.method).toBe("unavailable");
+    expect(byId.get(1)?.breakdown).toMatchObject({ provisional: true });
+  });
+
+  it("replace is atomic: a failing write keeps the old materialization", async () => {
+    const db = await freshDb();
+    await db.insert(items).values({ id: 1, name: "Ore", type: "T" });
+    await db.insert(computedCosts).values({
+      itemId: 1,
+      method: "buy",
+      costToCraft: 10,
+      computedAt: NOW,
+    });
+    await expect(
+      replaceMaterialization(db, {
+        computedCostRows: [
+          {
+            itemId: 999, // FK violation mid-transaction
+            recipeId: null,
+            method: "buy",
+            costToCraft: 1,
+            directBuy: 1,
+            sellValue: null,
+            profit: null,
+            breakdown: {},
+            computedAt: NOW,
+          },
+        ],
+        metadataKey: "compute:costs:metadata",
+        metadata: { version: 1 },
+        computedAt: NOW,
+      }),
+    ).rejects.toThrow();
+    const rows = await db.select().from(computedCosts);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.costToCraft).toBe(10);
+    expect(
+      await db
+        .select()
+        .from(appState)
+        .where(eq(appState.key, "compute:costs:metadata")),
+    ).toHaveLength(0);
+  });
+
+  it("records skipped when the shared compute lock is held", async () => {
+    const db = await freshDb();
+    const outcome = await runJob(
+      "compute-costs",
+      computeCosts,
+      fakeContext(db, { now: () => NOW }),
+      {},
+      denyingLock,
+      "compute",
+    );
+    expect(outcome.status).toBe("skipped");
+    const runs = await db.select().from(jobRuns);
+    expect(runs[0]).toMatchObject({
+      jobName: "compute-costs",
+      status: "skipped",
+    });
+  });
+});
