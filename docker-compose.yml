@@ -56,7 +56,7 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
     # Localhost-only so local tools (psql, GUI clients) can reach the dev
-    # database without exposing it to the LAN. The production stack will not
+    # database without exposing it to the LAN. The production stack does not
     # publish the database port at all.
     ports:
       - "127.0.0.1:5432:5432"

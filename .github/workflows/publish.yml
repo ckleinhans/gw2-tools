@@ -9,7 +9,7 @@ name: Publish image
 # code either. Version tags (v*) publish that release.
 #
 # Tags pushed:
-#   latest      main only (what the Docker Compose stack pulls by default)
+#   latest      main only (what deployments pull by default)
 #   sha-<short> every publish; pin GW2_IMAGE_TAG to one of these
 #               for rollback (README.md)
 #   <version>   tag pushes only, e.g. v1.2.3

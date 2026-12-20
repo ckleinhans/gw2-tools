@@ -15,7 +15,7 @@ import type { WikiLike } from "../context.js";
 export const WIKI_API_URL = "https://wiki.guildwars2.com/api.php";
 export const WIKI_USER_AGENT =
   "gw2-tools/0.0.0 (unofficial Guild Wars 2 fansite; weekly wiki ingestion; " +
-  "+https://example.com)";
+  "+https://github.com/ckleinhans/gw2-tools)";
 
 const askEntrySchema = z.looseObject({
   fulltext: z.string(),

@@ -13,7 +13,7 @@ import { getHealth } from "@/server/queries";
  * stale job must not flap the web container.
  *
  * `?strict=1`: additionally 503 when status is not "ok" or any
- * scheduled job is stale — the heartbeat monitor HTTP monitor contract,
+ * scheduled job is stale — the external HTTP monitor contract,
  * where staleness should alert. Body never contains connection
  * details or errors.
  */

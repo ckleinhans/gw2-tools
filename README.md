@@ -83,10 +83,10 @@ caching, security headers, read-only database access, and attribution:
 
 Production stack (`docker-compose.prod.yml`: web + worker + one-shot
 migrate + Postgres, least-privilege DB roles, localhost-only web
-port; image published to GHCR from `main` only) and the self-hosted
-runbook — Docker Compose stack creation, authenticated staging, backups/restore, update/rollback:
+port; image published to GHCR from `main` only), deployment,
+backups/restore, and update/rollback:
 [README.md](README.md). Structured JSON logging, job
-staleness thresholds, `/api/health`, and external alerting:
+staleness thresholds, `/api/health`, and heartbeat alerting:
 [README.md](README.md).
 
 ## License
