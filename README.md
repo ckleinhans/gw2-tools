@@ -32,18 +32,18 @@ an exact build.
 All configuration is in `.env`. Generate secrets with
 `openssl rand -hex 32`.
 
-| Variable | Required | What it does |
-| --- | --- | --- |
-| `POSTGRES_PASSWORD` | yes | Database owner password (migrations only) |
-| `GW2_WEB_PASSWORD` | yes | Password for the web tier's read-only DB role |
-| `GW2_WORKER_PASSWORD` | yes | Password for the worker's DB role |
-| `ACCOUNT_SESSION_SECRET` | yes | Signs the account-session cookie |
-| `POSTGRES_DB` / `POSTGRES_USER` | no | Database name / owner (default `gw2`) |
-| `WEB_PORT` | no | Host port for the web tier (default `3210`) |
-| `GW2_IMAGE_TAG` | no | Image tag to run (default `latest`) |
-| `HEARTBEAT_PUSH_URL` | no | URL the worker pings each cycle (`status=up/down`); unset disables |
-| `TRUST_PROXY_HEADERS` | no | Set `true` behind a trusted reverse proxy (default `true` in the prod compose) |
-| `TURNSTILE_SECRET_KEY` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile bot check on the account form; set both or neither |
+| Variable                                                  | Required | What it does                                                                   |
+| --------------------------------------------------------- | -------- | ------------------------------------------------------------------------------ |
+| `POSTGRES_PASSWORD`                                       | yes      | Database owner password (migrations only)                                      |
+| `GW2_WEB_PASSWORD`                                        | yes      | Password for the web tier's read-only DB role                                  |
+| `GW2_WORKER_PASSWORD`                                     | yes      | Password for the worker's DB role                                              |
+| `ACCOUNT_SESSION_SECRET`                                  | yes      | Signs the account-session cookie                                               |
+| `POSTGRES_DB` / `POSTGRES_USER`                           | no       | Database name / owner (default `gw2`)                                          |
+| `WEB_PORT`                                                | no       | Host port for the web tier (default `3210`)                                    |
+| `GW2_IMAGE_TAG`                                           | no       | Image tag to run (default `latest`)                                            |
+| `HEARTBEAT_PUSH_URL`                                      | no       | URL the worker pings each cycle (`status=up/down`); unset disables             |
+| `TRUST_PROXY_HEADERS`                                     | no       | Set `true` behind a trusted reverse proxy (default `true` in the prod compose) |
+| `TURNSTILE_SECRET_KEY` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | no       | Cloudflare Turnstile bot check on the account form; set both or neither        |
 
 ## API keys
 
