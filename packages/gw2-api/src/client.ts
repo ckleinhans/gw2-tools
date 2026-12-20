@@ -116,8 +116,7 @@ export class Gw2ApiClient {
   readonly #bulkConcurrency: number;
 
   constructor(options: Gw2ApiClientOptions = {}) {
-    const bulkConcurrency =
-      options.bulkConcurrency ?? DEFAULT_BULK_CONCURRENCY;
+    const bulkConcurrency = options.bulkConcurrency ?? DEFAULT_BULK_CONCURRENCY;
     if (!Number.isInteger(bulkConcurrency) || bulkConcurrency < 1) {
       throw new RangeError(
         `bulkConcurrency must be a positive integer, got ${bulkConcurrency}`,

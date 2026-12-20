@@ -11,9 +11,7 @@ export const UPSERT_BATCH = 1_000;
 /** Default progress-log cadence, in rows processed. */
 export const PROGRESS_EVERY_ROWS = 5_000;
 
-type Settled<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: unknown };
+type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };
 
 function settle<T>(promise: Promise<T>): Promise<Settled<T>> {
   return promise.then(
@@ -41,9 +39,7 @@ export async function pipelined<B, F>(
   writeBatch: (fetched: F, batch: B, index: number) => Promise<void>,
 ): Promise<void> {
   let pending: Promise<Settled<F>> | undefined =
-    batches.length > 0
-      ? settle(fetchBatch(batches[0] as B, 0))
-      : undefined;
+    batches.length > 0 ? settle(fetchBatch(batches[0] as B, 0)) : undefined;
   for (let index = 0; index < batches.length; index += 1) {
     const result = await (pending as Promise<Settled<F>>);
     if (!result.ok) {
