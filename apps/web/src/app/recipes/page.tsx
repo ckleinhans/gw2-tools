@@ -196,12 +196,16 @@ export default async function RecipesPage({
             ? "The database is not reachable right now."
             : freshness.status === "empty"
               ? "Recipes appear here after the first ingestion cycle."
-              : "Try widening the discipline, rating, or profit filters."}
+              : freshness.provisional && params.cheapest
+                ? "Price data is still provisional (see the banner above), so no recipe has a computed cheapest route yet — a recipe only counts once all its ingredients are priced. Uncheck “Cheapest route only” to browse every recipe meanwhile; this fills in after the first full price cycle and recompute."
+                : freshness.provisional
+                  ? "Price data is still provisional (see the banner above), so computed costs and profits may be missing. Try widening the discipline, rating, or profit filters."
+                  : "Try widening the discipline, rating, or profit filters."}
         </EmptyState>
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border">
-            <Table>
+            <Table className="min-w-[64rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Output</TableHead>
