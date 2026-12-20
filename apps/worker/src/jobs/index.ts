@@ -1,0 +1,75 @@
+import type { JobContext, JobFn, JobOptions } from "../context.js";
+import { runJob, type JobOutcome, type LockProvider } from "../runner.js";
+import { makeSyncBuild } from "./build.js";
+import { downsampleHistory } from "./downsample.js";
+import { syncExchange } from "./exchange.js";
+import { syncItems } from "./items.js";
+import { syncPrices } from "./prices.js";
+import { syncRecipes } from "./recipes.js";
+import { syncWiki } from "./wiki.js";
+
+export interface JobDefinition {
+  name: string;
+  description: string;
+  fn: JobFn;
+}
+
+/**
+ * All ingestion jobs, independently runnable via the CLI and wired
+ * into the scheduler. `sync-build` triggers through the runner so
+ * triggered jobs get their own advisory lock + `job_runs` row.
+ */
+export function createJobs(lock: LockProvider): JobDefinition[] {
+  const trigger = (
+    name: string,
+    ctx: JobContext,
+    options: JobOptions,
+  ): Promise<JobOutcome> => {
+    const job = jobs.find((candidate) => candidate.name === name);
+    if (!job) throw new Error(`unknown job ${name}`);
+    return runJob(job.name, job.fn, ctx, options, lock);
+  };
+
+  const jobs: JobDefinition[] = [
+    {
+      name: "sync-build",
+      description:
+        "Check /v2/build; on change, record it and optionally trigger item/recipe sync",
+      fn: makeSyncBuild(trigger),
+    },
+    {
+      name: "sync-items",
+      description:
+        "Mirror /v2/items (incremental; --full re-fetches everything)",
+      fn: syncItems,
+    },
+    {
+      name: "sync-recipes",
+      description: "Mirror /v2/recipes + ingredients (full sweep)",
+      fn: syncRecipes,
+    },
+    {
+      name: "sync-prices",
+      description: "Next 1/10 of trading-post prices + hourly history bucket",
+      fn: syncPrices,
+    },
+    {
+      name: "sync-exchange",
+      description: "Record gem/gold exchange quotes (both directions)",
+      fn: syncExchange,
+    },
+    {
+      name: "sync-wiki",
+      description:
+        "Forge recipes, vendor offers, container drops from the GW2 Wiki (GFDL)",
+      fn: syncWiki,
+    },
+    {
+      name: "downsample-history",
+      description:
+        "Hourly->daily (>7d), daily->weekly (>1y), prune job_runs (>90d)",
+      fn: downsampleHistory,
+    },
+  ];
+  return jobs;
+}
