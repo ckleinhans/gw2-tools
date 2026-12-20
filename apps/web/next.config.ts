@@ -48,6 +48,17 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(process.cwd(), "../../"),
   // Workspace packages export TypeScript source; Next must transpile them.
   transpilePackages: ["@gw2-tools/core", "@gw2-tools/db", "@gw2-tools/gw2-api"],
+  // Workspace packages use NodeNext-style "./schema.js" specifiers for
+  // TypeScript sources. Turbopack cannot map those to .ts files, so
+  // dev/build run webpack (see package.json scripts) with an
+  // extension alias. Revisit if Turbopack gains extensionAlias.
+  webpack: (config) => {
+    config.resolve.extensionAlias = {
+      ".js": [".ts", ".tsx", ".js"],
+      ".mjs": [".mts", ".mjs"],
+    };
+    return config;
+  },
   images: {
     // Item icons hotlinked from ArenaNet's render CDN only.
     remotePatterns: [{ protocol: "https", hostname: "render.guildwars2.com" }],

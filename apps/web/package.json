@@ -2,8 +2,8 @@
   "name": "@gw2-tools/web",
   "private": true,
   "scripts": {
-    "build": "next build",
-    "dev": "next dev",
+    "build": "next build --webpack",
+    "dev": "next dev --webpack",
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
