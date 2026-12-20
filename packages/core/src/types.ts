@@ -136,6 +136,6 @@ export interface SolverOptions {
    * cost). Only affects quantity-aware solving.
    */
   ownedValuation?: "free" | "opportunity-cost";
-  /** Recursion depth cap as a final cycle backstop. Default 64. */
+  /** Recursion depth cap as a final cycle backstop. Default 1024. */
   maxDepth?: number;
 }

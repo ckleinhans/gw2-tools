@@ -479,3 +479,29 @@ describe("solver invariants (seeded pseudo-random catalogs)", () => {
     }
   });
 });
+
+describe("solver scale", () => {
+  it("deep chains solve and share breakdown subtrees", () => {
+    const n = 200;
+    const prices = new Map([[1, { buyPrice: 10n, sellPrice: 20n }]]);
+    const recipes = [];
+    for (let id = 2; id <= n; id++) {
+      prices.set(id, { buyPrice: 100000n, sellPrice: 200000n });
+      recipes.push({
+        id: 1000 + id,
+        outputItemId: id,
+        outputCount: 1,
+        ingredients: [
+          { kind: "item" as const, itemId: id - 1, count: 1 },
+          { kind: "item" as const, itemId: 1, count: 1 },
+        ],
+      });
+    }
+    const solver = createSolver({ prices, recipes });
+    const top = solver.unitCost(n);
+    // Each level adds one ore at buy-order 11c; base ore is 11c.
+    expect(top.unitCost).toEqual(rational(BigInt(11 * n)));
+    // Unscaled ingredient subtree is shared, not copied (linear solveAll).
+    expect(top.breakdown.ingredients[0]).toBe(solver.unitCost(n - 1).breakdown);
+  });
+});

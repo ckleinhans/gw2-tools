@@ -208,7 +208,7 @@ function resolveOptions(options?: SolverOptions): ResolvedOptions {
     allowBuy: options?.allowBuy ?? true,
     unpricedCurrency: options?.unpricedCurrency ?? "infeasible",
     ownedValuation: options?.ownedValuation ?? "free",
-    maxDepth: options?.maxDepth ?? 64,
+    maxDepth: options?.maxDepth ?? 1024,
   };
 }
 
@@ -343,6 +343,11 @@ export function createSolver(
   }
 
   function scaleNode(node: BreakdownNode, factor: Rational): BreakdownNode {
+    // Breakdown nodes are immutable; share subtrees when unscaled so
+    // solveAll over a deep catalog stays linear instead of copying the
+    // whole tree at every level. (Serializing a breakdown still expands
+    // it; materialization should store shallow breakdowns per item.)
+    if (factor.numerator === 1n && factor.denominator === 1n) return node;
     return {
       ...node,
       quantity: mul(node.quantity, factor),
