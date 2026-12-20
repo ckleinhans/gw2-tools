@@ -7,11 +7,13 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "build": "esbuild src/bootstrap.ts --bundle --platform=node --format=esm --target=node24 --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=dist/bootstrap.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "generate": "drizzle-kit generate",
-    "migrate": "tsx src/migrate.ts",
-    "seed": "tsx src/seed.ts"
+    "migrate": "tsx src/cli/migrate.ts",
+    "seed": "tsx src/cli/seed.ts",
+    "bootstrap": "tsx src/bootstrap.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -21,6 +23,7 @@
     "@electric-sql/pglite": "^0.6.3",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "vitest": "^5.1.2"
   }
