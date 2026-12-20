@@ -49,6 +49,8 @@ async function seed(db: Db): Promise<void> {
   await db.insert(schema.currencies).values([
     { id: "coin", name: "Coin" },
     { id: "karma", name: "Karma" },
+    { id: "laurel", name: "Laurel" },
+    { id: "gem", name: "Gem" },
   ]);
   await db.insert(schema.items).values([
     {
@@ -76,6 +78,23 @@ async function seed(db: Db): Promise<void> {
       rarity: "Basic",
       vendorValue: 3,
       tradable: true,
+    },
+    {
+      id: 999002,
+      name: "Test Bag of Gear",
+      type: "Container",
+      rarity: "Rare",
+      vendorValue: 10,
+      tradable: true,
+    },
+    {
+      id: 999003,
+      name: "Test Salvage Kit",
+      type: "SalvageKit",
+      rarity: "Rare",
+      vendorValue: 100,
+      tradable: true,
+      details: { charges: 25 },
     },
     {
       id: 999001,
@@ -108,6 +127,22 @@ async function seed(db: Db): Promise<void> {
       updatedAt: now,
     },
     {
+      itemId: 999002,
+      buyPrice: 140,
+      buyQuantity: 100,
+      sellPrice: 160,
+      sellQuantity: 100,
+      updatedAt: now,
+    },
+    {
+      itemId: 999003,
+      buyPrice: 2400,
+      buyQuantity: 50,
+      sellPrice: 2600,
+      sellQuantity: 50,
+      updatedAt: now,
+    },
+    {
       itemId: 19683,
       buyPrice: 400,
       buyQuantity: 900,
@@ -118,6 +153,15 @@ async function seed(db: Db): Promise<void> {
   ]);
   const day = 24 * 60 * 60 * 1000;
   await db.insert(schema.priceHistory).values([
+    {
+      itemId: 19683,
+      resolution: "daily",
+      bucketStart: new Date(now.getTime() - 8 * day),
+      buyPrice: 300,
+      sellPrice: 400,
+      buyQuantity: 700,
+      sellQuantity: 500,
+    },
     {
       itemId: 19683,
       resolution: "daily",
@@ -236,6 +280,94 @@ async function seed(db: Db): Promise<void> {
     itemId: 19699,
     count: 10,
   });
+  const breakdownFor = (unitCost: number) => ({
+    version: 1,
+    method: "buy",
+    feasible: true,
+    unitCost: { numerator: String(unitCost), denominator: "1" },
+    craftCost: null,
+    directBuy: { numerator: String(unitCost), denominator: "1" },
+    sellValue: null,
+    profit: null,
+    acquisitionProfit: null,
+    currencyCosts: [],
+    ingredients: [],
+    alternatives: [],
+    provisional: false,
+    provisionalReasons: [],
+    snapshotAt: now.toISOString(),
+    priceAsOf: now.toISOString(),
+  });
+  await db.insert(schema.computedCosts).values([
+    {
+      itemId: 19699,
+      method: "buy",
+      directBuy: 101,
+      sellValue: 101,
+      computedAt: now,
+      breakdown: breakdownFor(101),
+    },
+    {
+      itemId: 999002,
+      method: "buy",
+      directBuy: 150,
+      sellValue: 135,
+      computedAt: now,
+      breakdown: breakdownFor(150),
+    },
+    {
+      itemId: 999003,
+      method: "buy",
+      directBuy: 2500,
+      sellValue: 2210,
+      computedAt: now,
+      breakdown: breakdownFor(2500),
+    },
+  ]);
+  await db.insert(schema.containerDrops).values([
+    {
+      containerItemId: 999002,
+      dropItemId: 19699,
+      averageCount: 2,
+      sampleSize: 100,
+      source: "wiki",
+    },
+    {
+      containerItemId: 999002,
+      currencyId: "karma",
+      averageCount: 5,
+      sampleSize: 100,
+      source: "wiki",
+    },
+  ]);
+  await db.insert(schema.salvageEntries).values({
+    itemId: 19683,
+    kitItemId: 999003,
+    resultItemId: 19699,
+    averageCount: 1.5,
+    sampleSize: 50,
+    source: "curated",
+  });
+  await db.insert(schema.exchangeRates).values([
+    {
+      pair: "gems_to_gold",
+      quantity: 400,
+      coinsPerGem: 200,
+      recordedAt: now,
+    },
+    {
+      pair: "gold_to_gems",
+      quantity: 100000,
+      coinsPerGem: 210,
+      recordedAt: now,
+    },
+  ]);
+  await db.insert(schema.exchangeRecipes).values({
+    name: "Laurel to ore",
+    inputs: [{ kind: "currency", currencyId: "laurel", count: 1 }],
+    outputs: [{ kind: "item", itemId: 19699, count: 2 }],
+    source: "curated",
+  });
   await db.insert(schema.appState).values({
     key: "compute:metadata",
     value: {
@@ -246,6 +378,25 @@ async function seed(db: Db): Promise<void> {
       oldestPriceAt: now.toISOString(),
       provisional: false,
       provisionalReasons: [],
+      currencyValues: {
+        coin: { copperPerUnit: "1", via: "definition" },
+        karma: { copperPerUnit: "2", via: "vendor_offer:1 (Test Vendor)" },
+        laurel: { copperPerUnit: "50", via: "exchange_recipe:1 (Laurel to ore)" },
+        gem: { copperPerUnit: "200", via: "exchange:gems_to_gold" },
+      },
+      unpricedCurrencies: ["fractal-relic"],
+      exchangeQuotes: {
+        gems_to_gold: {
+          coinsPerGem: 200,
+          quantity: 400,
+          recordedAt: now.toISOString(),
+        },
+        gold_to_gems: {
+          coinsPerGem: 210,
+          quantity: 100000,
+          recordedAt: now.toISOString(),
+        },
+      },
     },
   });
 }

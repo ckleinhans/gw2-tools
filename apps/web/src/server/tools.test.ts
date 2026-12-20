@@ -1,0 +1,327 @@
+import type { Db } from "@gw2-tools/db";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+import { POST as craft } from "@/app/api/craft/route";
+import { GET as batch } from "@/app/api/items/batch/route";
+import { GET as tool } from "@/app/api/tools/[tool]/route";
+import { freshEmptyDb, freshSeededDb } from "@/test-utils";
+
+let currentDb: Db | null = null;
+
+vi.mock("@/server/db", () => ({
+  getDb: () => currentDb,
+  resetDbCache: () => {},
+}));
+
+function request(path: string): Request {
+  return new Request(`http://localhost${path}`);
+}
+
+async function toolData(path: string) {
+  const name = path.split("?")[0]!.split("/").pop()!;
+  const response = await tool(request(path), {
+    params: Promise.resolve({ tool: name }),
+  });
+  return { response, body: await response.json() };
+}
+
+describe("tool API routes (pglite fixture)", () => {
+  beforeAll(async () => {
+    currentDb = await freshSeededDb();
+  });
+
+  it("recipes filters by discipline and marks the cheapest route", async () => {
+    const { response, body } = await toolData(
+      "/api/tools/recipes?discipline=Weaponsmith",
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex");
+    expect(body.data.total).toBe(1);
+    expect(body.data.rows[0]).toMatchObject({
+      recipeId: 2001,
+      outputName: "Iron Ingot",
+      profit: 121,
+      costToCraft: 303,
+      isCheapestRoute: true,
+    });
+    expect(body.data.rows[0].ingredients).toHaveLength(2);
+    expect(body.freshness.status).toBe("ok");
+  });
+
+  it("recipes rejects bad discipline/sort/rating", async () => {
+    for (const path of [
+      "/api/tools/recipes?discipline=Nope",
+      "/api/tools/recipes?sort=profit;drop",
+      "/api/tools/recipes?minRating=9999",
+      "/api/tools/spread?minRoi=abc",
+      "/api/tools/delta?window=1y",
+      "/api/tools/salvage?rarity=Mythic",
+      "/api/tools/craft-everything?discipline=Nope",
+    ]) {
+      const { response } = await toolData(path);
+      expect(response.status, path).toBe(400);
+    }
+    const unknown = await tool(request("/api/tools/nope"), {
+      params: Promise.resolve({ tool: "nope" }),
+    });
+    expect(unknown.status).toBe(404);
+  });
+
+  it("spread computes flip profit with exact TP fees", async () => {
+    const { body } = await toolData("/api/tools/spread?q=iron%20ingot");
+    expect(body.data.total).toBe(1);
+    // Buy cost 401, list 499, net 499 - 25 - 50 = 424, profit 23.
+    expect(body.data.rows[0]).toMatchObject({
+      itemId: 19683,
+      buyCost: 401,
+      listPrice: 499,
+      netProceeds: 424,
+      profit: 23,
+      relistFee: 25,
+      relistsAffordable: 0,
+    });
+    expect(body.data.rows[0].roi).toBeCloseTo(23 / 401, 10);
+    // Iron ore spread is exactly break-even: excluded when profitable
+    // (trigram search also matches Iron Ingot, so check by item id).
+    const ore = await toolData("/api/tools/spread?q=iron");
+    expect(
+      ore.body.data.rows.some(
+        (row: { itemId: number }) => row.itemId === 19699,
+      ),
+    ).toBe(false);
+    const oreAll = await toolData("/api/tools/spread?q=iron&profitable=false");
+    const oreRow = oreAll.body.data.rows.find(
+      (row: { itemId: number }) => row.itemId === 19699,
+    );
+    expect(oreRow.profit).toBe(0);
+  });
+
+  it("delta compares against the ~7 day reference bucket", async () => {
+    const { body } = await toolData("/api/tools/delta?window=7d&direction=up");
+    const ingot = body.data.rows.find(
+      (row: { itemId: number }) => row.itemId === 19683,
+    );
+    expect(ingot).toMatchObject({
+      currentSellPrice: 500,
+      referenceSellPrice: 400,
+      absolute: 100,
+    });
+    expect(ingot.percent).toBeCloseTo(25, 10);
+    expect(ingot.combo).toBeGreaterThan(0);
+  });
+
+  it("bags EV values item and currency drops", async () => {
+    const { body } = await toolData("/api/tools/bags");
+    expect(body.data.total).toBe(1);
+    // 2 ore x 101c + 5 karma x 2c = 212c EV; cost 150c.
+    expect(body.data.rows[0]).toMatchObject({
+      containerItemId: 999002,
+      expectedValue: 212,
+      containerCost: 150,
+      profit: 62,
+      unpricedDrops: 0,
+      minSampleSize: 100,
+      source: "wiki",
+    });
+    expect(body.data.rows[0].drops).toHaveLength(2);
+  });
+
+  it("salvage EV nets kit cost per use", async () => {
+    const { body } = await toolData("/api/tools/salvage");
+    expect(body.data.datasetEmpty).toBe(false);
+    // Gross 1.5 x 101 = 151.5; kit 2500/25 = 100/use; item cost 302.5.
+    expect(body.data.rows[0]).toMatchObject({
+      itemId: 19683,
+      kitItemId: 999003,
+      expectedValue: 152,
+      kitCostPerUse: 100,
+      profit: -251,
+      unpricedDrops: 0,
+    });
+  });
+
+  it("forge deterministic profit per batch", async () => {
+    const { body } = await toolData("/api/tools/forge");
+    expect(body.data.total).toBe(1);
+    // 10 ore x 101 = 1010 cost; output sell value 424.
+    expect(body.data.rows[0]).toMatchObject({
+      outputItemId: 19683,
+      batchCost: 1010,
+      batchSellValue: 424,
+      profit: -586,
+      source: "wiki",
+    });
+  });
+
+  it("exchange reports currency values, routes, and gem spread", async () => {
+    const { body } = await toolData("/api/tools/exchange");
+    const karma = body.data.currencies.find(
+      (row: { currencyId: string }) => row.currencyId === "karma",
+    );
+    expect(karma).toMatchObject({ copperPerUnit: 2, via: "Vendor: Test Vendor" });
+    expect(body.data.unpricedCurrencies).toEqual(["fractal-relic"]);
+    expect(body.data.quotes).toHaveLength(2);
+    expect(body.data.spreadFraction).toBeCloseTo(10 / 210, 10);
+    expect(body.data.vendorRoutes[0]).toMatchObject({
+      currencyId: "karma",
+      itemId: 19683,
+    });
+    expect(body.data.exchangeRecipesEmpty).toBe(false);
+    expect(body.data.exchangeRecipes[0]).toMatchObject({
+      name: "Laurel to ore",
+      inputs: [{ label: "Laurel", count: 1 }],
+      outputs: [{ label: "Iron Ore", count: 2 }],
+    });
+  });
+
+  it("craft-everything aggregates disciplines, bands, and totals", async () => {
+    const { body } = await toolData("/api/tools/craft-everything");
+    expect(body.data.craftAllOnceCost).toBe(303);
+    expect(body.data.craftableOutputs).toBe(1);
+    expect(body.data.pricedOutputs).toBe(1);
+    const weaponsmith = body.data.disciplines.find(
+      (row: { discipline: string }) => row.discipline === "Weaponsmith",
+    );
+    expect(weaponsmith).toMatchObject({
+      recipeCount: 1,
+      profitableCount: 1,
+      bestProfit: 121,
+      bestProfitItemName: "Iron Ingot",
+    });
+    expect(body.data.bands[0]).toMatchObject({
+      bandStart: 75,
+      bandEnd: 149,
+      outputName: "Iron Ingot",
+      costToCraft: 303,
+    });
+  });
+
+  it("craft POST solves a shopping list over the closure", async () => {
+    const response = await craft(
+      new Request("http://localhost/api/craft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: [{ itemId: 19683, quantity: 2 }] }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const body = await response.json();
+    // Per ingot: 3 ore x 101 + 10 karma x 2 = 323; x2 = 646.
+    expect(body.result.totalCost).toBe(646);
+    expect(body.result.shoppingTotal).toBe(606);
+    expect(body.result.shoppingList).toEqual([
+      expect.objectContaining({ itemId: 19699, quantity: 6, totalCost: 606 }),
+    ]);
+    expect(body.result.currencySpent).toEqual([
+      expect.objectContaining({ currencyId: "karma", amount: 20 }),
+    ]);
+    expect(body.result.targets[0]).toMatchObject({
+      feasible: true,
+      method: "craft",
+      totalCost: 646,
+    });
+    expect(body.result.truncated).toBe(false);
+  });
+
+  it("craft POST instant-buy pricing and duplicate merging", async () => {
+    const response = await craft(
+      new Request("http://localhost/api/craft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: [
+            { itemId: 19683, quantity: 1 },
+            { itemId: 19683, quantity: 1 },
+          ],
+          priceMode: "instant-buy",
+        }),
+      }),
+    );
+    const body = await response.json();
+    // Ore at sell listing 120: per ingot 3x120 + 20 = 380; x2 = 760.
+    expect(body.result.totalCost).toBe(760);
+    expect(body.result.targets).toHaveLength(1);
+    expect(body.result.targets[0].quantity).toBe(2);
+  });
+
+  it("craft POST validates body bounds", async () => {
+    for (const payload of [
+      {},
+      { items: [] },
+      { items: [{ itemId: -1, quantity: 1 }] },
+      { items: [{ itemId: 19683, quantity: 0 }] },
+      { items: [{ itemId: 19683, quantity: 10001 }] },
+      {
+        items: Array.from({ length: 26 }, (_, i) => ({
+          itemId: 1000 + i,
+          quantity: 1,
+        })),
+      },
+      { items: [{ itemId: 19683, quantity: 1 }], priceMode: "free" },
+    ]) {
+      const response = await craft(
+        new Request("http://localhost/api/craft", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
+      );
+      expect(response.status, JSON.stringify(payload)).toBe(400);
+    }
+    const notJson = await craft(
+      new Request("http://localhost/api/craft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "not json",
+      }),
+    );
+    expect(notJson.status).toBe(400);
+  });
+
+  it("batch summaries preserve order and omit missing ids", async () => {
+    const response = await batch(request("/api/items/batch?ids=19683,424242,19699"));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.items.map((item: { id: number }) => item.id)).toEqual([
+      19683, 19699,
+    ]);
+    const bad = await batch(request("/api/items/batch?ids=abc"));
+    expect(bad.status).toBe(400);
+  });
+});
+
+describe("tool API routes (empty / unconfigured database)", () => {
+  it("empty database: tools return graceful empties", async () => {
+    currentDb = await freshEmptyDb();
+    for (const name of ["recipes", "spread", "delta", "bags", "forge"]) {
+      const { response, body } = await toolData(`/api/tools/${name}`);
+      expect(response.status, name).toBe(200);
+      expect(body.data.total, name).toBe(0);
+      expect(body.freshness.status).toBe("empty");
+    }
+    const salvage = await toolData("/api/tools/salvage");
+    expect(salvage.body.data.datasetEmpty).toBe(true);
+    const exchange = await toolData("/api/tools/exchange");
+    expect(exchange.body.data.currencies).toEqual([]);
+    expect(exchange.body.data.exchangeRecipesEmpty).toBe(true);
+    const everything = await toolData("/api/tools/craft-everything");
+    expect(everything.body.data.disciplines).toEqual([]);
+    expect(everything.body.data.craftAllOnceCost).toBeNull();
+  });
+
+  it("unconfigured database: tools and craft 503 generic", async () => {
+    currentDb = null;
+    const { response, body } = await toolData("/api/tools/recipes");
+    expect(response.status).toBe(503);
+    expect(JSON.stringify(body)).not.toMatch(/DATABASE_URL|postgres:/);
+    const craftResponse = await craft(
+      new Request("http://localhost/api/craft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: [{ itemId: 19683, quantity: 1 }] }),
+      }),
+    );
+    expect(craftResponse.status).toBe(503);
+  });
+});

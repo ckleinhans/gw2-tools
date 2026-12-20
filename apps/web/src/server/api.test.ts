@@ -154,7 +154,7 @@ describe("internal API routes (pglite fixture)", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     const body = await response.json();
     expect(body.status).toBe("ok");
-    expect(body.counts.items).toBe(4);
+    expect(body.counts.items).toBe(6);
     expect(body.freshness.computedAt).toBeTruthy();
   });
 });
