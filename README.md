@@ -58,6 +58,13 @@ running, apply migrations and seed from the host:
 Seed is idempotent. Least-privilege roles for deployed environments:
 `packages/db/sql/roles.sql` (web read-only, worker writer).
 
+## Ingestion worker
+
+Jobs, schedules, bootstrap order, and the wiki (GFDL) ingestion safety
+model: [README.md](README.md). Quick version:
+`worker` runs the scheduler daemon, `worker <job> [--full] [--trigger]`
+runs one job, `worker list` lists them.
+
 ## License
 
 GNU General Public License (see repository license).

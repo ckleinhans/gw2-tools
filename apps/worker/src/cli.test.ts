@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+
+import { appState, items } from "@gw2-tools/db";
+import { eq } from "drizzle-orm";
+
+import { parseArgs } from "./cli.js";
+import { createJobs } from "./jobs/index.js";
+import { runJob } from "./runner.js";
+import {
+  bulk,
+  fakeApi,
+  fakeContext,
+  fakeItem,
+  freshDb,
+  grantingLock,
+  seedCurrencies,
+} from "./test-utils.js";
+
+describe("cli parseArgs", () => {
+  it("parses daemon, run with flags, list, help", () => {
+    expect(parseArgs([])).toEqual({ action: "daemon", options: {} });
+    expect(parseArgs(["sync-items", "--full"])).toEqual({
+      action: "run",
+      job: "sync-items",
+      options: { full: true },
+    });
+    expect(parseArgs(["sync-build", "--trigger"])).toEqual({
+      action: "run",
+      job: "sync-build",
+      options: { triggerOnChange: true },
+    });
+    expect(parseArgs(["list"]).action).toBe("list");
+    expect(parseArgs(["--help"]).action).toBe("help");
+    expect(() => parseArgs(["sync-items", "--bogus"])).toThrow(/unknown flag/);
+  });
+});
+
+describe("sync-build", () => {
+  it("detects change, records build id, triggers items+recipes", async () => {
+    const db = await freshDb();
+    await seedCurrencies(db);
+    let buildId = 1000;
+    const api = fakeApi({
+      build: async () => ({ id: buildId }),
+      itemIds: async () => [1],
+      items: bulk([fakeItem(1)]),
+      recipeIds: async () => [],
+    });
+    const ctx = fakeContext(db, { api });
+    const jobs = createJobs(grantingLock);
+    const syncBuild = jobs.find((job) => job.name === "sync-build");
+    if (!syncBuild) throw new Error("sync-build missing");
+
+    const first = await runJob(
+      "sync-build",
+      syncBuild.fn,
+      ctx,
+      { triggerOnChange: true },
+      grantingLock,
+    );
+    expect(first).toMatchObject({ status: "success" });
+    if (first.status === "success") {
+      expect(first.details).toMatchObject({
+        buildId: 1000,
+        previousBuildId: null,
+        changed: true,
+        triggered: { "sync-items": "success", "sync-recipes": "success" },
+      });
+    }
+    expect(await db.select().from(items)).toHaveLength(1);
+
+    // Same build again: no change, no trigger.
+    const second = await runJob(
+      "sync-build",
+      syncBuild.fn,
+      ctx,
+      { triggerOnChange: true },
+      grantingLock,
+    );
+    if (second.status === "success") {
+      expect(second.details).toMatchObject({ changed: false, triggered: {} });
+    } else {
+      throw new Error("expected success");
+    }
+
+    // Without the trigger option a change is only recorded.
+    buildId = 1001;
+    const third = await runJob(
+      "sync-build",
+      syncBuild.fn,
+      ctx,
+      {},
+      grantingLock,
+    );
+    if (third.status === "success") {
+      expect(third.details).toMatchObject({ changed: true, triggered: {} });
+    } else {
+      throw new Error("expected success");
+    }
+    const state = await db
+      .select()
+      .from(appState)
+      .where(eq(appState.key, "gw2_build_id"));
+    expect(state[0]?.value).toBe(1001);
+  });
+});

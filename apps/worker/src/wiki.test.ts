@@ -1,0 +1,283 @@
+import {
+  containerDrops,
+  forgeIngredients,
+  forgeRecipes,
+  items,
+  vendorOffers,
+} from "@gw2-tools/db";
+import { describe, expect, it } from "vitest";
+
+import containerFixture from "./fixtures/wiki-container.json";
+import forgeFixture from "./fixtures/wiki-forge.json";
+import vendorFixture from "./fixtures/wiki-vendor.json";
+import { syncWiki } from "./jobs/wiki.js";
+import {
+  fakeContext,
+  fakeWiki,
+  freshDb,
+  seedCurrencies,
+} from "./test-utils.js";
+import { WikiSmwClient, type WikiAskEntry } from "./wiki/client.js";
+import {
+  parseContainerDrops,
+  parseForgeRecipes,
+  parseVendorOffers,
+} from "./wiki/parser.js";
+
+function entries(fixture: {
+  query: { results: Record<string, unknown> };
+}): WikiAskEntry[] {
+  return Object.values(fixture.query.results) as WikiAskEntry[];
+}
+
+describe("wiki parser fixtures", () => {
+  it("parses forge recipes incl. (xN) outputs, rejects zero counts", () => {
+    const { rows, invalid } = parseForgeRecipes(entries(forgeFixture));
+    expect(rows).toHaveLength(3);
+    const clover = rows.find(
+      (row) => row.outputName === "Mystic Clover" && row.outputCount === 1,
+    );
+    expect(clover?.ingredients).toContainEqual({
+      name: "Philosopher's Stone",
+      count: 6,
+    });
+    const gift = rows.find((row) => row.outputName === "Gift of Might");
+    expect(gift?.ingredients).toContainEqual({
+      name: "Vicious Fang",
+      count: 250,
+    });
+    expect(
+      rows.find(
+        (row) => row.outputName === "Mystic Clover" && row.outputCount === 10,
+      ),
+    ).toBeDefined();
+    expect(invalid).toHaveLength(1);
+  });
+
+  it("parses vendor offers, rejects multi-currency costs", () => {
+    const { rows, invalid } = parseVendorOffers(entries(vendorFixture));
+    expect(rows).toHaveLength(2);
+    expect(
+      rows.find((row) => row.itemName === "Gift of Craftsmanship"),
+    ).toMatchObject({
+      vendorName: "Ash Legion Provisioner",
+      costAmount: 50,
+      costCurrencyName: "Provisioner Token",
+      quantity: 1,
+    });
+    expect(rows.find((row) => row.itemName === "Obsidian Shard")).toMatchObject(
+      {
+        costAmount: 3,
+        costCurrencyName: "Laurel",
+        quantity: 3,
+      },
+    );
+    expect(invalid).toHaveLength(1);
+    expect(invalid[0]?.reason).toMatch(/multi-currency/);
+  });
+
+  it("parses container drops with bounds on average count", () => {
+    const { rows, invalid } = parseContainerDrops(entries(containerFixture));
+    expect(rows).toHaveLength(2);
+    expect(
+      rows.find((row) => row.dropName === "Vial of Powerful Blood"),
+    ).toMatchObject({
+      dropName: "Vial of Powerful Blood",
+      averageCount: 0.42,
+      sampleSize: 1500,
+    });
+    expect(invalid).toHaveLength(1);
+  });
+});
+
+describe("WikiSmwClient", () => {
+  it("paginates, sends identifying UA and maxlag", async () => {
+    const urls: string[] = [];
+    const userAgents: (string | null)[] = [];
+    let call = 0;
+    const fetchFn = (async (url: URL, init: RequestInit) => {
+      urls.push(url.toString());
+      userAgents.push(new Headers(init.headers).get("user-agent"));
+      call++;
+      const body =
+        call === 1
+          ? {
+              query: {
+                results: {
+                  "A#r1": { fulltext: "A#r1", printouts: {} },
+                },
+              },
+              "query-continue-offset": 1,
+            }
+          : {
+              query: {
+                results: {
+                  "B#r1": { fulltext: "B#r1", printouts: {} },
+                },
+              },
+            };
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as typeof fetch;
+    const client = new WikiSmwClient({
+      fetchFn,
+      minIntervalMs: 0,
+      sleep: async () => {},
+    });
+    const result = await client.askAll(
+      "[[Has context::Recipe]]|?Has ingredient",
+    );
+    expect(result.map((entry) => entry.fulltext)).toEqual(["A#r1", "B#r1"]);
+    expect(urls[0]).toContain("action=ask");
+    expect(urls[0]).toContain("maxlag=5");
+    expect(decodeURIComponent(urls[1] ?? "")).toContain("offset=1");
+    expect(userAgents[0]).toContain("gw2-tools");
+  });
+
+  it("throws on malformed responses instead of returning partial data", async () => {
+    const fetchFn = (async () =>
+      new Response(JSON.stringify({ nope: true }), {
+        status: 200,
+      })) as typeof fetch;
+    const client = new WikiSmwClient({
+      fetchFn,
+      minIntervalMs: 0,
+      sleep: async () => {},
+    });
+    await expect(client.askAll("[[x]]")).rejects.toThrow(/validation/);
+  });
+});
+
+const WIKI_ITEMS = [
+  "Mystic Clover",
+  "Obsidian Shard",
+  "Mystic Coin",
+  "Glob of Ectoplasm",
+  "Philosopher's Stone",
+  "Gift of Might",
+  "Vicious Fang",
+  "Armored Scale",
+  "Vicious Claw",
+  "Ancient Bone",
+  "Gift of Craftsmanship",
+  "Heavy Crafting Bag",
+  "Vial of Powerful Blood",
+];
+
+async function wikiDb() {
+  const db = await freshDb();
+  await seedCurrencies(db);
+  await db.insert(items).values(
+    WIKI_ITEMS.map((name, i) => ({
+      id: i + 1,
+      name,
+      type: "CraftingMaterial",
+    })),
+  );
+  return db;
+}
+
+function wikiContext(db: Awaited<ReturnType<typeof wikiDb>>) {
+  return fakeContext(db, {
+    wiki: fakeWiki({
+      "Mystic forge": entries(forgeFixture),
+      Vendor: entries(vendorFixture),
+      Container: entries(containerFixture),
+    }),
+  });
+}
+
+const TEST_MIN = { forge: 1, vendor: 1, container: 1 };
+
+describe("sync-wiki", () => {
+  it("resolves names, replaces wiki rows, reports unresolved", async () => {
+    const db = await wikiDb();
+    const ctx = wikiContext(db);
+    const result = await syncWiki(ctx, { wikiMinCounts: TEST_MIN });
+    // Forge 3 + vendor 2 + container 1 (Glob of Ectoplasm drop resolves,
+    // Vial of Powerful Blood resolves => 2 container rows).
+    expect(result.rowsProcessed).toBe(3 + 2 + 2);
+    expect(await db.select().from(forgeRecipes)).toHaveLength(3);
+    expect(await db.select().from(forgeIngredients)).toHaveLength(4 + 4 + 2);
+    const offers = await db.select().from(vendorOffers);
+    expect(offers).toHaveLength(2);
+    expect(offers[0]).toMatchObject({
+      currencyId: "provisioner-token",
+      costAmount: 50,
+      source: "wiki",
+    });
+    expect(await db.select().from(containerDrops)).toHaveLength(2);
+
+    // Idempotent re-run replaces rather than duplicates.
+    await syncWiki(ctx, { wikiMinCounts: TEST_MIN });
+    expect(await db.select().from(forgeRecipes)).toHaveLength(3);
+    expect(await db.select().from(vendorOffers)).toHaveLength(2);
+  });
+
+  it("skips rows whose names do not resolve", async () => {
+    const db = await wikiDb();
+    const ctx = fakeContext(db, {
+      wiki: fakeWiki({
+        "Mystic forge": [
+          {
+            fulltext: "Nonexistent Item#recipe1",
+            printouts: {
+              "Has ingredient": [[1, { fulltext: "Mystic Coin" }]],
+            },
+          },
+          ...entries(forgeFixture),
+        ],
+        Vendor: entries(vendorFixture),
+        Container: entries(containerFixture),
+      }),
+    });
+    const result = await syncWiki(ctx, { wikiMinCounts: TEST_MIN });
+    const forgeDetails = result.details.forge as {
+      unresolved: string[];
+      resolved: number;
+    };
+    expect(forgeDetails.resolved).toBe(3);
+    expect(forgeDetails.unresolved).toContain("Nonexistent Item");
+  });
+
+  it("diff alarm aborts and keeps old data on >50% change", async () => {
+    const db = await wikiDb();
+    await syncWiki(wikiContext(db), { wikiMinCounts: TEST_MIN });
+    expect(await db.select().from(forgeRecipes)).toHaveLength(3);
+
+    // Wiki suddenly returns a single forge recipe (3 -> 1 is >50%).
+    const shrunk = fakeContext(db, {
+      wiki: fakeWiki({
+        "Mystic forge": entries(forgeFixture).filter(
+          (entry) => entry.fulltext === "Mystic Clover#recipe1",
+        ),
+        Vendor: entries(vendorFixture),
+        Container: entries(containerFixture),
+      }),
+    });
+    await expect(syncWiki(shrunk, { wikiMinCounts: TEST_MIN })).rejects.toThrow(
+      />50%/,
+    );
+    expect(await db.select().from(forgeRecipes)).toHaveLength(3);
+  });
+
+  it("minimum count abort keeps old data; curated rows survive", async () => {
+    const db = await wikiDb();
+    // A curated (non-wiki) vendor offer must never be replaced.
+    await db.insert(vendorOffers).values({
+      itemId: 1,
+      vendorName: "Curated Vendor",
+      currencyId: "karma",
+      costAmount: 100,
+      source: "curated",
+    });
+    await syncWiki(wikiContext(db), { wikiMinCounts: TEST_MIN });
+    expect(await db.select().from(vendorOffers)).toHaveLength(3);
+
+    const empty = fakeContext(db, { wiki: fakeWiki({}) });
+    await expect(syncWiki(empty, { wikiMinCounts: TEST_MIN })).rejects.toThrow(
+      /below minimum/,
+    );
+    expect(await db.select().from(vendorOffers)).toHaveLength(3);
+    expect(await db.select().from(forgeRecipes)).toHaveLength(3);
+  });
+});

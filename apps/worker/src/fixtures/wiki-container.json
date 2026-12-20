@@ -1,0 +1,28 @@
+{
+  "query": {
+    "results": {
+      "Heavy Crafting Bag#drop1": {
+        "fulltext": "Heavy Crafting Bag#drop1",
+        "printouts": {
+          "Has average count": [0.42],
+          "Has drop": [{ "fulltext": "Vial of Powerful Blood" }],
+          "Has sample size": [1500]
+        }
+      },
+      "Heavy Crafting Bag#drop2": {
+        "fulltext": "Heavy Crafting Bag#drop2",
+        "printouts": {
+          "Has average count": [0.05],
+          "Has drop": [{ "fulltext": "Glob of Ectoplasm" }]
+        }
+      },
+      "Heavy Crafting Bag#drop3": {
+        "fulltext": "Heavy Crafting Bag#drop3",
+        "printouts": {
+          "Has average count": [999999],
+          "Has drop": [{ "fulltext": "Impossible Drop" }]
+        }
+      }
+    }
+  }
+}

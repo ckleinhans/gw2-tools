@@ -236,13 +236,32 @@ importers:
         version: 4.3.5
 
   apps/worker:
+    dependencies:
+      '@gw2-tools/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@gw2-tools/gw2-api':
+        specifier: workspace:*
+        version: link:../../packages/gw2-api
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(@types/pg@8.23.1)(pg@8.23.1)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.6.3
+        version: 0.6.3
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
   packages/core:
     devDependencies:

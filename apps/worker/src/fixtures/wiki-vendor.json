@@ -1,0 +1,31 @@
+{
+  "query": {
+    "results": {
+      "Gift of Craftsmanship#vendor1": {
+        "fulltext": "Gift of Craftsmanship#vendor1",
+        "printouts": {
+          "Has cost": [[50, { "fulltext": "Provisioner Token" }]],
+          "Has vendor": [{ "fulltext": "Ash Legion Provisioner" }]
+        }
+      },
+      "Multi Cost Item#vendor1": {
+        "fulltext": "Multi Cost Item#vendor1",
+        "printouts": {
+          "Has cost": [
+            [10, { "fulltext": "Laurel" }],
+            [5000, { "fulltext": "Coin" }]
+          ],
+          "Has vendor": [{ "fulltext": "Some Vendor" }]
+        }
+      },
+      "Obsidian Shard#vendor1": {
+        "fulltext": "Obsidian Shard#vendor1",
+        "printouts": {
+          "Has cost": ["3 Laurel"],
+          "Has quantity": [3],
+          "Has vendor": [{ "fulltext": "Laurel Merchant" }]
+        }
+      }
+    }
+  }
+}

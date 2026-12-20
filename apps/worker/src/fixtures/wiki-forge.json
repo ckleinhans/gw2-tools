@@ -1,0 +1,41 @@
+{
+  "query": {
+    "results": {
+      "Broken Recipe#recipe1": {
+        "fulltext": "Broken Recipe#recipe1",
+        "printouts": { "Has ingredient": [[0, { "fulltext": "Mystic Coin" }]] }
+      },
+      "Gift of Might#recipe1": {
+        "fulltext": "Gift of Might#recipe1",
+        "printouts": {
+          "Has ingredient": [
+            "250 Vicious Fang",
+            "250 Armored Scale",
+            "250 Vicious Claw",
+            "250 Ancient Bone"
+          ]
+        }
+      },
+      "Mystic Clover (x10)#recipe1": {
+        "fulltext": "Mystic Clover (x10)#recipe1",
+        "printouts": {
+          "Has ingredient": [
+            [10, { "fulltext": "Obsidian Shard" }],
+            [10, { "fulltext": "Mystic Coin" }]
+          ]
+        }
+      },
+      "Mystic Clover#recipe1": {
+        "fulltext": "Mystic Clover#recipe1",
+        "printouts": {
+          "Has ingredient": [
+            [1, { "fulltext": "Obsidian Shard" }],
+            [1, { "fulltext": "Mystic Coin" }],
+            [1, { "fulltext": "Glob of Ectoplasm" }],
+            [6, { "fulltext": "Philosopher's Stone" }]
+          ]
+        }
+      }
+    }
+  }
+}

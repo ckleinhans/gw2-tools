@@ -1,0 +1,324 @@
+import {
+  appState,
+  exchangeRates,
+  items,
+  jobRuns,
+  priceHistory,
+  pricesCurrent,
+  recipeIngredients,
+  recipes,
+} from "@gw2-tools/db";
+import { asc, eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+
+import { syncExchange } from "./jobs/exchange.js";
+import { syncItems } from "./jobs/items.js";
+import { syncPrices } from "./jobs/prices.js";
+import { syncRecipes } from "./jobs/recipes.js";
+import { downsampleHistory } from "./jobs/downsample.js";
+import {
+  bulk,
+  fakeApi,
+  fakeContext,
+  fakeItem,
+  fakePrice,
+  fakeRecipe,
+  freshDb,
+  seedCurrencies,
+} from "./test-utils.js";
+
+describe("sync-items", () => {
+  it("is incremental by default, idempotent, and preserves tradable", async () => {
+    const db = await freshDb();
+    const catalog = [fakeItem(1, "Iron Ore"), fakeItem(2, "Iron Ingot")];
+    let fetchedIds: number[] = [];
+    const api = fakeApi({
+      itemIds: async () => [1, 2],
+      items: async (ids) => {
+        fetchedIds = [...ids];
+        return bulk(catalog)(ids);
+      },
+    });
+    const ctx = fakeContext(db, { api });
+
+    const first = await syncItems(ctx, {});
+    expect(first.rowsProcessed).toBe(2);
+    expect(fetchedIds).toEqual([1, 2]);
+
+    // Second incremental run fetches nothing new.
+    fetchedIds = [];
+    const second = await syncItems(ctx, {});
+    expect(second.rowsProcessed).toBe(0);
+    expect(fetchedIds).toEqual([]);
+
+    // Prices mark item 1 tradable; a full re-sync must not clobber it,
+    // and must refresh changed fields.
+    await db.update(items).set({ tradable: true }).where(eq(items.id, 1));
+    catalog[0] = fakeItem(1, "Iron Ore (renamed)");
+    const full = await syncItems(ctx, { full: true });
+    expect(full.rowsProcessed).toBe(2);
+    const rows = await db.select().from(items).orderBy(asc(items.id));
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.name).toBe("Iron Ore (renamed)");
+    expect(rows[0]?.tradable).toBe(true);
+    expect(rows[1]?.tradable).toBe(false);
+  });
+});
+
+describe("sync-recipes", () => {
+  it("replaces ingredients, resolves currency, skips missing items", async () => {
+    const db = await freshDb();
+    await seedCurrencies(db);
+    await db.insert(items).values([
+      { id: 1, name: "Iron Ore", type: "CraftingMaterial" },
+      { id: 2, name: "Iron Ingot", type: "CraftingMaterial" },
+    ]);
+    let catalog = [
+      fakeRecipe(10, 2, [
+        { type: "Item", id: 1, count: 3 },
+        { type: "Currency", id: 2, count: 10 }, // Karma
+      ]),
+      fakeRecipe(11, 999, [{ type: "Item", id: 1, count: 1 }]), // missing output
+      fakeRecipe(12, 2, [{ type: "Item", id: 888, count: 1 }]), // missing ingredient
+      fakeRecipe(13, 2, [{ type: "GuildUpgrade", id: 5, count: 1 }]),
+      fakeRecipe(14, 2, [{ type: "Currency", id: 999, count: 1 }]),
+    ];
+    const api = fakeApi({
+      recipeIds: async () => catalog.map((recipe) => recipe.id),
+      recipes: (ids) => bulk(catalog)(ids),
+    });
+    const ctx = fakeContext(db, { api });
+
+    const result = await syncRecipes(ctx, {});
+    expect(result.rowsProcessed).toBe(1);
+    expect(result.details.skippedCount).toBe(4);
+    let ingredients = await db
+      .select()
+      .from(recipeIngredients)
+      .orderBy(asc(recipeIngredients.position));
+    expect(ingredients).toHaveLength(2);
+    expect(ingredients[0]).toMatchObject({ itemId: 1, count: 3 });
+    expect(ingredients[1]).toMatchObject({ currencyId: "karma", count: 10 });
+
+    // Re-run with a changed ingredient list: old rows are replaced,
+    // not accumulated.
+    catalog = [fakeRecipe(10, 2, [{ type: "Item", id: 1, count: 5 }])];
+    await syncRecipes(ctx, {});
+    ingredients = await db.select().from(recipeIngredients);
+    expect(ingredients).toHaveLength(1);
+    expect(ingredients[0]?.count).toBe(5);
+    expect(await db.select().from(recipes)).toHaveLength(1);
+  });
+});
+
+describe("sync-prices", () => {
+  it("sweeps 1/10 per run, wraps the cursor, nulls zero-quantity sides", async () => {
+    const db = await freshDb();
+    const ids = Array.from({ length: 20 }, (_, i) => i + 1);
+    await db
+      .insert(items)
+      .values(ids.map((id) => ({ id, name: `Item ${id}`, type: "T" })));
+    const catalog = ids.map((id) =>
+      id === 1
+        ? fakePrice(
+            id,
+            { quantity: 0, unit_price: 0 },
+            { quantity: 5, unit_price: 120 },
+          )
+        : fakePrice(
+            id,
+            { quantity: 10, unit_price: 100 },
+            { quantity: 5, unit_price: 120 },
+          ),
+    );
+    const api = fakeApi({
+      priceIds: async () => ids,
+      prices: bulk(catalog),
+    });
+    const ctx = fakeContext(db, { api });
+
+    const first = await syncPrices(ctx, {});
+    expect(first.rowsProcessed).toBe(2); // ceil(20/10)
+    expect(first.details).toMatchObject({ cursor: 0, nextCursor: 2 });
+
+    const current = await db
+      .select()
+      .from(pricesCurrent)
+      .orderBy(asc(pricesCurrent.itemId));
+    expect(current.map((row) => row.itemId)).toEqual([1, 2]);
+    expect(current[0]?.buyPrice).toBeNull();
+    expect(current[0]?.buyQuantity).toBeNull();
+    expect(current[0]?.sellPrice).toBe(120);
+
+    const history = await db.select().from(priceHistory);
+    expect(history).toHaveLength(2);
+    expect(history[0]?.resolution).toBe("hourly");
+    expect(history[0]?.bucketStart.toISOString()).toBe(
+      "2026-12-20T12:00:00.000Z",
+    );
+    const itemRows = await db.select().from(items).orderBy(asc(items.id));
+    expect(itemRows[0]?.tradable).toBe(true);
+    expect(itemRows[2]?.tradable).toBe(false);
+
+    // Nine more runs finish the cycle and wrap the cursor to 0.
+    let last = first;
+    for (let i = 0; i < 9; i++) last = await syncPrices(ctx, {});
+    expect(last.details).toMatchObject({ nextCursor: 0, cycleComplete: true });
+    expect(await db.select().from(pricesCurrent)).toHaveLength(20);
+    const cursor = await db
+      .select()
+      .from(appState)
+      .where(eq(appState.key, "prices_cursor"));
+    expect(cursor[0]?.value).toBe(0);
+
+    // Re-running within the same hour upserts the same history bucket.
+    await syncPrices(ctx, {});
+    expect(await db.select().from(priceHistory)).toHaveLength(20);
+  });
+
+  it("skips prices for items not in the mirror", async () => {
+    const db = await freshDb();
+    const api = fakeApi({
+      priceIds: async () => [42],
+      prices: bulk([
+        fakePrice(
+          42,
+          { quantity: 1, unit_price: 5 },
+          { quantity: 1, unit_price: 6 },
+        ),
+      ]),
+    });
+    const result = await syncPrices(fakeContext(db, { api }), {});
+    expect(result.rowsProcessed).toBe(0);
+    expect(result.details.unknownItemCount).toBe(1);
+  });
+});
+
+describe("sync-exchange", () => {
+  it("records both directions at the fixed quote sizes", async () => {
+    const db = await freshDb();
+    const result = await syncExchange(fakeContext(db), {});
+    expect(result.rowsProcessed).toBe(2);
+    const rows = await db
+      .select()
+      .from(exchangeRates)
+      .orderBy(asc(exchangeRates.id));
+    expect(rows[0]).toMatchObject({
+      pair: "gems_to_gold",
+      quantity: 800,
+      coinsPerGem: 200,
+    });
+    expect(rows[1]).toMatchObject({
+      pair: "gold_to_gems",
+      quantity: 1_000_000,
+      coinsPerGem: 300,
+    });
+  });
+});
+
+describe("downsample-history", () => {
+  it("moves hourly->daily->weekly, prunes job_runs, is idempotent", async () => {
+    const db = await freshDb();
+    await db.insert(items).values({ id: 1, name: "Iron Ore", type: "T" });
+    const now = new Date("2026-12-20T12:00:00.000Z");
+    await db.insert(priceHistory).values([
+      // Two hourly buckets on 2026-12-10 (>7d old): last price wins,
+      // max quantities win.
+      {
+        itemId: 1,
+        resolution: "hourly",
+        bucketStart: new Date("2026-12-10T01:00:00Z"),
+        buyPrice: 90,
+        sellPrice: 110,
+        buyQuantity: 50,
+        sellQuantity: 5,
+      },
+      {
+        itemId: 1,
+        resolution: "hourly",
+        bucketStart: new Date("2026-12-10T23:00:00Z"),
+        buyPrice: 100,
+        sellPrice: 120,
+        buyQuantity: 10,
+        sellQuantity: 7,
+      },
+      // Recent hourly stays.
+      {
+        itemId: 1,
+        resolution: "hourly",
+        bucketStart: new Date("2026-12-20T11:00:00Z"),
+        buyPrice: 101,
+        sellPrice: 121,
+        buyQuantity: 3,
+        sellQuantity: 3,
+      },
+      // Daily buckets >1y old in the same week (Mon 2025-12-01).
+      {
+        itemId: 1,
+        resolution: "daily",
+        bucketStart: new Date("2025-12-01T00:00:00Z"),
+        buyPrice: 80,
+        sellPrice: 90,
+        buyQuantity: 20,
+        sellQuantity: 2,
+      },
+      {
+        itemId: 1,
+        resolution: "daily",
+        bucketStart: new Date("2025-12-03T00:00:00Z"),
+        buyPrice: 85,
+        sellPrice: 95,
+        buyQuantity: 9,
+        sellQuantity: 4,
+      },
+    ]);
+    await db.insert(jobRuns).values([
+      {
+        jobName: "sync-prices",
+        status: "success",
+        startedAt: new Date("2026-01-01T00:00:00Z"), // >90d old
+      },
+      {
+        jobName: "sync-prices",
+        status: "success",
+        startedAt: new Date("2026-12-19T00:00:00Z"),
+      },
+    ]);
+
+    const ctx = fakeContext(db, { now: () => now });
+    const result = await downsampleHistory(ctx, {});
+    expect(result.details).toMatchObject({
+      hourlyMoved: 2,
+      dailyMoved: 2,
+      prunedJobRuns: 1,
+    });
+
+    const rows = await db
+      .select()
+      .from(priceHistory)
+      .orderBy(asc(priceHistory.bucketStart));
+    expect(rows.map((row) => row.resolution)).toEqual([
+      "weekly",
+      "daily",
+      "hourly",
+    ]);
+    expect(rows[0]).toMatchObject({
+      buyPrice: 85,
+      sellPrice: 95,
+      buyQuantity: 20,
+      sellQuantity: 4,
+    });
+    expect(rows[0]?.bucketStart.toISOString()).toBe("2025-12-01T00:00:00.000Z");
+    expect(rows[1]).toMatchObject({
+      buyPrice: 100,
+      sellPrice: 120,
+      buyQuantity: 50,
+      sellQuantity: 7,
+    });
+    expect(await db.select().from(jobRuns)).toHaveLength(1);
+
+    const again = await downsampleHistory(ctx, {});
+    expect(again.rowsProcessed).toBe(0);
+    expect(await db.select().from(priceHistory)).toHaveLength(3);
+  });
+});
