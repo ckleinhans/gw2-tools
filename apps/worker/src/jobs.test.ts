@@ -279,9 +279,27 @@ describe("sync-prices", () => {
         ),
       ]),
     });
-    const result = await syncPrices(fakeContext(db, { api }), {});
+    const logs: { message: string; fields?: Record<string, unknown> }[] = [];
+    const result = await syncPrices(
+      fakeContext(db, {
+        api,
+        log: (message, fields) => logs.push({ message, fields }),
+      }),
+      {},
+    );
     expect(result.rowsProcessed).toBe(0);
     expect(result.details.unknownItemCount).toBe(1);
+    expect(logs).toEqual([
+      {
+        message: "job sync-prices progress",
+        fields: expect.objectContaining({
+          job: "sync-prices",
+          rowsProcessed: 1,
+          totalRows: 1,
+          percent: 100,
+        }),
+      },
+    ]);
   });
 });
 
