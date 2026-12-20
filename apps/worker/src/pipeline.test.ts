@@ -96,7 +96,10 @@ describe("pipelined", () => {
 
 describe("ProgressReporter", () => {
   it("logs every N rows and at completion, with elapsed time", () => {
-    const logs: { message: string; fields?: Record<string, unknown> }[] = [];
+    const logs: {
+      message: string;
+      fields?: Record<string, unknown> | undefined;
+    }[] = [];
     let nowMs = 1_000;
     const ctx: JobContext = fakeContext({} as JobContext["db"], {
       now: () => new Date(nowMs),

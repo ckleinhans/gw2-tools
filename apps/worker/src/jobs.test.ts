@@ -78,7 +78,10 @@ describe("sync-items", () => {
         missingIds: batch.filter((id) => !catalog.has(id)),
       }),
     });
-    const logs: { message: string; fields?: Record<string, unknown> }[] = [];
+    const logs: {
+      message: string;
+      fields?: Record<string, unknown> | undefined;
+    }[] = [];
     const ctx = fakeContext(db, {
       api,
       log: (message, fields) => logs.push({ message, fields }),
@@ -279,7 +282,10 @@ describe("sync-prices", () => {
         ),
       ]),
     });
-    const logs: { message: string; fields?: Record<string, unknown> }[] = [];
+    const logs: {
+      message: string;
+      fields?: Record<string, unknown> | undefined;
+    }[] = [];
     const result = await syncPrices(
       fakeContext(db, {
         api,
