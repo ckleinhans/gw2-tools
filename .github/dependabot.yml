@@ -1,0 +1,27 @@
+# Dependency updates: weekly, grouped to avoid PR spam. Security updates are
+# opened by Dependabot immediately regardless of schedule once enabled in
+# repo settings (Settings > Code security > Dependabot alerts/security updates).
+version: 2
+updates:
+  # npm ecosystem covers the pnpm workspace lockfile at the repo root.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+  # Dockerfile base images (node:24-alpine).
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
