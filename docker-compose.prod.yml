@@ -150,9 +150,8 @@ services:
       # owner: a compromised worker still cannot drop tables or roles.
       DATABASE_URL: postgresql://gw2_worker:${GW2_WORKER_PASSWORD:?set GW2_WORKER_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
       # Optional heartbeat push URL (contains a token; keep it only
-      # in .env). Unset disables the heartbeat. HEARTBEAT_PUSH_URL is a
-      # original alias. See README.md.
-      HEARTBEAT_PUSH_URL: ${HEARTBEAT_PUSH_URL:-}
+      # in .env). Unset disables the heartbeat.
+      # See README.md.
       HEARTBEAT_PUSH_URL: ${HEARTBEAT_PUSH_URL:-}
     depends_on:
       migrate:

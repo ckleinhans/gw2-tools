@@ -135,15 +135,14 @@ export async function pingHeartbeat(
 }
 
 /**
- * Start the daemon heartbeat when HEARTBEAT_PUSH_URL is configured
- * (HEARTBEAT_PUSH_URL accepted as a original alias).
+ * Start the daemon heartbeat when HEARTBEAT_PUSH_URL is configured.
  * Returns a stop function; a no-op when unconfigured.
  */
 export function startHeartbeat(
   db: DbExecutor,
   env: Record<string, string | undefined> = process.env,
 ): () => void {
-  const pushUrl = env.HEARTBEAT_PUSH_URL ?? env.HEARTBEAT_PUSH_URL;
+  const pushUrl = env.HEARTBEAT_PUSH_URL;
   if (!pushUrl) return () => {};
   logEvent("info", "heartbeat enabled", {
     intervalMs: HEARTBEAT_INTERVAL_MS,
