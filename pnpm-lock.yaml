@@ -237,6 +237,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@gw2-tools/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@gw2-tools/db':
         specifier: workspace:*
         version: link:../../packages/db
