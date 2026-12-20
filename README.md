@@ -57,7 +57,9 @@ running, apply migrations and seed from the host:
       pnpm --filter @gw2-tools/db seed
 
 Seed is idempotent. Least-privilege roles for deployed environments:
-`packages/db/sql/roles.sql` (web read-only, worker writer).
+`packages/db/sql/roles.sql` (web read-only, worker writer); the
+production stack applies migrations + seed + roles automatically via
+its one-shot `migrate` service.
 
 ## Ingestion worker
 
@@ -76,6 +78,15 @@ caching, security headers, read-only database access, and attribution:
 `/items`, item detail at `/items/<id>-<slug>`, and tools at `/recipes`,
 `/spread`, `/delta`, `/salvage`, `/bags`, `/forge`, `/exchange`,
 `/craft`, `/craft-everything`, and `/guide`.
+
+## Deployment and observability
+
+Production stack (`docker-compose.prod.yml`: web + worker + one-shot
+migrate + Postgres, least-privilege DB roles, localhost-only web
+port) and the self-hosted runbook — Docker Compose stack creation, authenticated staging, backups/restore, update/rollback:
+[README.md](README.md). Structured JSON logging, job
+staleness thresholds, `/api/health`, and external alerting:
+[README.md](README.md).
 
 ## License
 
