@@ -157,7 +157,7 @@ export default async function ForgePage({
         ) : (
           <>
             <div className="overflow-hidden rounded-xl border">
-              <Table>
+              <Table className="min-w-[48rem]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Output</TableHead>

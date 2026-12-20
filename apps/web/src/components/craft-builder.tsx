@@ -602,7 +602,7 @@ export function CraftBuilder({
                 <CopyTextButton text={shoppingText} label="Copy list" />
               </div>
               <div className="overflow-hidden rounded-xl border">
-                <Table>
+                <Table className="min-w-[36rem]">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Item</TableHead>

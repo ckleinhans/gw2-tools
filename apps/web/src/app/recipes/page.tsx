@@ -201,7 +201,7 @@ export default async function RecipesPage({
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border">
-            <Table>
+            <Table className="min-w-[64rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Output</TableHead>
