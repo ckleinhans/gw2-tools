@@ -15,8 +15,6 @@
  * schema version.
  */
 import type { Account } from "@gw2api/types/data/account";
-import type { AccountBank } from "@gw2api/types/data/account-bank";
-import type { AccountInventory } from "@gw2api/types/data/account-inventory";
 import type { AccountWallet } from "@gw2api/types/data/account-wallet";
 import type { Exchange, Listing, Price } from "@gw2api/types/data/commerce";
 import type { Createsubtoken } from "@gw2api/types/data/createsubtoken";
@@ -178,9 +176,9 @@ export interface Gw2MaterialStack {
   [key: string]: unknown;
 }
 /** Bank contents (`/v2/account/bank`); empty slots are null. */
-export type Gw2Bank = AccountBank;
+export type Gw2Bank = (Gw2ItemStack | null)[];
 /** Shared inventory (`/v2/account/inventory`); empty slots are null. */
-export type Gw2SharedInventory = AccountInventory;
+export type Gw2SharedInventory = (Gw2ItemStack | null)[];
 
 /**
  * One item stack as relied on from bank/shared/character inventories.

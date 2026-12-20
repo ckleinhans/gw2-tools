@@ -51,10 +51,11 @@ import {
  * anonymous requests stay cheap; hitting the closure cap is reported
  * as `truncated` rather than silently producing partial math.
  *
- * Targets are solved independently and shopping lists aggregated:
- * surplus from one target's batches is not credited to another
- * target. Within a target, the quantity solver accounts batches and
- * surplus exactly.
+ * Targets share one owned inventory when account data is applied
+ * (core quantityMany: an owned stack consumed by one target is gone
+ * for the next), and shopping lists are aggregated. Batch surplus
+ * from one target is not credited to another. Within a target, the
+ * quantity solver accounts batches and surplus exactly.
  */
 
 export const CRAFT_LIMITS = {
@@ -90,10 +91,19 @@ function toIngredients(
   return ingredients;
 }
 
+/** Account data applied to solving (Component 9); see server/account.ts. */
+export interface CraftAccountContext {
+  ownedItems: ReadonlyMap<number, number>;
+  ownedCurrencies: ReadonlyMap<string, number>;
+  unlockedRecipeIds?: ReadonlySet<number> | undefined;
+  disciplines?: ReadonlyMap<string, number> | undefined;
+}
+
 export async function solveCraftList(
   db: Db,
   targets: CraftTargetInput[],
   priceMode: PriceMode,
+  account?: CraftAccountContext,
 ): Promise<CraftResult> {
   const visited = new Set<number>(targets.map((target) => target.itemId));
   let frontier = [...visited];
@@ -279,7 +289,25 @@ export async function solveCraftList(
   const currencyValues = new Map(
     [...metadata.currencyValues].map(([id, entry]) => [id, entry.value]),
   );
-  const solver = createSolver(catalog, { currencyValues }, { priceMode });
+  const solver = createSolver(
+    catalog,
+    {
+      currencyValues,
+      ...(account
+        ? {
+            ownedItems: account.ownedItems,
+            ownedCurrencies: account.ownedCurrencies,
+            ...(account.unlockedRecipeIds
+              ? { unlockedRecipeIds: account.unlockedRecipeIds }
+              : {}),
+            ...(account.disciplines
+              ? { disciplines: account.disciplines }
+              : {}),
+          }
+        : {}),
+    },
+    { priceMode },
+  );
 
   const shopping = new Map<
     number,
@@ -301,9 +329,18 @@ export async function solveCraftList(
   let totalCost = 0;
   let allFeasible = true;
 
-  for (const target of targets) {
+  // One shared owned inventory across targets (no double-counting).
+  const quantityResults = solver.quantityMany(targets);
+  const ownedUsedTotals = new Map<number, number>();
+  for (const [index, target] of targets.entries()) {
     const item = itemById.get(target.itemId);
-    const result = solver.quantity(target.itemId, target.quantity);
+    const result = quantityResults[index]!; // same length as targets
+    for (const used of result.ownedUsed) {
+      ownedUsedTotals.set(
+        used.itemId,
+        (ownedUsedTotals.get(used.itemId) ?? 0) + used.quantity,
+      );
+    }
     const unit = solver.unitCost(target.itemId);
     const targetCost = copperDto(result.totalCost);
     if (!result.feasible || targetCost === null) allFeasible = false;
@@ -378,6 +415,7 @@ export async function solveCraftList(
   }
 
   const resultItemIds = new Set<number>([
+    ...ownedUsedTotals.keys(),
     ...shopping.keys(),
     ...[...vendorPurchases.values()].map((purchase) => purchase.itemId),
     ...[...crafts.values()].map((step) => step.outputItemId),
@@ -430,6 +468,17 @@ export async function solveCraftList(
         amount: rationalToNumber(amount),
       }))
       .sort((a, b) => a.currencyId.localeCompare(b.currencyId)),
+    ownedUsed: [...ownedUsedTotals.entries()]
+      .map(([itemId, quantity]) => ({
+        itemId,
+        name: values.get(itemId)?.name ?? itemById.get(itemId)?.name ?? null,
+        icon: values.get(itemId)?.icon ?? itemById.get(itemId)?.icon ?? null,
+        rarity:
+          values.get(itemId)?.rarity ?? itemById.get(itemId)?.rarity ?? null,
+        quantity,
+      }))
+      .sort((a, b) => b.quantity - a.quantity || a.itemId - b.itemId),
+    accountApplied: account !== undefined,
     totalCost: allFeasible ? totalCost : null,
     shoppingTotal: shoppingList.reduce(
       (sum, entry) => sum + entry.totalCost,

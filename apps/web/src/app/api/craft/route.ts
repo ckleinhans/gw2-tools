@@ -1,11 +1,15 @@
 import {
+  ApiError,
   CACHE,
   craftBodySchema,
   handleApi,
+  jsonError,
   jsonOk,
   parseBody,
   unavailable,
 } from "@/server/api";
+import { accountContextForCraft } from "@/server/account-routes";
+import { clearSessionCookieHeader } from "@/server/account-session";
 import { getDb } from "@/server/db";
 import { getFreshness } from "@/server/queries";
 import { solveCraftList } from "@/server/tools-craft";
@@ -18,6 +22,11 @@ import { solveCraftList } from "@/server/tools-craft";
  * current prices over a bounded catalog closure — see
  * server/tools-craft.ts for the client-vs-server decision and bounds.
  * Response is no-store; nothing is persisted server-side.
+ *
+ * With `useAccount: true`, the connected account's owned inventory,
+ * unlocked recipes, and discipline ratings feed the solver via the
+ * session cookie (rate-limited, same-origin checked). The API key
+ * itself is never sent to this endpoint. See README.md.
  */
 export async function POST(request: Request): Promise<Response> {
   return handleApi(async () => {
@@ -33,8 +42,23 @@ export async function POST(request: Request): Promise<Response> {
       itemId,
       quantity: Math.min(quantity, 10_000),
     }));
+    let account;
+    if (body.useAccount) {
+      try {
+        account = (await accountContextForCraft(request)).context;
+      } catch (error) {
+        // Expired session: clear the cookie so the UI reconnects
+        // instead of retrying with a dead subtoken.
+        if (error instanceof ApiError && error.code === "session_expired") {
+          return jsonError(error, {
+            "Set-Cookie": clearSessionCookieHeader(),
+          });
+        }
+        throw error;
+      }
+    }
     const [result, freshness] = await Promise.all([
-      solveCraftList(db, targets, body.priceMode),
+      solveCraftList(db, targets, body.priceMode, account),
       getFreshness(db),
     ]);
     return jsonOk({ result, freshness }, CACHE.craft);

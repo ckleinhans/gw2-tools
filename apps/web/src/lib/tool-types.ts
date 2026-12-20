@@ -298,6 +298,14 @@ export interface CraftStepDto {
   surplus: number;
 }
 
+export interface CraftOwnedUsedEntry {
+  itemId: number;
+  name: string | null;
+  icon: string | null;
+  rarity: string | null;
+  quantity: number;
+}
+
 export interface CraftResult {
   targets: CraftTargetResult[];
   shoppingList: CraftShoppingEntry[];
@@ -313,6 +321,10 @@ export interface CraftResult {
   /** Trading-post shopping total only (excludes currency value). */
   shoppingTotal: number;
   priceMode: "buy-order" | "instant-buy";
+  /** Owned items the solver consumed (empty unless account applied). */
+  ownedUsed: CraftOwnedUsedEntry[];
+  /** True when account inventory/unlocks/disciplines were applied. */
+  accountApplied: boolean;
   /** Distinct items in the bounded solver catalog closure. */
   catalogSize: number;
   /** True when the closure hit its safety cap (results may be partial). */
