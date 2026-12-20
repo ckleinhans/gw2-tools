@@ -1,0 +1,142 @@
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { FreshnessLine } from "@/components/freshness";
+import { ItemLink } from "@/components/item-link";
+import { Money } from "@/components/money";
+import { Sparkline } from "@/components/sparkline";
+import {
+  formatAge,
+  formatFractionPercent,
+  formatMoney,
+  formatPercent,
+  itemHref,
+  parseItemSegment,
+} from "@/lib/format";
+
+describe("money formatting (gold/silver/copper)", () => {
+  it("formats plain text with original padding rules", () => {
+    expect(formatMoney(0)).toBe("0c");
+    expect(formatMoney(7)).toBe("7c");
+    expect(formatMoney(500)).toBe("5s 00c");
+    expect(formatMoney(10_203)).toBe("1g 02s 03c");
+    expect(formatMoney(1_234_567)).toBe("123g 45s 67c");
+    expect(formatMoney(-250)).toBe("-2s 50c");
+    expect(formatMoney(null)).toBe("—");
+  });
+
+  it("renders split coin units with plain-text aria label", () => {
+    const html = renderToString(<Money copper={10_203} />);
+    expect(html).toContain('aria-label="1g 02s 03c"');
+    expect(html).toContain("text-coin-gold");
+    expect(html).toContain("text-coin-silver");
+    expect(html).toContain("text-coin-copper");
+  });
+
+  it("renders dash for missing amounts and colors signed values", () => {
+    expect(renderToString(<Money copper={null} />)).toContain("—");
+    expect(renderToString(<Money copper={100} signed />)).toContain(
+      "text-profit",
+    );
+    expect(renderToString(<Money copper={-100} signed />)).toContain(
+      "text-loss",
+    );
+  });
+});
+
+describe("format helpers", () => {
+  it("formats fraction and percent metrics", () => {
+    expect(formatFractionPercent(0.4)).toBe("+40.0%");
+    expect(formatFractionPercent(-0.125)).toBe("-12.5%");
+    expect(formatPercent(12.5)).toBe("+12.5%");
+    expect(formatPercent(null)).toBe("—");
+  });
+
+  it("formats data age", () => {
+    const now = new Date("2026-12-20T12:00:00Z");
+    expect(formatAge("2026-12-20T11:59:30Z", now)).toBe("just now");
+    expect(formatAge("2026-12-20T11:48:00Z", now)).toBe("12m ago");
+    expect(formatAge("2026-12-20T09:00:00Z", now)).toBe("3h ago");
+    expect(formatAge("2026-12-15T12:00:00Z", now)).toBe("5d ago");
+    expect(formatAge(null, now)).toBe("unknown");
+  });
+
+  it("builds and parses clean item URLs", () => {
+    expect(itemHref(19683, "Iron Ingot")).toBe("/items/19683-iron-ingot");
+    expect(itemHref(19683)).toBe("/items/19683");
+    expect(parseItemSegment("19683-iron-ingot")).toBe(19683);
+    expect(parseItemSegment("19683")).toBe(19683);
+    expect(parseItemSegment("iron-ingot")).toBeNull();
+    expect(parseItemSegment("-5")).toBeNull();
+    expect(parseItemSegment("0")).toBeNull();
+  });
+});
+
+describe("XSS regression (audit S3 tombstone)", () => {
+  it("escapes HTML in item names", () => {
+    const html = renderToString(
+      <ItemLink id={999001} name="<script>alert(1)</script> Relic" />,
+    );
+    expect(html).not.toContain("<script>alert(1)</script>");
+    expect(html).toContain("&lt;script&gt;");
+  });
+
+  it("drops non-ArenaNet icon URLs", () => {
+    const html = renderToString(
+      <ItemLink
+        id={1}
+        name="Evil"
+        icon="https://evil.example.com/x.png"
+      />,
+    );
+    expect(html).not.toContain("evil.example.com");
+  });
+});
+
+describe("freshness + sparkline", () => {
+  it("shows provisional reasons in plain language", () => {
+    const html = renderToString(
+      <FreshnessLine
+        freshness={{
+          status: "ok",
+          computedAt: new Date().toISOString(),
+          priceAsOf: new Date().toISOString(),
+          oldestPriceAt: null,
+          provisional: true,
+          provisionalReasons: ["prices-stale"],
+          itemCount: 10,
+        }}
+      />,
+    );
+    expect(html).toContain("Prices as of");
+    expect(html).toContain("Provisional");
+    expect(html).toContain("prices are stale");
+  });
+
+  it("shows empty and unavailable states", () => {
+    const base = {
+      computedAt: null,
+      priceAsOf: null,
+      oldestPriceAt: null,
+      provisional: true,
+      provisionalReasons: [],
+      itemCount: 0,
+    };
+    expect(
+      renderToString(
+        <FreshnessLine freshness={{ ...base, status: "empty" }} />,
+      ),
+    ).toContain("No data yet");
+    expect(
+      renderToString(
+        <FreshnessLine freshness={{ ...base, status: "unavailable" }} />,
+      ),
+    ).toContain("Data unavailable");
+  });
+
+  it("renders sparkline polyline or dash", () => {
+    const html = renderToString(<Sparkline values={[1, 3, 2, 5]} />);
+    expect(html).toContain("<polyline");
+    expect(renderToString(<Sparkline values={[null, 5]} />)).toContain("—");
+  });
+});

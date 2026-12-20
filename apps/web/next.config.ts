@@ -1,6 +1,45 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+/**
+ * Security headers for the anonymous public site.
+ *
+ * CSP notes: `script-src 'unsafe-inline'` is required by Next's
+ * hydration bootstrap and the theme pre-paint script; a nonce-based
+ * policy would force every page dynamic and defeat ISR/CDN caching of
+ * anonymous pages. Everything else stays locked down: no external
+ * scripts, no objects, no framing, images only from self + ArenaNet's
+ * icon CDN, connections only to self (internal API routes).
+ */
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https://render.guildwars2.com",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=()",
+  },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=31536000; includeSubDomains",
+  },
+];
+
 const nextConfig: NextConfig = {
   // Self-contained server bundle for the Docker runtime image.
   output: "standalone",
@@ -9,6 +48,15 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(process.cwd(), "../../"),
   // Workspace packages export TypeScript source; Next must transpile them.
   transpilePackages: ["@gw2-tools/core", "@gw2-tools/db", "@gw2-tools/gw2-api"],
+  images: {
+    // Item icons hotlinked from ArenaNet's render CDN only.
+    remotePatterns: [
+      { protocol: "https", hostname: "render.guildwars2.com" },
+    ],
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
 };
 
 export default nextConfig;

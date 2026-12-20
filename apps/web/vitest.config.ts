@@ -6,5 +6,6 @@ export default defineConfig({
   resolve: {
     alias: { "@": path.resolve(__dirname, "src") },
   },
+  oxc: { jsx: { runtime: "automatic" } },
   test: { testTimeout: 60_000 },
 });
