@@ -187,7 +187,7 @@ export default async function SpreadPage({
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border">
-            <Table>
+            <Table className="min-w-[64rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Item</TableHead>

@@ -192,7 +192,7 @@ function BreakdownSection({ item }: { item: ItemDetail }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {breakdown && breakdown.ingredients.length > 0 && (
-          <Table>
+          <Table className="min-w-[32rem]">
             <TableHeader>
               <TableRow>
                 <TableHead>Ingredient</TableHead>
