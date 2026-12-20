@@ -820,36 +820,136 @@ export async function getForgeRecipes(
 
 // --- Health -------------------------------------------------------------------
 
+/**
+ * Scheduled worker jobs and their staleness thresholds (seconds since
+ * last success). Mirrors apps/worker/src/scheduler.ts schedules with
+ * headroom for slow runs and a missed cycle or two; the reasoning per
+ * job is in README.md. Manual-only compute scopes
+ * (compute-costs/-salvage/-front-page) are excluded: compute-all is
+ * the scheduled materialization that matters.
+ */
+export const JOB_STALENESS: readonly {
+  name: string;
+  staleAfterSeconds: number;
+}[] = [
+  // Every minute, full cycle ~10 min: 30 min = ~3 missed cycles.
+  { name: "sync-prices", staleAfterSeconds: 30 * 60 },
+  // Triggered per price cycle + hourly safety.
+  { name: "compute-all", staleAfterSeconds: 45 * 60 },
+  // Hourly schedules: 3 missed runs.
+  { name: "sync-build", staleAfterSeconds: 3 * 3600 },
+  { name: "sync-exchange", staleAfterSeconds: 3 * 3600 },
+  // Daily safety schedules: a day plus slack.
+  { name: "sync-items", staleAfterSeconds: 36 * 3600 },
+  { name: "sync-recipes", staleAfterSeconds: 36 * 3600 },
+  { name: "downsample-history", staleAfterSeconds: 36 * 3600 },
+  // Weekly schedule: 10 days.
+  { name: "sync-wiki", staleAfterSeconds: 10 * 24 * 3600 },
+];
+
+export interface JobHealth {
+  name: string;
+  lastSuccessAt: string | null;
+  ageSeconds: number | null;
+  staleAfterSeconds: number;
+  /** True when never succeeded or older than the threshold. */
+  stale: boolean;
+}
+
 export interface Health {
   status: "ok" | "empty" | "unavailable";
   database: "connected" | "not-configured" | "error";
+  /** Image build identifier (GIT_SHA at build time), or "unknown". */
+  build: string;
   freshness: Freshness;
   counts: { items: number; prices: number; computedCosts: number };
+  /** Per-job last success + staleness (the show_update_times successor). */
+  jobs: JobHealth[];
+  staleJobs: string[];
+  /** Any scheduled job stale. Status stays "ok"; see ?strict=1. */
+  degraded: boolean;
+  databaseSizeBytes: number | null;
 }
 
-export async function getHealth(db: Db | null): Promise<Health> {
+function jobHealth(
+  lastSuccessByJob: ReadonlyMap<string, string>,
+  now: Date,
+): JobHealth[] {
+  return JOB_STALENESS.map(({ name, staleAfterSeconds }) => {
+    const lastSuccessAt = lastSuccessByJob.get(name) ?? null;
+    const parsed = lastSuccessAt ? Date.parse(lastSuccessAt) : Number.NaN;
+    const ageSeconds = Number.isNaN(parsed)
+      ? null
+      : Math.max(0, Math.floor((now.getTime() - parsed) / 1000));
+    return {
+      name,
+      lastSuccessAt: ageSeconds === null ? null : lastSuccessAt,
+      ageSeconds,
+      staleAfterSeconds,
+      stale: ageSeconds === null || ageSeconds > staleAfterSeconds,
+    };
+  });
+}
+
+export async function getHealth(
+  db: Db | null,
+  now: Date = new Date(),
+): Promise<Health> {
+  const build = process.env.GW2_BUILD_ID ?? "unknown";
   if (!db) {
+    const jobs = jobHealth(new Map(), now);
     return {
       status: "unavailable",
       database: "not-configured",
+      build,
       freshness: await getFreshness(null),
       counts: { items: 0, prices: 0, computedCosts: 0 },
+      jobs,
+      staleJobs: jobs.map((job) => job.name),
+      degraded: true,
+      databaseSizeBytes: null,
     };
   }
-  const [freshness, priceCount, computedCount] = await Promise.all([
-    getFreshness(db),
-    db.select({ count: sql<number>`count(*)::int` }).from(pricesCurrent),
-    db.select({ count: sql<number>`count(*)::int` }).from(computedCosts),
-  ]);
+  const jobKeys = JOB_STALENESS.map((job) => `job:${job.name}:last_success_at`);
+  const [freshness, priceCount, computedCount, jobRows, sizeBytes] =
+    await Promise.all([
+      getFreshness(db),
+      db.select({ count: sql<number>`count(*)::int` }).from(pricesCurrent),
+      db.select({ count: sql<number>`count(*)::int` }).from(computedCosts),
+      db
+        .select({ key: appState.key, value: appState.value })
+        .from(appState)
+        .where(inArray(appState.key, jobKeys)),
+      // Best-effort: size is observability garnish, never a reason to
+      // fail the health check itself.
+      db
+        .execute<{ size: number }>(
+          sql`select pg_database_size(current_database())::double precision as size`,
+        )
+        .then((result) => result.rows[0]?.size ?? null)
+        .catch(() => null),
+    ]);
+  const lastSuccessByJob = new Map<string, string>();
+  for (const row of jobRows) {
+    const name = row.key.slice("job:".length, -":last_success_at".length);
+    if (typeof row.value === "string") lastSuccessByJob.set(name, row.value);
+  }
+  const jobs = jobHealth(lastSuccessByJob, now);
+  const staleJobs = jobs.filter((job) => job.stale).map((job) => job.name);
   return {
     status: freshness.status === "empty" ? "empty" : "ok",
     database: "connected",
+    build,
     freshness,
     counts: {
       items: freshness.itemCount,
       prices: priceCount[0]?.count ?? 0,
       computedCosts: computedCount[0]?.count ?? 0,
     },
+    jobs,
+    staleJobs,
+    degraded: staleJobs.length > 0,
+    databaseSizeBytes: sizeBytes,
   };
 }
 
