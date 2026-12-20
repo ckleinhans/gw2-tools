@@ -1,3 +1,5 @@
+import { errorFields, logEvent } from "@/server/log";
+
 /**
  * Page-level failure isolation: a database error renders the page's
  * empty/unavailable state instead of a 500. The real error is logged
@@ -11,7 +13,7 @@ export async function safe<T>(
   try {
     return await fn();
   } catch (error) {
-    console.error(`page data failed: ${label}`, error);
+    logEvent("error", "page data failed", { label, ...errorFields(error) });
     return fallback;
   }
 }

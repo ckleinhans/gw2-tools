@@ -1,8 +1,10 @@
 import { createDb } from "@gw2-tools/db";
 import { Gw2ApiClient } from "@gw2-tools/gw2-api";
 
-import type { JobContext, JobOptions } from "./context.js";
+import { setAppState, type JobContext, type JobOptions } from "./context.js";
+import { readWorkerHealth, startHeartbeat } from "./health.js";
 import { createJobs, type JobDefinition } from "./jobs/index.js";
+import { errorFields, logEvent, type Logger } from "./log.js";
 import { PgAdvisoryLock, runJob } from "./runner.js";
 import { Scheduler } from "./scheduler.js";
 import { WikiSmwClient } from "./wiki/client.js";
@@ -12,17 +14,21 @@ import { WikiSmwClient } from "./wiki/client.js";
  *   worker                 scheduler daemon (all jobs on their schedules)
  *   worker <job> [--full] [--trigger]
  *                          run one job once and exit
+ *   worker healthcheck     exit 0 while price ingestion is fresh
+ *                          (compose healthcheck; see src/health.ts)
  *   worker list            list jobs
  *   worker --help          usage
  *
  * `--full` applies to sync-items; `--trigger` to sync-build (run
  * sync-items + sync-recipes when the build changed) and sync-prices
  * (run compute-all when a full price cycle completes). Exit codes: 0
- * success/skipped, 1 job error, 2 usage error.
+ * success/skipped/healthy, 1 job error/unhealthy, 2 usage error.
+ * Daemon/job output is structured JSON (src/log.ts); help/list/usage
+ * errors stay plain text for humans at a terminal.
  */
 
 export interface ParsedArgs {
-  action: "daemon" | "run" | "list" | "help";
+  action: "daemon" | "run" | "list" | "help" | "healthcheck";
   job?: string;
   options: JobOptions;
 }
@@ -34,6 +40,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     return { action: "help", options: {} };
   }
   if (first === "list") return { action: "list", options: {} };
+  if (first === "healthcheck") return { action: "healthcheck", options: {} };
   const options: JobOptions = {};
   for (const flag of rest) {
     if (flag === "--full") options.full = true;
@@ -51,6 +58,7 @@ export function usage(jobs: readonly JobDefinition[]): string {
     "  worker                          run the scheduler daemon",
     "  worker <job> [--full] [--trigger]",
     "                                  run one job once",
+    "  worker healthcheck              exit 0 while prices are fresh",
     "  worker list                     list jobs",
     "  worker --help                   this help",
     "",
@@ -60,14 +68,15 @@ export function usage(jobs: readonly JobDefinition[]): string {
     "Flags: --full (sync-items: re-fetch all),",
     "       --trigger (sync-build: items+recipes on change;",
     "                  sync-prices: compute-all on cycle complete)",
-    "Environment: DATABASE_URL (required for daemon and job runs)",
+    "Environment: DATABASE_URL (required for daemon, job runs, healthcheck);",
+    "             HEARTBEAT_PUSH_URL (optional daemon heartbeat, README.md)",
   ];
   return lines.join("\n");
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
-  const log = (message: string) =>
-    console.log(`${new Date().toISOString()} ${message}`);
+  const log: Logger = (message, fields, level = "info") =>
+    logEvent(level, message, fields);
 
   let parsed: ParsedArgs;
   try {
@@ -112,11 +121,30 @@ export async function main(argv: readonly string[]): Promise<number> {
   };
 
   try {
+    if (parsed.action === "healthcheck") {
+      try {
+        const health = await readWorkerHealth(db, new Date());
+        log(
+          health.healthy ? "worker healthy" : "worker unhealthy",
+          { ...health },
+          health.healthy ? "info" : "error",
+        );
+        return health.healthy ? 0 : 1;
+      } catch (error) {
+        log("worker healthcheck failed", errorFields(error), "error");
+        return 1;
+      }
+    }
+
     if (parsed.action === "run") {
       const jobName = parsed.job ?? "";
       const outcome = await runNamed(jobName, parsed.options);
       if (outcome.status === "error") {
-        console.error(`job ${jobName} failed: ${outcome.error}`);
+        log(
+          `job ${jobName} failed`,
+          { job: jobName, errorMessage: outcome.error },
+          "error",
+        );
         return 1;
       }
       return 0;
@@ -125,6 +153,14 @@ export async function main(argv: readonly string[]): Promise<number> {
     // Daemon: scheduler + graceful shutdown. SIGTERM/SIGINT stop new
     // runs and wait for in-flight jobs to finish before exiting.
     log("gw2-tools worker starting (scheduler daemon)");
+    const startedAt = new Date();
+    await setAppState(
+      db,
+      "worker:started_at",
+      startedAt.toISOString(),
+      startedAt,
+    );
+    const stopHeartbeat = startHeartbeat(db);
     const scheduler = new Scheduler(
       (name, options) => runNamed(name, options),
       log,
@@ -140,6 +176,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       }
     });
     await scheduler.stop();
+    stopHeartbeat();
     clearInterval(keepAlive);
     log("gw2-tools worker stopped");
     return 0;

@@ -54,5 +54,22 @@ export function createDb(
       ? { options: sessionSettings.join(" ") }
       : {}),
   });
+  // An idle client erroring (DB restart, network blip) emits 'error'
+  // on the pool; unhandled, Node crashes the process. Log one
+  // structured line instead — the pool replaces the client, and real
+  // query failures still surface to their callers. Message only:
+  // pg errors do not carry the connection string, and nothing else
+  // from the error object is safe to assume loggable.
+  pool.on("error", (error) => {
+    console.error(
+      JSON.stringify({
+        ts: new Date().toISOString(),
+        level: "error",
+        component: "db-pool",
+        msg: "idle pool client error",
+        errorMessage: error.message,
+      }),
+    );
+  });
   return { db: drizzle(pool, { schema }), pool };
 }

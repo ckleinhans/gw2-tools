@@ -1,0 +1,181 @@
+# Production stack for the host (Docker Compose). See README.md for
+# the full runbook; this file is copied to compose.yaml in the stack
+# directory on the host, next to a .env built from .env.example.
+#
+# Shape: web + worker + one-shot migrate share one locally built image
+# (no registry publishing); Postgres is reachable only inside the stack
+# network. The web port binds to localhost only: the reverse proxy
+# on the same host is the only way in, so LAN
+# clients cannot bypass the proxy by hitting the host
+# directly. Port 3210 is the default host port (set WEB_PORT to change it).
+#
+# Egress the host firewall must allow: worker -> api.guildwars2.com:443
+# and wiki.guildwars2.com:443; web -> api.guildwars2.com:443 (account
+# features) and challenges.cloudflare.com:443 (Turnstile verify, only
+# if enabled). Optional worker heartbeat -> the heartbeat monitor push URL host.
+
+name: gw2-tools
+
+x-image: &image
+  build:
+    context: .
+    args:
+      # Stamped into the image and reported by /api/health. Set GIT_SHA
+      # in the stack .env to the deployed commit (README.md).
+      GIT_SHA: ${GIT_SHA:-unknown}
+  image: gw2-tools:${GW2_IMAGE_TAG:-latest}
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-hardening: &hardening
+  # Image already runs as non-root (USER app). No read-only rootfs:
+  # Next.js writes its ISR cache under .next/cache.
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp]
+
+services:
+  db:
+    # Pinned patch tag; major upgrades are a deliberate, tested step
+    # (dump/restore), never a routine pull. Data volume layout is the
+    # Postgres <=17 layout (/var/lib/postgresql/data).
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gw2}
+      # Owner/superuser. Only the one-shot migrate service uses it;
+      # web/worker get the least-privilege roles bootstrap creates.
+      # Note: POSTGRES_PASSWORD only takes effect on first init of an
+      # empty volume; changing .env later does not rotate it.
+      POSTGRES_USER: ${POSTGRES_USER:-gw2}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # No published port: nothing outside the stack network can reach
+    # Postgres. Admin access is `docker compose exec db psql ...`.
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER:-gw2} -d $${POSTGRES_DB:-gw2}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+    <<: *logging
+
+  migrate:
+    <<: [*image, *hardening, *logging]
+    # One-shot: migrations + seed + least-privilege roles/passwords.
+    # Idempotent; runs on every stack start, so a redeploy applies new
+    # migrations before web/worker start. Docker Compose will show this service
+    # as "exited" in steady state — that is expected, not a failure
+    # (check its exit code/logs if web/worker do not come up).
+    command: ["node", "migrate/bootstrap.mjs"]
+    restart: "no"
+    init: true
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-gw2}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
+      GW2_WEB_PASSWORD: ${GW2_WEB_PASSWORD:?set GW2_WEB_PASSWORD in .env}
+      GW2_WORKER_PASSWORD: ${GW2_WORKER_PASSWORD:?set GW2_WORKER_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+  web:
+    <<: [*image, *hardening, *logging]
+    restart: unless-stopped
+    init: true
+    environment:
+      # Read-only role only. DATABASE_URL is deliberately NOT set for
+      # web: if the readonly URL were ever missing, the web tier must
+      # fail closed (empty state), not fall back to writer credentials.
+      DATABASE_URL_READONLY: postgresql://gw2_web:${GW2_WEB_PASSWORD:?set GW2_WEB_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
+      ACCOUNT_SESSION_SECRET: ${ACCOUNT_SESSION_SECRET:?set ACCOUNT_SESSION_SECRET in .env}
+      # Safe here because the port is localhost-bound and the reverse proxy is
+      # the only ingress; forwarded client IPs are then trustworthy for
+      # rate limiting. Revisit if the binding ever widens.
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-true}
+      # Optional Turnstile bot check; set both or neither. The site key
+      # is read server-side at request time (account page is dynamic),
+      # so runtime env is enough — no rebuild needed to enable it.
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3210}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+
+  worker:
+    <<: [*image, *hardening, *logging]
+    restart: unless-stopped
+    init: true
+    command: ["node", "worker/index.mjs"]
+    environment:
+      # Writer role (SELECT/INSERT/UPDATE/DELETE + sequences), not the
+      # owner: a compromised worker still cannot drop tables or roles.
+      DATABASE_URL: postgresql://gw2_worker:${GW2_WORKER_PASSWORD:?set GW2_WORKER_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
+      # Optional heartbeat monitor push-monitor URL (contains a token; keep
+      # it only in .env). Unset disables the heartbeat. See
+      # README.md.
+      HEARTBEAT_PUSH_URL: ${HEARTBEAT_PUSH_URL:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # No HTTP server in the worker: the check reads job staleness
+      # from Postgres (exit 0 while sync-prices succeeded within
+      # 35 min, or during the 45 min startup grace). See
+      # README.md. Docker marks the container unhealthy;
+      # it does not restart it — alerting is heartbeat monitor's job.
+      test: ["CMD", "node", "worker/index.mjs", "healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    # Let an in-flight job finish on stack stop/restart.
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits:
+          # Solver/materialization headroom (plan: worker >= 1G).
+          memory: 2G
+          cpus: "2.0"
+
+volumes:
+  db-data:
+    # Stable name regardless of stack directory/project naming, so the
+    # volume is findable for backup/restore (README.md).
+    name: gw2-tools-db-data

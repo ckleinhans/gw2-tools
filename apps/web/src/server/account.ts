@@ -24,6 +24,7 @@ import {
   SESSION_TTL_MS,
   type AccountSession,
 } from "@/server/account-session";
+import { logEvent } from "@/server/log";
 
 /**
  * GW2 account features, server side (Component 9).
@@ -151,10 +152,9 @@ function upstreamError(error: unknown, secrets: readonly string[]): ApiError {
   // Log a redacted one-liner only; never the raw error object, whose
   // fields could one day carry request detail.
   const message = error instanceof Error ? error.message : "unknown error";
-  console.error(
-    "gw2 account upstream failure:",
-    redactSecrets(message, secrets),
-  );
+  logEvent("error", "gw2 account upstream failure", {
+    errorMessage: redactSecrets(message, secrets),
+  });
   return new ApiError(
     502,
     "upstream_unavailable",

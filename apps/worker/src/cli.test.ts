@@ -30,6 +30,7 @@ describe("cli parseArgs", () => {
       options: { triggerOnChange: true, triggerComputeOnCycle: true },
     });
     expect(parseArgs(["list"]).action).toBe("list");
+    expect(parseArgs(["healthcheck"]).action).toBe("healthcheck");
     expect(parseArgs(["--help"]).action).toBe("help");
     expect(() => parseArgs(["sync-items", "--bogus"])).toThrow(/unknown flag/);
   });

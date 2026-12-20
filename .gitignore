@@ -12,6 +12,10 @@ out/
 .env.*
 !.env.example
 
+# Docker Compose stack copy of docker-compose.prod.yml on the deployment host
+# (README.md); the tracked source is docker-compose.prod.yml.
+/compose.yaml
+
 # misc
 .DS_Store
 ._*

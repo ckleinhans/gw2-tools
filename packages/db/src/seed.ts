@@ -1,9 +1,11 @@
-import { createDb } from "./client.js";
+import type { Db } from "./client.js";
 import { appState, currencies } from "./schema.js";
 
-/** Idempotent seed: safe to run repeatedly. */
-const { db, pool } = createDb();
-try {
+/** Structural subset so tests can pass a pglite-backed Drizzle handle. */
+export type SeedDb = Pick<Db, "insert">;
+
+/** Idempotent seed: safe to run repeatedly (bootstrap runs it every deploy). */
+export async function seed(db: SeedDb): Promise<void> {
   await db
     .insert(currencies)
     .values([
@@ -23,7 +25,4 @@ try {
     // app_state.value is NOT NULL jsonb, absence means "unknown".
     .values([{ key: "schema_version", value: 1 }])
     .onConflictDoNothing();
-  console.log("seed applied");
-} finally {
-  await pool.end();
 }

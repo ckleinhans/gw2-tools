@@ -1,4 +1,4 @@
-import type { Db } from "@gw2-tools/db";
+import { appState, type Db } from "@gw2-tools/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { GET as health } from "@/app/api/health/route";
@@ -156,13 +156,55 @@ describe("internal API routes (pglite fixture)", () => {
   });
 
   it("health reports ok with counts and no-store", async () => {
-    const response = await health();
+    const response = await health(request("/api/health"));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     const body = await response.json();
     expect(body.status).toBe("ok");
     expect(body.counts.items).toBe(6);
     expect(body.freshness.computedAt).toBeTruthy();
+    expect(body.build).toBeTruthy();
+  });
+
+  it("health reports per-job staleness; strict mode 503s when stale", async () => {
+    // Fixture has no job successes recorded: every scheduled job is
+    // stale, default health still 200s (compose contract), strict
+    // 503s (heartbeat monitor contract).
+    const body = await (await health(request("/api/health"))).json();
+    expect(body.degraded).toBe(true);
+    expect(body.staleJobs).toContain("sync-prices");
+    const prices = body.jobs.find(
+      (job: { name: string }) => job.name === "sync-prices",
+    );
+    expect(prices).toMatchObject({
+      lastSuccessAt: null,
+      ageSeconds: null,
+      staleAfterSeconds: 1800,
+      stale: true,
+    });
+    expect((await health(request("/api/health?strict=1"))).status).toBe(503);
+
+    // Record fresh successes for every scheduled job: no longer
+    // degraded, strict passes.
+    if (!currentDb) throw new Error("fixture db missing");
+    const now = new Date().toISOString();
+    await currentDb.insert(appState).values(
+      body.jobs.map((job: { name: string }) => ({
+        key: `job:${job.name}:last_success_at`,
+        value: now,
+      })),
+    );
+    const fresh = await health(request("/api/health?strict=1"));
+    expect(fresh.status).toBe(200);
+    const freshBody = await fresh.json();
+    expect(freshBody.degraded).toBe(false);
+    expect(freshBody.staleJobs).toEqual([]);
+    expect(
+      freshBody.jobs.every(
+        (job: { stale: boolean; ageSeconds: number | null }) =>
+          !job.stale && job.ageSeconds !== null && job.ageSeconds < 60,
+      ),
+    ).toBe(true);
   });
 });
 
@@ -183,7 +225,7 @@ describe("internal API routes (empty / unconfigured database)", () => {
     ).toBe(true);
     expect(rankingsBody.freshness.status).toBe("empty");
 
-    const healthResponse = await health();
+    const healthResponse = await health(request("/api/health"));
     expect(healthResponse.status).toBe(200);
     expect((await healthResponse.json()).status).toBe("empty");
   });
@@ -196,7 +238,7 @@ describe("internal API routes (empty / unconfigured database)", () => {
     expect(body.error.code).toBe("unavailable");
     expect(JSON.stringify(body)).not.toMatch(/DATABASE_URL|postgres:\/\//);
 
-    const healthResponse = await health();
+    const healthResponse = await health(request("/api/health"));
     expect(healthResponse.status).toBe(503);
     expect((await healthResponse.json()).database).toBe("not-configured");
   });
