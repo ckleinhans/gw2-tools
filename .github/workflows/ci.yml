@@ -18,6 +18,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Dependency audit (fail on high/critical)
+        run: pnpm audit --audit-level=high
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm format:check
