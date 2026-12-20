@@ -1,7 +1,13 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { EmptyState } from "@/components/empty-state";
 import { FreshnessLine } from "@/components/freshness";
@@ -83,7 +89,13 @@ export function CraftBuilder({
   const setPriceMode = useCraftStore((state) => state.setPriceMode);
   const clear = useCraftStore((state) => state.clear);
 
-  const [mounted, setMounted] = useState(false);
+  // Persisted store rehydrates client-side; render the list only
+  // after mount to avoid hydration mismatch.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [result, setResult] = useState<CraftResponse | null>(null);
@@ -92,7 +104,6 @@ export function CraftBuilder({
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const sharedLoaded = useRef(false);
 
-  useEffect(() => setMounted(true), []);
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(search.trim()), 200);
     return () => clearTimeout(timer);

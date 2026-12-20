@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { Money } from "@/components/money";
 import { NoteCallout, selectClassName } from "@/components/tool-ui";
@@ -70,16 +70,7 @@ export function PrecursorCalculator() {
     probability: Number.isFinite(probability) ? probability : 0.0083,
     attempts: Math.max(1, Math.floor(Number(attempts) || 1)),
   };
-  const result = useMemo(
-    () => precursorGamble(inputs),
-    [
-      inputs.inputPriceCopper,
-      inputs.precursorValueCopper,
-      inputs.consolationValueCopper,
-      inputs.probability,
-      inputs.attempts,
-    ],
-  );
+  const result = precursorGamble(inputs);
   const preset = PRECURSOR_PRESETS.find((entry) => entry.id === presetId);
 
   return (

@@ -23,7 +23,7 @@ import {
   vendorOffers,
   type Db,
 } from "@gw2-tools/db";
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import type {
