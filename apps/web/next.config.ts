@@ -9,15 +9,19 @@ import type { NextConfig } from "next";
  * policy would force every page dynamic and defeat ISR/CDN caching of
  * anonymous pages. Everything else stays locked down: no external
  * scripts, no objects, no framing, images only from self + ArenaNet's
- * icon CDN, connections only to self (internal API routes).
+ * icon CDN, connections only to self (internal API routes). The one
+ * exception is Cloudflare Turnstile (challenges.cloudflare.com),
+ * allowed so the env-gated bot check on the account connect form
+ * can load when configured; nothing loads it otherwise.
  */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https://render.guildwars2.com",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' https://challenges.cloudflare.com",
+  "frame-src https://challenges.cloudflare.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

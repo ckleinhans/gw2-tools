@@ -17,6 +17,7 @@ export const NAV_LINKS = [
   { href: "/exchange", label: "Exchange" },
   { href: "/craft", label: "Craft list" },
   { href: "/craft-everything", label: "Craft everything" },
+  { href: "/account", label: "Account" },
   { href: "/guide", label: "Guide" },
 ] as const;
 

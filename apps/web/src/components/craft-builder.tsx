@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -99,6 +100,12 @@ export function CraftBuilder({
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [result, setResult] = useState<CraftResponse | null>(null);
+  // Account session (Component 9): null = unknown yet. The toggle
+  // defaults on; solving applies account data only when connected.
+  const [accountConnected, setAccountConnected] = useState<boolean | null>(
+    null,
+  );
+  const [useAccount, setUseAccount] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [solving, setSolving] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
@@ -117,10 +124,30 @@ export function CraftBuilder({
     staleTime: 60_000,
   });
 
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch("/api/account/session");
+        if (!response.ok || cancelled) return;
+        const body = (await response.json()) as {
+          status: { connected: boolean };
+        };
+        if (!cancelled) setAccountConnected(body.status.connected);
+      } catch {
+        if (!cancelled) setAccountConnected(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const solve = useCallback(
     async (
       targets: { itemId: number; quantity: number }[],
       mode: CraftPriceMode,
+      withAccount: boolean = false,
     ) => {
       if (targets.length === 0) {
         setResult(null);
@@ -132,9 +159,19 @@ export function CraftBuilder({
         const response = await fetch("/api/craft", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ items: targets, priceMode: mode }),
+          body: JSON.stringify({
+            items: targets,
+            priceMode: mode,
+            useAccount: withAccount,
+          }),
         });
         if (!response.ok) {
+          if (response.status === 401) {
+            setAccountConnected(false);
+            throw new Error(
+              "Your account session has expired — reconnect on the Account page, or solve without account data.",
+            );
+          }
           throw new Error(
             response.status === 503
               ? "Data is temporarily unavailable — try again shortly."
@@ -382,10 +419,35 @@ export function CraftBuilder({
                   </option>
                 </select>
               </div>
+              <label className="flex h-9 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={useAccount && accountConnected === true}
+                  disabled={accountConnected !== true}
+                  onChange={(event) => setUseAccount(event.target.checked)}
+                  className="size-4 accent-primary"
+                />
+                Use my account inventory
+                {accountConnected !== true && (
+                  <span className="text-muted-foreground">
+                    (
+                    <Link href="/account" className="underline">
+                      connect API key
+                    </Link>
+                    )
+                  </span>
+                )}
+              </label>
               <Button
                 type="button"
                 disabled={solving}
-                onClick={() => void solve(entries, priceMode)}
+                onClick={() =>
+                  void solve(
+                    entries,
+                    priceMode,
+                    useAccount && accountConnected === true,
+                  )
+                }
               >
                 {solving ? "Solving…" : "Compute shopping list"}
               </Button>
@@ -437,8 +499,10 @@ export function CraftBuilder({
               {result.result.priceMode === "buy-order"
                 ? "buy-order"
                 : "instant-buy"}{" "}
-              ingredient pricing. Targets are solved independently; batch
-              surplus from one target is not credited to another.
+              ingredient pricing. Batch surplus from one target is not credited
+              to another.
+              {result.result.accountApplied &&
+                " Your owned inventory was subtracted, and recipes are limited to your unlocks and discipline ratings."}
             </p>
           </div>
 
@@ -578,6 +642,21 @@ export function CraftBuilder({
               </div>
             </div>
           )}
+
+          {result.result.accountApplied &&
+            result.result.ownedUsed.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <h3 className="font-medium">Owned items used</h3>
+                <ul className="text-sm text-muted-foreground">
+                  {result.result.ownedUsed.map((used) => (
+                    <li key={used.itemId}>
+                      {formatCount(used.quantity)}×{" "}
+                      {used.name ?? `Item ${used.itemId}`} from your account
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
           {result.result.vendorPurchases.length > 0 && (
             <div className="flex flex-col gap-2">
