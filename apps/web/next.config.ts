@@ -47,6 +47,14 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   // Self-contained server bundle for the Docker runtime image.
   output: "standalone",
+  experimental: {
+    // Client router cache: reuse a visited/prefetched page payload
+    // instead of refetching on every nav click. Data refreshes on the
+    // ~minute price/compute cadence (ISR revalidate = 60), so 30s of
+    // client staleness for dynamic tool pages is within the freshness
+    // the UI already promises; static pages match the ISR window.
+    staleTimes: { dynamic: 30, static: 60 },
+  },
   // Trace workspace dependencies from the monorepo root so the standalone
   // output includes packages/* when the web app starts importing them.
   outputFileTracingRoot: path.join(process.cwd(), "../../"),
