@@ -46,3 +46,32 @@ jobs:
           POSTGRES_PASSWORD=ci-only GW2_WEB_PASSWORD=ci-only \
             GW2_WORKER_PASSWORD=ci-only ACCOUNT_SESSION_SECRET=ci-only \
             docker compose -f docker-compose.prod.yml config -q
+  smoke:
+    # Boot/render smoke: build the image, boot prod compose
+    # (db + migrate + web) on a throwaway database, seed fixture
+    # rows, and curl key pages. No live GW2 network: the worker
+    # (which calls the GW2 API) is not started. See
+    # scripts/ci-smoke.sh.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Dummy throwaway credentials for the CI-only database.
+      POSTGRES_PASSWORD: ci-smoke-postgres
+      GW2_WEB_PASSWORD: ci-smoke-web
+      GW2_WORKER_PASSWORD: ci-smoke-worker
+      ACCOUNT_SESSION_SECRET: ci-smoke-session-secret-0123456789
+      GW2_IMAGE_TAG: ci
+      WEB_PORT: "3210"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (layer-cached)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          tags: gw2-tools:ci
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Boot stack and assert pages render
+        run: bash scripts/ci-smoke.sh
