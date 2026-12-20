@@ -1,0 +1,295 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { FreshnessLine } from "@/components/freshness";
+import { ItemLink } from "@/components/item-link";
+import { Money } from "@/components/money";
+import { Button } from "@/components/ui/button";
+import { formatCount, formatFractionPercent, formatPercent } from "@/lib/format";
+import type { RecipeIngredient } from "@/lib/types";
+import type { DropDetail } from "@/lib/tool-types";
+import type { Freshness } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+/**
+ * Shared chrome for the tool pages: header with data-age line, GET
+ * filter forms (shareable URLs, no client JS required), pagination,
+ * and small table cell helpers. Pages stay server-rendered; only
+ * genuinely interactive islands (craft list, calculators) are client
+ * components.
+ */
+
+export function ToolHeader({
+  title,
+  description,
+  freshness,
+  children,
+}: {
+  title: string;
+  description: ReactNode;
+  freshness: Freshness;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      <p className="max-w-3xl text-muted-foreground">{description}</p>
+      <FreshnessLine freshness={freshness} />
+      {children}
+    </div>
+  );
+}
+
+export const selectClassName =
+  "h-9 rounded-md border border-input bg-background px-2 text-sm";
+
+export function FilterField({
+  label,
+  htmlFor,
+  children,
+  className,
+}: {
+  label: string;
+  htmlFor: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <label htmlFor={htmlFor} className="mb-1 block text-sm font-medium">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+export function FilterForm({
+  action,
+  label,
+  children,
+}: {
+  action: string;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <form
+      method="get"
+      action={action}
+      role="search"
+      aria-label={label}
+      className="flex flex-wrap items-end gap-2"
+    >
+      {children}
+      <Button type="submit">Apply</Button>
+    </form>
+  );
+}
+
+export function CheckboxField({
+  name,
+  label,
+  defaultChecked,
+}: {
+  name: string;
+  label: string;
+  defaultChecked?: boolean;
+}) {
+  return (
+    <label className="flex h-9 items-center gap-2 text-sm">
+      <input type="hidden" name={name} value="false" />
+      <input
+        type="checkbox"
+        name={name}
+        value="true"
+        defaultChecked={defaultChecked}
+        className="size-4 accent-primary"
+      />
+      {label}
+    </label>
+  );
+}
+
+/** Build a page href preserving the current filter params. */
+export function pageHref(
+  basePath: string,
+  params: Record<string, string | undefined>,
+  page: number,
+): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") search.set(key, value);
+  }
+  if (page > 1) search.set("page", String(page));
+  else search.delete("page");
+  const query = search.toString();
+  return query ? `${basePath}?${query}` : basePath;
+}
+
+export function Pagination({
+  basePath,
+  params,
+  page,
+  total,
+  pageSize,
+  noun,
+}: {
+  basePath: string;
+  params: Record<string, string | undefined>;
+  page: number;
+  total: number;
+  pageSize: number;
+  noun: string;
+}) {
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted-foreground" role="status">
+        {formatCount(total)} {noun}
+        {total === 1 ? "" : "s"} · page {page} of {formatCount(totalPages)}
+      </p>
+      {totalPages > 1 && (
+        <nav
+          aria-label={`${noun} pages`}
+          className="flex items-center justify-between"
+        >
+          {page > 1 ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={pageHref(basePath, params, page - 1)}>← Previous</Link>
+            </Button>
+          ) : (
+            <span />
+          )}
+          {page < totalPages ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={pageHref(basePath, params, page + 1)}>Next →</Link>
+            </Button>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )}
+    </div>
+  );
+}
+
+export function NoteCallout({
+  title,
+  children,
+  className,
+}: {
+  title?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground",
+        className,
+      )}
+    >
+      {title && <p className="mb-1 font-medium text-foreground">{title}</p>}
+      <div className="flex flex-col gap-1">{children}</div>
+    </div>
+  );
+}
+
+/** Signed percent cell; `fraction` means 0.25 renders as +25.0%. */
+export function PercentCell({
+  value,
+  fraction = false,
+}: {
+  value: number | null;
+  fraction?: boolean;
+}) {
+  const text = fraction ? formatFractionPercent(value) : formatPercent(value);
+  return (
+    <span
+      className={cn(
+        "tabular-nums",
+        value !== null && value > 0 && "text-profit",
+        value !== null && value < 0 && "text-loss",
+      )}
+    >
+      {text}
+    </span>
+  );
+}
+
+export function IngredientsList({
+  ingredients,
+}: {
+  ingredients: RecipeIngredient[];
+}) {
+  if (ingredients.length === 0) {
+    return <span className="text-muted-foreground">—</span>;
+  }
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {ingredients.map((ingredient, index) => (
+        <li key={index} className="flex items-center gap-1.5 whitespace-nowrap">
+          <span className="tabular-nums text-muted-foreground">
+            {formatCount(ingredient.count)}×
+          </span>
+          {ingredient.itemId !== null && ingredient.itemName ? (
+            <ItemLink
+              id={ingredient.itemId}
+              name={ingredient.itemName}
+              icon={ingredient.itemIcon}
+              iconSize={18}
+            />
+          ) : (
+            <span>
+              {ingredient.currencyName ?? ingredient.currencyId ?? "Unknown"}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Expandable per-drop EV breakdown (native details, no client JS). */
+export function DropsDetails({ drops }: { drops: DropDetail[] }) {
+  if (drops.length === 0) return null;
+  return (
+    <details className="group">
+      <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+        {drops.length} drop{drops.length === 1 ? "" : "s"}
+      </summary>
+      <ul className="mt-1 flex flex-col gap-0.5">
+        {drops.map((drop, index) => (
+          <li
+            key={index}
+            className="flex items-center gap-1.5 whitespace-nowrap text-sm"
+          >
+            <span className="tabular-nums text-muted-foreground">
+              {drop.averageCount.toLocaleString("en-US", {
+                maximumFractionDigits: 4,
+              })}
+              ×
+            </span>
+            {drop.itemId !== null && drop.itemName ? (
+              <ItemLink
+                id={drop.itemId}
+                name={drop.itemName}
+                icon={drop.itemIcon}
+                iconSize={18}
+              />
+            ) : (
+              <span>{drop.currencyName ?? drop.currencyId ?? "Unknown"}</span>
+            )}
+            <span className="text-muted-foreground">
+              (<Money copper={drop.valueCopper} />
+              {drop.sampleSize !== null &&
+                `, n=${formatCount(drop.sampleSize)}`}
+              )
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
