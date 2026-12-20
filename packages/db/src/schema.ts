@@ -39,6 +39,12 @@ export const items = pgTable(
   (t) => [
     index("items_name_idx").on(t.name),
     index("items_type_idx").on(t.type),
+    // Trigram index for item search (substring + similarity). Requires
+    // the pg_trgm extension; the migration creates it before the index.
+    index("items_name_trgm_idx").using(
+      "gin",
+      sql`lower(${t.name}) gin_trgm_ops`,
+    ),
   ],
 );
 
