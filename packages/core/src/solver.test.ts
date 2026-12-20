@@ -397,6 +397,61 @@ describe("quantity-aware solving with owned inventory", () => {
     ]);
   });
 
+  it("quantityMany shares one owned inventory across targets", () => {
+    // Own 4 Ore. Two targets of 1 Ingot each need 2 Ore apiece:
+    // both craft from owned Ore, total 0. A third Ingot has no Ore
+    // left and must buy 2 at 11 = 22. Independent quantity() calls
+    // would each see the full 4 Ore and understate the third.
+    const solver = createSolver(catalog, {
+      ownedItems: new Map([[1, 4]]),
+    });
+    const results = solver.quantityMany([
+      { itemId: 2, quantity: 1 },
+      { itemId: 2, quantity: 1 },
+      { itemId: 2, quantity: 1 },
+    ]);
+    expect(results.map((r) => r.totalCost)).toEqual([
+      rational(0n),
+      rational(0n),
+      rational(22n),
+    ]);
+    expect(results[2]?.shoppingList).toEqual([
+      { itemId: 1, quantity: 2, unitPrice: 11n, totalCost: 22n },
+    ]);
+    // The solver's user context is not mutated: a fresh quantity()
+    // still sees the original owned stack.
+    expect(solver.quantity(2, 1).totalCost).toEqual(rational(0n));
+  });
+
+  it("quantityMany shares owned currency balances across targets", () => {
+    const karmaCatalog: Catalog = {
+      prices: new Map([[2, { buyPrice: 1000n, sellPrice: 1200n }]]),
+      recipes: [
+        {
+          id: 10,
+          outputItemId: 2,
+          outputCount: 1,
+          ingredients: [{ kind: "currency", currencyId: "karma", count: 100 }],
+        },
+      ],
+    };
+    const solver = createSolver(karmaCatalog, {
+      ownedCurrencies: new Map([["karma", 150]]),
+      currencyValues: new Map([["karma", rational(1n, 2n)]]),
+    });
+    const [first, second] = solver.quantityMany([
+      { itemId: 2, quantity: 1 },
+      { itemId: 2, quantity: 1 },
+    ]);
+    // First spends 100 owned karma (free); second has 50 owned left,
+    // 50 valued at 1/2c = 25c.
+    expect(first?.totalCost).toEqual(rational(0n));
+    expect(second?.totalCost).toEqual(rational(25n));
+    expect(second?.currencySpent).toEqual([
+      { currencyId: "karma", amount: rational(50n) },
+    ]);
+  });
+
   it("quantity zero is free; negative throws", () => {
     expect(solveQuantity(catalog, 2, 0).totalCost).toEqual(rational(0n));
     expect(() => solveQuantity(catalog, 2, -1)).toThrow(RangeError);
