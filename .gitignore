@@ -1,8 +1,18 @@
+# dependencies
+node_modules/
+
+# build output
+.next/
+dist/
+out/
+*.tsbuildinfo
+
+# env / secrets
 .env
-*.sql
-!schema.sql
+.env.*
+!.env.example
+
+# misc
 .DS_Store
 ._*
 error_log*
-the original implementation
-the original implementation
