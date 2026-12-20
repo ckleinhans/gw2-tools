@@ -10,7 +10,7 @@ import type { WikiAskEntry } from "./client.js";
  * or fails sanity bounds is reported as invalid and skipped — never
  * guessed. The committed fixtures under `src/fixtures/` pin the shapes
  * these parsers are tested against; verify against the live wiki
- * before trusting a production run (README.md).
+ * before trusting a production run.
  */
 
 export interface ParsedForgeRecipe {

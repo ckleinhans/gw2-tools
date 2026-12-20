@@ -1,7 +1,7 @@
 /**
  * Structured JSON logging for the worker: one JSON object per line on
  * stdout/stderr, so `docker compose logs` output is greppable and
- * parseable without a log-aggregation stack (README.md).
+ * parseable without a log-aggregation stack.
  *
  * Every string is passed through redaction first: connection-string
  * credentials, access_token parameters, bearer tokens, and GW2 API

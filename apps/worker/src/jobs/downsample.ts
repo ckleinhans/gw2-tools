@@ -5,7 +5,7 @@ import type { JobContext, JobFn } from "../context.js";
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
 /**
- * Price-history retention (see README.md): hourly buckets for
+ * Price-history retention: hourly buckets for
  * 7 days, daily for 1 year, weekly thereafter.
  *
  * Each tier transition aggregates the finer rows in a bucket — last

@@ -6,7 +6,7 @@
  * per-process, so it resets on restart and does not coordinate
  * across instances. A reverse proxy / CDN in front should carry
  * the coarse limits (rate-limiting rules on /api/account* and
- * /api/craft — see README.md), and this limiter bounds abuse
+ * /api/craft), and this limiter bounds abuse
  * that reaches the
  * origin regardless of edge configuration.
  *

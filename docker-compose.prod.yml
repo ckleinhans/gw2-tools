@@ -1,9 +1,9 @@
-# Production stack. See README.md for the full deployment guide.
+# Production stack.
 # Deploy with this file (saved as compose.yaml) plus a .env built from
 # .env.example -- no repo checkout required: the app image is pulled
 # from GHCR, where CI publishes it from main only
 # (.github/workflows/publish.yml). To build from a checkout instead,
-# layer docker-compose.build.yml on top (README.md).
+# layer docker-compose.build.yml on top.
 #
 # Shape: web + worker + one-shot migrate share one published image;
 # Postgres is reachable only inside the stack network. The web port
@@ -24,7 +24,7 @@ x-image: &image
   # The image carries its commit in GW2_BUILD_ID, reported by
   # /api/health, so the stack .env needs no GIT_SHA. While the repo
   # (and therefore the package) is private, the host needs a
-  # read:packages docker login to pull; see README.md.
+  # read:packages docker login to pull.
   image: ghcr.io/ckleinhans/gw2-tools:${GW2_IMAGE_TAG:-latest}
 
 x-logging: &logging
@@ -151,7 +151,7 @@ services:
       DATABASE_URL: postgresql://gw2_worker:${GW2_WORKER_PASSWORD:?set GW2_WORKER_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
       # Optional heartbeat push URL (contains a token; keep it only
       # in .env). Unset disables the heartbeat.
-      # See README.md.
+      #
       HEARTBEAT_PUSH_URL: ${HEARTBEAT_PUSH_URL:-}
     depends_on:
       migrate:
@@ -159,8 +159,7 @@ services:
     healthcheck:
       # No HTTP server in the worker: the check reads job staleness
       # from Postgres (exit 0 while sync-prices succeeded within
-      # 35 min, or during the 45 min startup grace). See
-      # README.md. Docker marks the container unhealthy;
+      # 35 min, or during the 45 min startup grace). Docker marks the container unhealthy;
       # it does not restart it — alerting is the monitor's job.
       test: ["CMD", "node", "worker/index.mjs", "healthcheck"]
       interval: 60s
@@ -179,5 +178,5 @@ services:
 volumes:
   db-data:
     # Stable name regardless of stack directory/project naming, so the
-    # volume is findable for backup/restore (README.md).
+    # volume is findable for backup/restore.
     name: gw2-tools-db-data

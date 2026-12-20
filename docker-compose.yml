@@ -3,7 +3,7 @@
 # This replaces the earlier compose (kept for reference),
 # which mounted the whole repo into the web root. The deployed stack is
 # docker-compose.prod.yml (least-privilege roles, migrate service,
-# localhost-only web port); see README.md. Dev deliberately keeps
+# localhost-only web port). Dev deliberately keeps
 # owner credentials for both tiers and host-run migrations.
 services:
   web:

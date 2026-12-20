@@ -2,7 +2,7 @@ import { getAppState, type DbExecutor } from "./context.js";
 import { errorFields, logEvent } from "./log.js";
 
 /**
- * Worker liveness/staleness signals (README.md). Silent
+ * Worker liveness/staleness signals. Silent
  * cron death is this system's classic failure mode, so two independent
  * signals watch the same underlying fact — `sync-prices` keeps
  * succeeding (it runs every minute; a full catalog cycle is ~10):

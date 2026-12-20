@@ -65,5 +65,4 @@ and optional `UserContext`, and core returns exact results with breakdowns.
 Hand-computed fixtures (worked in test comments) plus invariant tests:
 solver cost never exceeds direct buy when buying is allowed, cost is
 monotonic in ingredient prices, fees/net bounds, cycle and zero-price
-suites. No reference oracle is used. Intentional differences from the original
-float math are logged in `README.md`.
+suites. No reference oracle is used.

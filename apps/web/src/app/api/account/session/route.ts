@@ -11,7 +11,7 @@ import {
  * is used server-side once to mint a scoped expiring subtoken, and
  * is discarded; the browser only ever holds the subtoken in a
  * signed httpOnly cookie. GET reports session status, DELETE
- * forgets it. See README.md.
+ * forgets it.
  */
 export const dynamic = "force-dynamic";
 

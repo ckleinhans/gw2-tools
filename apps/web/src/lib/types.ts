@@ -121,7 +121,7 @@ export interface BreakdownAlternative {
   reason: string | null;
 }
 
-/** Parsed `computed_costs.breakdown` (shallow; see README.md). */
+/** Parsed `computed_costs.breakdown` (shallow). */
 export interface CostBreakdown {
   method: string;
   feasible: boolean;

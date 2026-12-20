@@ -69,7 +69,7 @@ export function usage(jobs: readonly JobDefinition[]): string {
     "       --trigger (sync-build: items+recipes on change;",
     "                  sync-prices: compute-all on cycle complete)",
     "Environment: DATABASE_URL (required for daemon, job runs, healthcheck);",
-    "             HEARTBEAT_PUSH_URL (optional daemon heartbeat, README.md)",
+    "             HEARTBEAT_PUSH_URL (optional daemon heartbeat)",
   ];
   return lines.join("\n");
 }

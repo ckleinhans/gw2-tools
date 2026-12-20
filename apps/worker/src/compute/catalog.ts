@@ -207,7 +207,7 @@ function groupBy<T, K>(rows: readonly T[], key: (row: T) => K): Map<K, T[]> {
 
 /**
  * Parse one `exchange_recipes.inputs`/`outputs` JSON array. Canonical
- * shape (documented in README.md; no ingestion writes this table
+ * shape (no ingestion writes this table
  * yet, so this is the contract a future curated import must follow):
  *
  *   [{ "kind": "currency", "currencyId": "laurel", "count": 1 },

@@ -824,8 +824,7 @@ export async function getForgeRecipes(
 /**
  * Scheduled worker jobs and their staleness thresholds (seconds since
  * last success). Mirrors apps/worker/src/scheduler.ts schedules with
- * headroom for slow runs and a missed cycle or two; the reasoning per
- * job is in README.md. Manual-only compute scopes
+ * headroom for slow runs and a missed cycle or two. Manual-only compute scopes
  * (compute-costs/-salvage/-front-page) are excluded: compute-all is
  * the scheduled materialization that matters.
  */

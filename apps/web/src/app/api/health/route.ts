@@ -4,7 +4,7 @@ import { errorFields, logEvent } from "@/server/log";
 import { getHealth } from "@/server/queries";
 
 /**
- * Health + data freshness + per-job staleness (README.md).
+ * Health + data freshness + per-job staleness.
  *
  * Default: 200 when the database answers (including the empty,
  * pre-ingestion state and the degraded-but-serving state where a
