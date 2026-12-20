@@ -2,6 +2,7 @@
  * Typed Guild Wars 2 API client with rate limiting and response validation.
  */
 export {
+  redactSecrets,
   Gw2ApiError,
   Gw2HttpError,
   Gw2NetworkError,
@@ -35,6 +36,13 @@ export {
 } from "./client.js";
 export type {
   Gw2Account,
+  Gw2Bank,
+  Gw2Character,
+  Gw2CharacterCrafting,
+  Gw2ItemStack,
+  Gw2MaterialStack,
+  Gw2SharedInventory,
+  Gw2WalletEntry,
   Gw2Build,
   Gw2Currency,
   Gw2Exchange,

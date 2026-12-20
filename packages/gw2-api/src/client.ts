@@ -15,7 +15,14 @@ import {
   type Gw2RequestOptions,
 } from "./http.js";
 import {
+  accountRecipesSchema,
   accountSchema,
+  bankSchema,
+  charactersSchema,
+  dailyCraftingSchema,
+  materialsSchema,
+  sharedInventorySchema,
+  walletSchema,
   buildSchema,
   currencySchema,
   exchangeSchema,
@@ -27,6 +34,11 @@ import {
   subtokenSchema,
   tokenInfoSchema,
   type Gw2Account,
+  type Gw2Bank,
+  type Gw2Character,
+  type Gw2MaterialStack,
+  type Gw2SharedInventory,
+  type Gw2WalletEntry,
   type Gw2Build,
   type Gw2Currency,
   type Gw2Exchange,
@@ -281,6 +293,125 @@ export class Gw2ApiClient {
       apiKey,
     });
     return data as Gw2Account;
+  }
+
+  /** Wallet balances (`/v2/account/wallet`). Requires `wallet`. */
+  async accountWallet(
+    apiKey: string,
+    options: AuthenticatedOptions = {},
+  ): Promise<Gw2WalletEntry[]> {
+    return this.#authed("/v2/account/wallet", walletSchema, apiKey, options);
+  }
+
+  /**
+   * Material storage (`/v2/account/materials`), zero counts included.
+   * Requires `inventories`.
+   */
+  async accountMaterials(
+    apiKey: string,
+    options: AuthenticatedOptions = {},
+  ): Promise<Gw2MaterialStack[]> {
+    return this.#authed(
+      "/v2/account/materials",
+      materialsSchema,
+      apiKey,
+      options,
+    );
+  }
+
+  /** Bank contents (`/v2/account/bank`); null = empty slot. `inventories`. */
+  async accountBank(
+    apiKey: string,
+    options: AuthenticatedOptions = {},
+  ): Promise<Gw2Bank> {
+    return this.#authed("/v2/account/bank", bankSchema, apiKey, options);
+  }
+
+  /**
+   * Shared inventory slots (`/v2/account/inventory`); null = empty.
+   * Requires `inventories`.
+   */
+  async accountInventory(
+    apiKey: string,
+    options: AuthenticatedOptions = {},
+  ): Promise<Gw2SharedInventory> {
+    return this.#authed(
+      "/v2/account/inventory",
+      sharedInventorySchema,
+      apiKey,
+      options,
+    );
+  }
+
+  /** Unlocked recipe ids (`/v2/account/recipes`). Requires `unlocks`. */
+  async accountRecipes(
+    apiKey: string,
+    options: AuthenticatedOptions = {},
+  ): Promise<number[]> {
+    return this.#authed(
+      "/v2/account/recipes",
+      accountRecipesSchema,
+      apiKey,
+      options,
+    );
+  }
+
+  /**
+   * Daily-crafting ids already crafted today
+   * (`/v2/account/dailycrafting`). Requires `progression`.
+   */
+  async accountDailyCrafting(
+    apiKey: string,
+    options: AuthenticatedOptions = {},
+  ): Promise<string[]> {
+    return this.#authed(
+      "/v2/account/dailycrafting",
+      dailyCraftingSchema,
+      apiKey,
+      options,
+    );
+  }
+
+  /** All daily-crafting ids (`/v2/dailycrafting`, public). */
+  async dailyCraftingIds(options: Gw2RequestOptions = {}): Promise<string[]> {
+    const { data } = await this.#http.request(
+      "/v2/dailycrafting",
+      dailyCraftingSchema,
+      options,
+    );
+    return data;
+  }
+
+  /**
+   * All characters with discipline ratings and (with `inventories`)
+   * bag contents, in one call (`/v2/characters?ids=all`).
+   * Requires `characters`. Character data can be minutes stale.
+   */
+  async charactersAll(
+    apiKey: string,
+    options: AuthenticatedOptions = {},
+  ): Promise<Gw2Character[]> {
+    assertApiKey(apiKey);
+    const { data } = await this.#http.request(
+      "/v2/characters",
+      charactersSchema,
+      { ...options, apiKey, query: { ids: "all" } },
+    );
+    return data as Gw2Character[];
+  }
+
+  async #authed<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    apiKey: string,
+    options: AuthenticatedOptions,
+  ): Promise<T> {
+    assertApiKey(apiKey);
+    const { data } = await this.#http.request(path, schema, {
+      ...options,
+      apiKey,
+    });
+    return data;
   }
 
   async #ids(path: string, options: Gw2RequestOptions): Promise<number[]> {
