@@ -45,6 +45,19 @@ Checks (also run in CI):
     pnpm test
     pnpm build
 
+## Database
+
+Schema design: [README.md](README.md). With the compose database
+running, apply migrations and seed from the host:
+
+    DATABASE_URL=postgresql://gw2:<password>@127.0.0.1:5432/gw2 \
+      pnpm --filter @gw2-tools/db migrate
+    DATABASE_URL=postgresql://gw2:<password>@127.0.0.1:5432/gw2 \
+      pnpm --filter @gw2-tools/db seed
+
+Seed is idempotent. Least-privilege roles for deployed environments:
+`packages/db/sql/roles.sql` (web read-only, worker writer).
+
 ## License
 
 GNU General Public License (see repository license).
