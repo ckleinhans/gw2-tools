@@ -258,7 +258,8 @@ async function seed(db: Db): Promise<void> {
       category: "delta-up",
       rank: 1,
       itemId: 19699,
-      metric: 12.5,
+      // Fraction units, as the worker materializes them (0.125 = +12.5%).
+      metric: 0.125,
       computedAt: now,
     },
   ]);

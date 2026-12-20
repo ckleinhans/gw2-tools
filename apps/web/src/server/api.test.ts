@@ -72,6 +72,13 @@ describe("internal API routes (pglite fixture)", () => {
     );
     expect(craft.metricKind).toBe("copper");
     expect(craft.rows[0]).toMatchObject({ itemId: 19683, metric: 121 });
+    // Front-page delta metrics are fractions end to end (worker stores
+    // 0.125 for +12.5%); the web tier must not re-read them as percent.
+    const deltaUp = body.categories.find(
+      (c: { category: string }) => c.category === "delta-up",
+    );
+    expect(deltaUp.metricKind).toBe("fraction");
+    expect(deltaUp.rows[0]).toMatchObject({ itemId: 19699, metric: 0.125 });
     // Categories with no rows still appear (graceful empty state).
     const salvage = body.categories.find(
       (c: { category: string }) => c.category === "salvage-profit",

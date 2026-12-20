@@ -37,7 +37,8 @@ export function formatFractionPercent(fraction: number | null): string {
   return `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`;
 }
 
-/** Percent value (25 means 25%) -> "+25.0%". Used for delta metrics. */
+/** Percent value (25 means 25%) -> "+25.0%". Delta tool DTO only;
+ * front-page ranking delta metrics are fractions (formatFractionPercent). */
 export function formatPercent(percent: number | null): string {
   if (percent === null || !Number.isFinite(percent)) return "—";
   return `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`;

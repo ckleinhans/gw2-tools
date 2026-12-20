@@ -718,6 +718,8 @@ describe("compute-front-page", () => {
         ?.metric;
     expect(metric("spread-profit", 1)).toBe(23);
     expect(metric("craft-profit", 1)).toBe(212);
+    // Delta metrics are fractions (1 = +100%, -0.5 = -50%), matching
+    // the ROI categories; the web tier formats them as such.
     expect(metric("delta-up", 1)).toBeCloseTo(1, 10);
     expect(metric("delta-down", 1)).toBeCloseTo(-0.5, 10);
     // EV category untouched by the front-page-scoped replace.

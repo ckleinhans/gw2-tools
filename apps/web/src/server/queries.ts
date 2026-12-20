@@ -242,13 +242,16 @@ export const RANKING_CATEGORIES: ReadonlyArray<{
     category: "delta-up",
     title: "Price rising",
     description: "Sell-price change vs. about a week ago",
-    metricKind: "percent",
+    // Worker stores delta metrics as fractions (1 = +100%), like ROI;
+    // see materializeFrontPageRankings. The /delta tool DTO is the
+    // percent-units exception and does not flow through here.
+    metricKind: "fraction",
   },
   {
     category: "delta-down",
     title: "Price falling",
     description: "Sell-price change vs. about a week ago",
-    metricKind: "percent",
+    metricKind: "fraction",
   },
   {
     category: "salvage-profit",
