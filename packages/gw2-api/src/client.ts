@@ -86,6 +86,24 @@ export interface CreateSubtokenOptions {
 /** Per-call options for authenticated methods (the key is positional). */
 export type AuthenticatedOptions = Omit<Gw2RequestOptions, "apiKey">;
 
+/**
+ * Bulk chunk requests in flight at once, by default. Ingestion is
+ * latency-bound when chunks are fetched one at a time (a full item
+ * sweep is ~375 requests at 200 IDs each), so chunks overlap; the
+ * token bucket in Gw2HttpClient still gates every request attempt,
+ * so the sustained rate stays within the 300/minute budget.
+ */
+export const DEFAULT_BULK_CONCURRENCY = 8;
+
+export interface Gw2ApiClientOptions extends Gw2HttpClientOptions {
+  /**
+   * Max bulk chunk requests in flight at once. Default
+   * {@link DEFAULT_BULK_CONCURRENCY}. `1` restores fully sequential
+   * chunk fetching. The rate limiter applies regardless.
+   */
+  bulkConcurrency?: number;
+}
+
 export interface PageOptions extends Gw2RequestOptions {
   /** Zero-based page index. Default 0. */
   page?: number;
@@ -95,8 +113,17 @@ export interface PageOptions extends Gw2RequestOptions {
 
 export class Gw2ApiClient {
   readonly #http: Gw2HttpClient;
+  readonly #bulkConcurrency: number;
 
-  constructor(options: Gw2HttpClientOptions = {}) {
+  constructor(options: Gw2ApiClientOptions = {}) {
+    const bulkConcurrency =
+      options.bulkConcurrency ?? DEFAULT_BULK_CONCURRENCY;
+    if (!Number.isInteger(bulkConcurrency) || bulkConcurrency < 1) {
+      throw new RangeError(
+        `bulkConcurrency must be a positive integer, got ${bulkConcurrency}`,
+      );
+    }
+    this.#bulkConcurrency = bulkConcurrency;
     this.#http = new Gw2HttpClient(options);
   }
 
@@ -443,38 +470,58 @@ export class Gw2ApiClient {
       assertPositiveInteger(id, "id");
     }
     const uniqueIds = [...new Set(ids)];
-    const items: T[] = [];
-    const returnedIds = new Set<number>();
-
-    // Sequential chunks: the rate limiter is the bottleneck anyway, and
-    // sequential requests keep ordering (and failure attribution) simple.
+    const chunks: number[][] = [];
     for (
       let start = 0;
       start < uniqueIds.length;
       start += MAX_IDS_PER_REQUEST
     ) {
-      const chunk = uniqueIds.slice(start, start + MAX_IDS_PER_REQUEST);
-      let chunkItems: T[];
-      try {
-        const { data } = await this.#http.request(path, schema.array(), {
-          ...options,
-          query: { ids: chunk.join(",") },
-        });
-        chunkItems = data as T[];
-      } catch (error) {
-        // A chunk whose IDs are all unknown gets 404 rather than 206;
-        // for a bulk lookup that means "all missing", not a failure.
-        if (error instanceof Gw2HttpError && error.status === 404) {
-          continue;
-        }
-        throw error;
-      }
-      for (const item of chunkItems) {
-        items.push(item);
-        returnedIds.add(item.id);
-      }
+      chunks.push(uniqueIds.slice(start, start + MAX_IDS_PER_REQUEST));
     }
 
+    // Bounded-concurrency chunk fetching: per-request latency, not the
+    // rate limiter, dominated sequential sweeps (~1s/request x ~375
+    // requests for a full item sync). Every attempt still acquires a
+    // token first, so the sustained rate is unchanged. Results are
+    // reassembled in chunk order, so callers see the same ordering as
+    // sequential fetching. On the first hard failure no new chunks
+    // start; in-flight chunks settle, then that error is thrown.
+    const chunkResults: T[][] = chunks.map(() => []);
+    let nextChunk = 0;
+    let failure: unknown;
+    const worker = async (): Promise<void> => {
+      while (failure === undefined && nextChunk < chunks.length) {
+        const index = nextChunk;
+        nextChunk += 1;
+        const chunk = chunks[index] as number[];
+        try {
+          const { data } = await this.#http.request(path, schema.array(), {
+            ...options,
+            query: { ids: chunk.join(",") },
+          });
+          chunkResults[index] = data as T[];
+        } catch (error) {
+          // A chunk whose IDs are all unknown gets 404 rather than 206;
+          // for a bulk lookup that means "all missing", not a failure.
+          if (error instanceof Gw2HttpError && error.status === 404) {
+            continue;
+          }
+          failure ??= error;
+        }
+      }
+    };
+    await Promise.all(
+      Array.from(
+        { length: Math.min(this.#bulkConcurrency, chunks.length) },
+        () => worker(),
+      ),
+    );
+    if (failure !== undefined) {
+      throw failure;
+    }
+
+    const items = chunkResults.flat();
+    const returnedIds = new Set(items.map((item) => item.id));
     return {
       items,
       missingIds: uniqueIds.filter((id) => !returnedIds.has(id)),

@@ -21,7 +21,10 @@ function item(id: number): Record<string, unknown> {
   };
 }
 
-function clientWith(fetchImpl: typeof fetch): Gw2ApiClient {
+function clientWith(
+  fetchImpl: typeof fetch,
+  bulkConcurrency?: number,
+): Gw2ApiClient {
   const clock = fakeClock();
   return new Gw2ApiClient({
     fetch: fetchImpl,
@@ -29,6 +32,7 @@ function clientWith(fetchImpl: typeof fetch): Gw2ApiClient {
     now: clock.now,
     sleep: clock.sleep,
     random: () => 0,
+    ...(bulkConcurrency !== undefined ? { bulkConcurrency } : {}),
   });
 }
 
@@ -65,6 +69,67 @@ describe("Gw2ApiClient bulk fetching", () => {
             .length,
       );
     expect(chunkSizes).toEqual([200, 200, 50]);
+  });
+
+  it("overlaps chunk requests up to bulkConcurrency, preserving order", async () => {
+    const ids = Array.from({ length: 1_000 }, (_, i) => i + 1); // 5 chunks
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const resolvers: (() => void)[] = [];
+    const fetchImpl = vi.fn<typeof fetch>(async (url) => {
+      const chunkIds = (new URL(String(url)).searchParams.get("ids") ?? "")
+        .split(",")
+        .map(Number);
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise<void>((resolve) => resolvers.push(resolve));
+      inFlight -= 1;
+      return jsonResponse(200, chunkIds.map(item));
+    });
+    const client = clientWith(fetchImpl, 3);
+
+    const pending = client.items(ids);
+    // Let the workers start: exactly 3 requests in flight, no more.
+    await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalledTimes(3));
+    expect(maxInFlight).toBe(3);
+
+    // Complete chunks out of order (last-started first); freed slots
+    // start the remaining chunks. Result order stays chunk order.
+    let settled = false;
+    void pending.then(
+      () => {
+        settled = true;
+      },
+      () => {
+        settled = true;
+      },
+    );
+    while (!settled) {
+      resolvers.pop()?.();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    const { items, missingIds } = await pending;
+    expect(fetchImpl).toHaveBeenCalledTimes(5);
+    expect(maxInFlight).toBe(3);
+    expect(items.map((i) => i.id)).toEqual(ids);
+    expect(missingIds).toEqual([]);
+  });
+
+  it("stops starting new chunks after a hard failure", async () => {
+    const ids = Array.from({ length: 1_000 }, (_, i) => i + 1); // 5 chunks
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      jsonResponse(400, { text: "bad request" }),
+    );
+    const client = clientWith(fetchImpl, 2);
+
+    await expect(client.items(ids)).rejects.toThrow();
+    // Only the two initially in-flight chunks were attempted.
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a non-positive bulkConcurrency", () => {
+    expect(() => clientWith(bulkFetch(new Set()), 0)).toThrow(RangeError);
+    expect(() => clientWith(bulkFetch(new Set()), 1.5)).toThrow(RangeError);
   });
 
   it("treats 206 partial content as success and reports missing IDs", async () => {

@@ -26,11 +26,13 @@ export {
   type TokenBucketOptions,
 } from "./rate-limiter.js";
 export {
+  DEFAULT_BULK_CONCURRENCY,
   Gw2ApiClient,
   MAX_IDS_PER_REQUEST,
   type AuthenticatedOptions,
   type BulkResult,
   type CreateSubtokenOptions,
+  type Gw2ApiClientOptions,
   type PageOptions,
   type PageResult,
 } from "./client.js";
