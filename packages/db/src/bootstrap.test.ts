@@ -1,4 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -9,11 +11,11 @@ import { seed, type SeedDb } from "./seed.js";
 
 async function freshClient(): Promise<PGlite> {
   const client = new PGlite({ extensions: { pg_trgm } });
-  const dir = new URL("../migrations/", import.meta.url).pathname;
+  const dir = fileURLToPath(new URL("../migrations/", import.meta.url));
   for (const file of readdirSync(dir)
     .filter((f) => f.endsWith(".sql"))
     .sort()) {
-    const sqlText = readFileSync(dir + file, "utf8");
+    const sqlText = readFileSync(join(dir, file), "utf8");
     for (const stmt of sqlText.split("--> statement-breakpoint")) {
       if (stmt.trim()) await client.exec(stmt);
     }
