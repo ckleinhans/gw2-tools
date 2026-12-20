@@ -24,3 +24,19 @@ export {
   type Sleep,
   type TokenBucketOptions,
 } from "./rate-limiter.js";
+export {
+  Gw2ApiClient,
+  MAX_IDS_PER_REQUEST,
+  type BulkResult,
+  type PageOptions,
+  type PageResult,
+} from "./client.js";
+export type {
+  Gw2Build,
+  Gw2Currency,
+  Gw2Exchange,
+  Gw2Item,
+  Gw2Listing,
+  Gw2Price,
+  Gw2Recipe,
+} from "./schemas.js";
