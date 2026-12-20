@@ -1,0 +1,63 @@
+# Local/dev stack: web + worker + Postgres.
+# Copy .env.example to .env and set a real POSTGRES_PASSWORD first.
+# This replaces the earlier compose (kept for reference),
+# which mounted the whole repo into the web root.
+services:
+  web:
+    build: .
+    image: gw2-tools:latest
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-gw2}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  worker:
+    build: .
+    image: gw2-tools:latest
+    restart: unless-stopped
+    command: ["node", "worker/index.mjs"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-gw2}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    # Postgres 17: mature release with the well-known data-volume layout;
+    # major upgrades are a deliberate, tested step later.
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gw2}
+      POSTGRES_USER: ${POSTGRES_USER:-gw2}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # Localhost-only so local tools (psql, GUI clients) can reach the dev
+    # database without exposing it to the LAN. The production stack will not
+    # publish the database port at all.
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER:-gw2} -d $${POSTGRES_DB:-gw2}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  db-data:
