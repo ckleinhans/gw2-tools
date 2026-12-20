@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import type { Db } from "@gw2-tools/db";
 import * as schema from "@gw2-tools/db";
 import type {
@@ -15,7 +16,8 @@ import type { LockProvider } from "./runner.js";
 
 /** Fresh pglite DB with the real packages/db migrations applied. */
 export async function freshDb(): Promise<Db> {
-  const client = new PGlite();
+  // pg_trgm: migration 0001 creates the extension + trigram index.
+  const client = new PGlite({ extensions: { pg_trgm } });
   const dir = new URL("../../../packages/db/migrations/", import.meta.url)
     .pathname;
   for (const file of readdirSync(dir)

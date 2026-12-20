@@ -32,7 +32,8 @@ root `Dockerfile` (worker overrides the command); the image contains no
 secrets — configuration arrives via `.env`, which is
 gitignored.
 
-Web app only, without Docker (placeholder content until data components land):
+Web app only, without Docker (renders empty states until a database with
+ingested data is configured via `DATABASE_URL`/`DATABASE_URL_READONLY`):
 
     pnpm install
     pnpm dev          # web app on http://localhost:3000
@@ -66,6 +67,13 @@ model: [README.md](README.md). Compute/materialization
 labeling): [README.md](README.md). Quick version:
 `worker` runs the scheduler daemon, `worker <job> [--full] [--trigger]`
 runs one job, `worker list` lists them.
+
+## Web tier
+
+Pages, internal API routes (first-party only — no public JSON API),
+caching, security headers, read-only database access, and attribution:
+[README.md](README.md). Front-page rankings at `/`, item search at
+`/items`, item detail at `/items/<id>-<slug>`.
 
 ## License
 

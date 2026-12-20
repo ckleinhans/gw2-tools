@@ -1,11 +1,14 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it } from "vitest";
 import * as schema from "./schema.js";
 
 async function freshDb() {
-  const client = new PGlite();
+  // pg_trgm: migration 0001 creates the extension + trigram index.
+  const client = new PGlite({ extensions: { pg_trgm } });
   const dir = new URL("../migrations/", import.meta.url).pathname;
   for (const file of readdirSync(dir)
     .filter((f) => f.endsWith(".sql"))
@@ -51,6 +54,21 @@ describe("schema migration (pglite)", () => {
         .insert(schema.recipeIngredients)
         .values({ recipeId: 999, position: 0, itemId: 1, count: 1 }),
     ).rejects.toThrow();
+  });
+
+  it("trigram index supports substring + similarity item search", async () => {
+    const db = await freshDb();
+    await db.insert(schema.items).values([
+      { id: 1, name: "Iron Ore", type: "CraftingMaterial" },
+      { id: 2, name: "Copper Ore", type: "CraftingMaterial" },
+      { id: 3, name: "Iron Ingot", type: "CraftingMaterial" },
+    ]);
+    const rows = await db.execute<{ name: string }>(sql`
+      select name from items
+      where lower(name) like ${"%iron%"} or lower(name) % ${"iron"}
+      order by similarity(lower(name), ${"iron"}) desc, id asc
+    `);
+    expect(rows.rows.map((r) => r.name)).toEqual(["Iron Ore", "Iron Ingot"]);
   });
 
   it("seed inserts are idempotent", async () => {

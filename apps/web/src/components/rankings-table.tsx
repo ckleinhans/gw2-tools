@@ -1,0 +1,213 @@
+"use client";
+
+import {
+  createColumnHelper,
+  createSortedRowModel,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { useMemo, useState } from "react";
+
+import { ItemLink } from "@/components/item-link";
+import { Money } from "@/components/money";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { formatFractionPercent, formatPercent } from "@/lib/format";
+import type { MetricKind, RankingRow } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric },
+});
+
+const helper = createColumnHelper<typeof features, RankingRow>();
+
+function MetricValue({
+  metric,
+  kind,
+}: {
+  metric: number | null;
+  kind: MetricKind;
+}) {
+  if (kind === "copper") {
+    return (
+      <Money copper={metric === null ? null : Math.round(metric)} signed />
+    );
+  }
+  const text =
+    kind === "fraction" ? formatFractionPercent(metric) : formatPercent(metric);
+  return (
+    <span
+      className={cn(
+        "tabular-nums",
+        metric !== null && metric > 0 && "text-profit",
+        metric !== null && metric < 0 && "text-loss",
+      )}
+    >
+      {text}
+    </span>
+  );
+}
+
+/**
+ * Sortable rankings table (TanStack Table v9, semantic <table>).
+ * Server materializes top 25 per category; the page shows 10 with an
+ * expand control. Sorting is client-side over those rows only.
+ */
+export function RankingsTable({
+  rows,
+  metricKind,
+  metricLabel,
+}: {
+  rows: RankingRow[];
+  metricKind: MetricKind;
+  metricLabel: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = useMemo(
+    () => (expanded ? rows : rows.slice(0, 10)),
+    [expanded, rows],
+  );
+
+  const columns = useMemo(
+    () =>
+      helper.columns([
+        helper.accessor("rank", {
+          header: "#",
+          cell: (info) => (
+            <span className="text-muted-foreground">{info.getValue()}</span>
+          ),
+        }),
+        helper.accessor("name", {
+          header: "Item",
+          cell: (info) => {
+            const row = info.row.original;
+            return (
+              <ItemLink
+                id={row.itemId}
+                name={row.name}
+                icon={row.icon}
+                rarity={row.rarity}
+              />
+            );
+          },
+        }),
+        helper.accessor("metric", {
+          header: metricLabel,
+          cell: (info) => (
+            <MetricValue metric={info.getValue()} kind={metricKind} />
+          ),
+        }),
+        helper.accessor("buyPrice", {
+          header: "Buy order",
+          cell: (info) => <Money copper={info.getValue()} />,
+        }),
+        helper.accessor("sellPrice", {
+          header: "Sell list",
+          cell: (info) => <Money copper={info.getValue()} />,
+        }),
+      ]),
+    [metricKind, metricLabel],
+  );
+
+  const table = useTable({ features, columns, data: visible });
+
+  if (rows.length === 0) {
+    return (
+      <p className="px-4 py-6 text-sm text-muted-foreground">
+        No entries yet — this ranking fills in once prices and compute data are
+        available.
+      </p>
+    );
+  }
+
+  return (
+    <div>
+      <Table>
+        <TableHeader>
+          {table.getHeaderGroups().map((group) => (
+            <TableRow key={group.id}>
+              {group.headers.map((header) => {
+                const sorted = header.column.getIsSorted();
+                return (
+                  <TableHead
+                    key={header.id}
+                    aria-sort={
+                      sorted === "asc"
+                        ? "ascending"
+                        : sorted === "desc"
+                          ? "descending"
+                          : undefined
+                    }
+                    className={cn(header.column.id !== "name" && "text-right")}
+                  >
+                    <button
+                      type="button"
+                      onClick={header.column.getToggleSortingHandler()}
+                      className={cn(
+                        "inline-flex items-center gap-1 hover:text-foreground",
+                        header.column.id !== "name" && "flex-row-reverse",
+                      )}
+                    >
+                      <table.FlexRender header={header} />
+                      {sorted === "asc" ? (
+                        <ArrowUp className="size-3" aria-hidden />
+                      ) : sorted === "desc" ? (
+                        <ArrowDown className="size-3" aria-hidden />
+                      ) : (
+                        <ArrowUpDown
+                          className="size-3 opacity-40"
+                          aria-hidden
+                        />
+                      )}
+                    </button>
+                  </TableHead>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {table.getRowModel().rows.map((row) => (
+            <TableRow key={row.id}>
+              {row.getAllCells().map((cell) => (
+                <TableCell
+                  key={cell.id}
+                  className={cn(
+                    cell.column.id !== "name" && "text-right",
+                    cell.column.id === "name" && "max-w-0",
+                  )}
+                >
+                  <table.FlexRender cell={cell} />
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {rows.length > 10 && (
+        <div className="border-t px-4 py-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {expanded ? "Show top 10" : `Show all ${rows.length}`}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
