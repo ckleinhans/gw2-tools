@@ -1,1 +1,13 @@
-{"name":"@gw2-tools/worker","private":true,"scripts":{"dev":"tsx src/index.ts","typecheck":"tsc --noEmit"},"type":"module","version":"0.0.0","devDependencies":{"tsx":"^4.23.16"}}
+{
+  "name": "@gw2-tools/worker",
+  "private": true,
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "0.0.0",
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}
