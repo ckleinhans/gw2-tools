@@ -1,0 +1,8 @@
+.env
+*.sql
+!schema.sql
+.DS_Store
+._*
+error_log*
+the original implementation
+the original implementation
