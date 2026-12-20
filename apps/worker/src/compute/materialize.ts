@@ -3,11 +3,14 @@ import {
   add,
   compare,
   containerExpectedValue,
+  craftProfit,
   copperToNumber,
   createSolver,
   currencyValuesFromEdges,
+  delta,
   maxRational,
   mul,
+  neg,
   priceToBuy,
   rankByMetric,
   rational,
@@ -17,6 +20,7 @@ import {
   rationalToString,
   roundCopper,
   salvageExpectedValue,
+  spread,
   sellValue,
   sub,
   valueCurrencies,
@@ -438,6 +442,25 @@ function shallowIngredient(node: BreakdownNode): Record<string, unknown> {
   };
 }
 
+/** Cheapest feasible craft alternative for an item, if any. */
+function bestCraft(result: UnitCostResult): {
+  craftCost: Rational | null;
+  craftRecipeId: number | null;
+} {
+  let craftCost: Rational | null = null;
+  let craftRecipeId: number | null = null;
+  for (const alternative of result.alternatives) {
+    if (alternative.method !== "craft" || alternative.unitCost === null) {
+      continue;
+    }
+    if (craftCost === null || compare(alternative.unitCost, craftCost) < 0) {
+      craftCost = alternative.unitCost;
+      craftRecipeId = alternative.recipeId ?? null;
+    }
+  }
+  return { craftCost, craftRecipeId };
+}
+
 /**
  * `computed_costs` rows for every item, including unavailable ones
  * (method `unavailable`, null costs, reasons in the breakdown) so a
@@ -466,17 +489,7 @@ export function materializeComputedCosts(
     const directBuy = priceToBuy(quote, "buy-order");
     const sell = sellValue(quote, "list");
 
-    let craftCost: Rational | null = null;
-    let craftRecipeId: number | null = null;
-    for (const alternative of result.alternatives) {
-      if (alternative.method !== "craft" || alternative.unitCost === null) {
-        continue;
-      }
-      if (craftCost === null || compare(alternative.unitCost, craftCost) < 0) {
-        craftCost = alternative.unitCost;
-        craftRecipeId = alternative.recipeId ?? null;
-      }
-    }
+    const { craftCost, craftRecipeId } = bestCraft(result);
     const profit =
       sell !== null && craftCost !== null ? sub(sell, craftCost) : null;
     const acquisitionProfit =
@@ -662,6 +675,9 @@ function rankingRows(
   prepared: PreparedCompute,
   category: string,
   entries: readonly { itemId: number; metric: Rational | null }[],
+  // Rank by metric descending but store metric * sign (delta-down
+  // ranks by magnitude, stores the actual negative percent).
+  storedMetricSign: 1 | -1 = 1,
 ): RankingRow[] {
   return rankByMetric(
     entries.map((entry) => ({ ...entry, payload: null })),
@@ -670,7 +686,7 @@ function rankingRows(
     category,
     rank: index + 1,
     itemId: entry.itemId,
-    metric: rationalToNumber(entry.metric),
+    metric: rationalToNumber(entry.metric) * storedMetricSign,
     computedAt: prepared.computedAt,
   }));
 }
@@ -928,6 +944,131 @@ export function materializeEvRankings(
       bestPerItem(containerCandidates),
     ),
     ...rankingRows(prepared, "forge-profit", bestPerItem(forgeCandidates)),
+  ];
+  return { rows, stats };
+}
+
+/** Categories owned by the front-page compute job. */
+export const FRONT_PAGE_CATEGORIES = [
+  "spread-profit",
+  "spread-roi",
+  "craft-profit",
+  "craft-roi",
+  "delta-up",
+  "delta-down",
+] as const;
+
+/**
+ * Anti-noise guards for front-page rankings. A one-unit order book
+ * can show any spread; ROI on a few copper is meaningless. These are
+ * presentation thresholds, not math: the underlying per-item values
+ * remain in computed_costs/prices for the tool pages.
+ */
+export const MIN_BOOK_QUANTITY = 10;
+export const MIN_ROI_BASIS_COPPER = 50n;
+export const MIN_DELTA_REFERENCE_COPPER = 50;
+
+/**
+ * Front-page rankings. Metric semantics per category:
+ *  - spread-profit: flip profit, copper (buy order -> relist, fees in)
+ *  - spread-roi: flip profit / buy-order cost (fraction)
+ *  - craft-profit: sell value - cheapest craft cost, copper
+ *  - craft-roi: craft profit / craft cost (fraction)
+ *  - delta-up / delta-down: sell-price percent change vs the latest
+ *    daily bucket at/before 7 days ago (fraction, signed)
+ * Positive-profit categories only; deterministic tie-break by item id
+ * (core rankByMetric). No velocity exists in the schema, so original
+ * profit-per-day cannot be materialized honestly — quantities are
+ * book depth, not sales velocity, and are used only as guards.
+ */
+export function materializeFrontPageRankings(
+  prepared: PreparedCompute,
+): RankingMaterialization {
+  const { snapshot } = prepared;
+  const stats: Record<string, number> = {};
+  const bump = (key: string, by = 1) => {
+    stats[key] = (stats[key] ?? 0) + by;
+  };
+
+  const spreadProfit: { itemId: number; metric: Rational }[] = [];
+  const spreadRoi: { itemId: number; metric: Rational }[] = [];
+  const craftProfitEntries: { itemId: number; metric: Rational }[] = [];
+  const craftRoi: { itemId: number; metric: Rational }[] = [];
+  const deltaUp: { itemId: number; metric: Rational }[] = [];
+  const deltaDown: { itemId: number; metric: Rational }[] = [];
+
+  for (const itemId of snapshot.itemIds) {
+    const quote = snapshot.catalog.prices.get(itemId);
+    const buyQuantity = quote?.buyQuantity ?? 0;
+    const sellQuantity = quote?.sellQuantity ?? 0;
+
+    const flip = spread(quote);
+    if (flip !== null && flip.profit > 0n) {
+      if (
+        buyQuantity >= MIN_BOOK_QUANTITY &&
+        sellQuantity >= MIN_BOOK_QUANTITY
+      ) {
+        bump("spreadEvaluated");
+        spreadProfit.push({ itemId, metric: rational(flip.profit) });
+        if (flip.buyCost >= MIN_ROI_BASIS_COPPER) {
+          spreadRoi.push({ itemId, metric: flip.roi });
+        }
+      } else {
+        bump("spreadThinBookExcluded");
+      }
+    }
+
+    const result = prepared.results.get(itemId);
+    if (result) {
+      const { craftCost } = bestCraft(result);
+      if (craftCost !== null) {
+        const profit = craftProfit(craftCost, quote, "list");
+        if (profit.profit !== null && profit.profit.numerator > 0n) {
+          if (sellQuantity >= MIN_BOOK_QUANTITY) {
+            bump("craftEvaluated");
+            craftProfitEntries.push({ itemId, metric: profit.profit });
+            if (
+              profit.roi !== null &&
+              compare(craftCost, rational(MIN_ROI_BASIS_COPPER)) >= 0
+            ) {
+              craftRoi.push({ itemId, metric: profit.roi });
+            }
+          } else {
+            bump("craftThinBookExcluded");
+          }
+        }
+      }
+    }
+
+    const reference = snapshot.deltaReference.get(itemId);
+    const currentSell = quote?.sellPrice ?? null;
+    if (
+      reference &&
+      currentSell !== null &&
+      currentSell > 0n &&
+      reference.sellPrice >= MIN_DELTA_REFERENCE_COPPER &&
+      sellQuantity >= MIN_BOOK_QUANTITY
+    ) {
+      const movement = delta(currentSell, BigInt(reference.sellPrice));
+      if (movement.percent !== null && movement.percent.numerator !== 0n) {
+        bump("deltaEvaluated");
+        if (movement.percent.numerator > 0n) {
+          deltaUp.push({ itemId, metric: movement.percent });
+        } else {
+          // Rank by magnitude; store the signed percent.
+          deltaDown.push({ itemId, metric: neg(movement.percent) });
+        }
+      }
+    }
+  }
+
+  const rows = [
+    ...rankingRows(prepared, "spread-profit", spreadProfit),
+    ...rankingRows(prepared, "spread-roi", spreadRoi),
+    ...rankingRows(prepared, "craft-profit", craftProfitEntries),
+    ...rankingRows(prepared, "craft-roi", craftRoi),
+    ...rankingRows(prepared, "delta-up", deltaUp),
+    ...rankingRows(prepared, "delta-down", deltaDown, -1),
   ];
   return { rows, stats };
 }

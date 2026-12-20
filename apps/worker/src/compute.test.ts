@@ -22,6 +22,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   computeCosts,
+  computeFrontPage,
   computeSalvage,
   replaceMaterialization,
 } from "./jobs/compute.js";
@@ -675,5 +676,60 @@ describe("compute-salvage (EV rankings)", () => {
     expect(result.rowsProcessed).toBe(0);
     expect(result.details).toMatchObject({ provisional: true });
     expect(await db.select().from(frontPageRankings)).toHaveLength(0);
+  });
+});
+
+describe("compute-front-page", () => {
+  it("materializes spread/craft/delta rankings in order", async () => {
+    const db = await freshDb();
+    await seedFixtureCatalog(db);
+    await db.insert(frontPageRankings).values({
+      category: "salvage-profit",
+      rank: 1,
+      itemId: 11,
+      metric: 63.796,
+      computedAt: NOW,
+    });
+    const result = await computeFrontPage(
+      fakeContext(db, { now: () => NOW }),
+      {},
+    );
+    expect(result.details).toMatchObject({ provisional: false });
+
+    const rows = await db
+      .select()
+      .from(frontPageRankings)
+      .orderBy(asc(frontPageRankings.category), asc(frontPageRankings.rank));
+    const ids = (category: string) =>
+      rows.filter((row) => row.category === category).map((row) => row.itemId);
+    // Gem trinket (8) has the best raw spread but a 5-unit sell book.
+    expect(ids("spread-profit")).toEqual([
+      13, 11, 7, 14, 1, 10, 4, 17, 18, 12, 6,
+    ]);
+    expect(ids("spread-roi")).toEqual([7, 14, 1, 18, 11, 13, 10, 12, 4, 17]);
+    expect(ids("craft-profit")).toEqual([19, 7, 2, 3, 18]);
+    // Dust craft ROI basis 91/2 < 50c guard: excluded from ROI only.
+    expect(ids("craft-roi")).toEqual([7, 19, 2, 3]);
+    expect(ids("delta-up")).toEqual([13, 1]);
+    expect(ids("delta-down")).toEqual([14, 2]);
+    const metric = (category: string, rank: number) =>
+      rows.find((row) => row.category === category && row.rank === rank)
+        ?.metric;
+    expect(metric("spread-profit", 1)).toBe(23);
+    expect(metric("craft-profit", 1)).toBe(212);
+    expect(metric("delta-up", 1)).toBeCloseTo(1, 10);
+    expect(metric("delta-down", 1)).toBeCloseTo(-0.5, 10);
+    // EV category untouched by the front-page-scoped replace.
+    expect(ids("salvage-profit")).toEqual([11]);
+  });
+
+  it("cold start: empty DB yields no rankings, success", async () => {
+    const db = await freshDb();
+    const result = await computeFrontPage(
+      fakeContext(db, { now: () => NOW }),
+      {},
+    );
+    expect(result.rowsProcessed).toBe(0);
+    expect(result.details).toMatchObject({ provisional: true });
   });
 });

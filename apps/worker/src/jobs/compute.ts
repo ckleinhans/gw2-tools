@@ -5,10 +5,12 @@ import { chunk, setAppState, type JobFn } from "../context.js";
 import { loadCatalog } from "../compute/catalog.js";
 import {
   EV_CATEGORIES,
+  FRONT_PAGE_CATEGORIES,
   computeDetails,
   computeMetadata,
   materializeComputedCosts,
   materializeEvRankings,
+  materializeFrontPageRankings,
   methodCounts,
   prepareCompute,
   type ComputedCostRow,
@@ -81,7 +83,7 @@ function prefixedCounts(
   );
 }
 
-export type ComputeScope = "costs" | "ev";
+export type ComputeScope = "costs" | "ev" | "front-page";
 
 /**
  * One compute scope end to end: snapshot -> prepare (currency values
@@ -95,6 +97,7 @@ async function runCompute(
 ): Promise<{ rowsProcessed: number; details: Record<string, unknown> }> {
   const snapshot = await loadCatalog(ctx.db, ctx.now(), {
     includeEvData: scope === "ev",
+    includeDeltaHistory: scope === "front-page",
   });
   const computedAt = ctx.now();
   const prepared = prepareCompute(snapshot, computedAt);
@@ -116,16 +119,22 @@ async function runCompute(
     ).length;
     Object.assign(counts, prefixedCounts("method", methodCounts(prepared)));
   } else {
-    const ev = materializeEvRankings(prepared);
-    rankingRows = ev.rows;
-    rankingCategories = EV_CATEGORIES;
-    counts.rankings = ev.rows.length;
-    for (const category of EV_CATEGORIES) {
-      counts[`ranking:${category}`] = ev.rows.filter(
+    const ranking =
+      scope === "ev"
+        ? materializeEvRankings(prepared)
+        : materializeFrontPageRankings(prepared);
+    rankingRows = ranking.rows;
+    rankingCategories = scope === "ev" ? EV_CATEGORIES : FRONT_PAGE_CATEGORIES;
+    counts.rankings = ranking.rows.length;
+    for (const category of rankingCategories) {
+      counts[`ranking:${category}`] = ranking.rows.filter(
         (row) => row.category === category,
       ).length;
     }
-    extraDetails = { evStats: ev.stats };
+    extraDetails =
+      scope === "ev"
+        ? { evStats: ranking.stats }
+        : { frontPageStats: ranking.stats };
   }
 
   await replaceMaterialization(ctx.db, {
@@ -158,3 +167,10 @@ export const computeCosts: JobFn = (ctx) => runCompute(ctx, "costs");
  * yields empty categories, not an error.
  */
 export const computeSalvage: JobFn = (ctx) => runCompute(ctx, "ev");
+
+/**
+ * `compute-front-page`: spread/craft/delta rankings ->
+ * `front_page_rankings` front-page categories (category-scoped
+ * replace; EV categories untouched).
+ */
+export const computeFrontPage: JobFn = (ctx) => runCompute(ctx, "front-page");

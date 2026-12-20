@@ -1,7 +1,7 @@
 import type { JobContext, JobFn, JobOptions } from "../context.js";
 import { runJob, type JobOutcome, type LockProvider } from "../runner.js";
 import { makeSyncBuild } from "./build.js";
-import { computeCosts, computeSalvage } from "./compute.js";
+import { computeCosts, computeFrontPage, computeSalvage } from "./compute.js";
 import { downsampleHistory } from "./downsample.js";
 import { syncExchange } from "./exchange.js";
 import { syncItems } from "./items.js";
@@ -81,6 +81,12 @@ export function createJobs(lock: LockProvider): JobDefinition[] {
       description:
         "Salvage/container/forge EV profit rankings -> front_page_rankings",
       fn: computeSalvage,
+      lockName: "compute",
+    },
+    {
+      name: "compute-front-page",
+      description: "Spread/craft/delta rankings -> front_page_rankings",
+      fn: computeFrontPage,
       lockName: "compute",
     },
     {
