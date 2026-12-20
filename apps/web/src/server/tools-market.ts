@@ -23,7 +23,7 @@ import { loadRecipes } from "@/server/queries";
  * - buy cost = highest buy + 1c (floor 2c), list = lowest sell - 1c
  *   (floor 1c) — core priceToBuy/priceToSell;
  * - net proceeds = list - ceil(5%) - ceil(10%) — core netProceeds;
- * - delta combo = original score from core delta().
+ * - delta combo = score from core delta().
  * Sort orders are whitelisted enums mapped to fixed SQL fragments;
  * every value is a bound parameter. Money columns are cast to float8
  * (exact for copper magnitudes) because raw int8 would otherwise

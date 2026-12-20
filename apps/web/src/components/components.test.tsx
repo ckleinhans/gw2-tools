@@ -16,7 +16,7 @@ import {
 } from "@/lib/format";
 
 describe("money formatting (gold/silver/copper)", () => {
-  it("formats plain text with original padding rules", () => {
+  it("formats plain text with padding rules", () => {
     expect(formatMoney(0)).toBe("0c");
     expect(formatMoney(7)).toBe("7c");
     expect(formatMoney(500)).toBe("5s 00c");

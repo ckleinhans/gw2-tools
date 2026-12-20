@@ -2,7 +2,9 @@
 
 Unofficial Guild Wars 2 crafting and trading-post profit tools: what is
 worth crafting, flipping, salvaging, or opening right now, priced from
-the official GW2 API. Inspired by gw2profits.com.
+the official GW2 API.
+
+Inspired by gw2profits.com.
 
 ## Run it
 

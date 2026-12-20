@@ -105,7 +105,7 @@ export interface DeltaRow {
   absolute: number;
   /** Percent change (25 means +25%). */
   percent: number;
-  /** Original combo score blending percent and absolute movement. */
+  /** Combo score blending percent and absolute movement. */
   combo: number;
 }
 

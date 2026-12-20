@@ -2,8 +2,8 @@
 
 # One image, three entrypoints: web (default CMD), worker, and the
 # one-shot migrate/bootstrap service (compose overrides the command).
-# Build context is the repo root; .dockerignore keeps reference material,
-# secrets, and local build output out of the image entirely.
+# Build context is the repo root; .dockerignore keeps secrets and
+# local build output out of the image entirely.
 #
 # Base images are pinned to exact patch tags (Dependabot's docker
 # ecosystem proposes bumps; review them like any other update). Pin to

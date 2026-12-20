@@ -79,14 +79,14 @@ export interface Catalog {
 
 /** How ingredient purchases are priced. */
 export type PriceMode =
-  /** Place buy orders: highest buy order + 1c (original price_to_buy). */
+  /** Place buy orders: highest buy order + 1c . */
   | "buy-order"
   /** Buy instantly from the lowest sell listing. */
   | "instant-buy";
 
 /** How a produced/output item is valued when selling. */
 export type SellMode =
-  /** List undercutting the lowest sell listing by 1c (original price_to_sell). */
+  /** List undercutting the lowest sell listing by 1c . */
   | "list"
   /** Sell instantly into the highest buy order. */
   | "instant-sell"
@@ -127,7 +127,7 @@ export interface SolverOptions {
    * What to do when a recipe/vendor offer needs a currency with no
    * opportunity-cost value: "infeasible" (default; that option is skipped)
    * or "zero" (costed at 0 copper but tracked in the breakdown, like the
-   * original account-material accounting in the original implementation).
+   * account-material accounting).
    */
   unpricedCurrency?: "infeasible" | "zero";
   /**

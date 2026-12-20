@@ -5,8 +5,7 @@
  * The GW2 API exchange rate is quantity-dependent with a spread, so quotes
  * are taken at a stated size in each direction (worker records both in
  * `exchange_rates`); core only converts with a supplied quote, it never
- * fetches. Original the original implementation stored a single gem price from the
- * coins endpoint; quoting both directions is the documented upgrade.
+ * fetches. Quoting both directions avoids single-price bias.
  *
  * Opportunity cost: a currency is worth what its best conversion yields.
  * Callers supply conversion edges (vendor/forge/container routes from the

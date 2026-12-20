@@ -976,7 +976,7 @@ export const MIN_DELTA_REFERENCE_COPPER = 50;
  *  - delta-up / delta-down: sell-price percent change vs the latest
  *    daily bucket at/before 7 days ago (fraction, signed)
  * Positive-profit categories only; deterministic tie-break by item id
- * (core rankByMetric). No velocity exists in the schema, so original
+ * (core rankByMetric). No velocity exists in the schema, so
  * profit-per-day cannot be materialized honestly — quantities are
  * book depth, not sales velocity, and are used only as guards.
  */
