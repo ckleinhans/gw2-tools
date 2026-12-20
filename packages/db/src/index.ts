@@ -1,5 +1,2 @@
-/**
- * Drizzle schema, migrations, and query layer for Postgres.
- * Scaffold only; implementation lands in later components.
- */
-export {};
+export * from "./schema.js";
+export { createDb, type Db } from "./client.js";
