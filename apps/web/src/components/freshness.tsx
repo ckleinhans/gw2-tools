@@ -26,7 +26,7 @@ export function FreshnessLine({
         )}
       >
         <AlertTriangle className="size-4" aria-hidden />
-        Data unavailable. Can't reach the database right now.
+        Data unavailable. Can’t reach the database right now.
       </p>
     );
   }

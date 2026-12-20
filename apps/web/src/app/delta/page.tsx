@@ -297,7 +297,7 @@ export default async function DeltaPage({
               is the bucket closest to the window you picked. If the site has
               not been collecting prices that long yet, it compares against the
               oldest bucket it has. The reference age column tells you how old
-              each comparison really is, so a "7 day" change on a two-day-old
+              each comparison really is, so a “7 day” change on a two-day-old
               database does not fool you.
             </p>
           </NoteCallout>

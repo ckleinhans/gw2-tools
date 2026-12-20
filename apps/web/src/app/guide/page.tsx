@@ -53,7 +53,7 @@ export default async function GuidePage() {
           <>
             How the numbers here work, and where they can steer you wrong. The
             short version: everything is worked out from trading post prices,
-            prices move, and an "average" return is something you only see after
+            prices move, and an “average” return is something you only see after
             many attempts.
           </>
         }
