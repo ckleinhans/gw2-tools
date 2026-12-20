@@ -63,6 +63,54 @@ describe("sync-items", () => {
     expect(rows[0]?.tradable).toBe(true);
     expect(rows[1]?.tradable).toBe(false);
   });
+
+  it("upserts many batches idempotently and logs progress", async () => {
+    const db = await freshDb();
+    const ids = Array.from({ length: 12_000 }, (_, i) => i + 1);
+    const catalog = new Map(ids.map((id) => [id, fakeItem(id)]));
+    const api = fakeApi({
+      itemIds: async () => ids,
+      items: async (batch) => ({
+        items: batch.flatMap((id) => {
+          const item = catalog.get(id);
+          return item ? [item] : [];
+        }),
+        missingIds: batch.filter((id) => !catalog.has(id)),
+      }),
+    });
+    const logs: {
+      message: string;
+      fields?: Record<string, unknown> | undefined;
+    }[] = [];
+    const ctx = fakeContext(db, {
+      api,
+      log: (message, fields) => logs.push({ message, fields }),
+    });
+
+    const first = await syncItems(ctx, { full: true });
+    expect(first.rowsProcessed).toBe(12_000);
+    expect(await db.select({ id: items.id }).from(items)).toHaveLength(12_000);
+
+    // Progress: one log crossing 5,000 rows, one at completion.
+    const progressLogs = logs.filter(
+      (entry) => entry.message === "job sync-items progress",
+    );
+    expect(progressLogs.map((entry) => entry.fields?.rowsProcessed)).toEqual([
+      8_000, 12_000,
+    ]);
+    expect(progressLogs[1]?.fields).toMatchObject({
+      totalRows: 12_000,
+      percent: 100,
+    });
+
+    // Full re-run upserts in place: same row count, refreshed fields.
+    catalog.set(1, fakeItem(1, "Renamed"));
+    const second = await syncItems(ctx, { full: true });
+    expect(second.rowsProcessed).toBe(12_000);
+    expect(await db.select({ id: items.id }).from(items)).toHaveLength(12_000);
+    const renamed = await db.select().from(items).where(eq(items.id, 1));
+    expect(renamed[0]?.name).toBe("Renamed");
+  });
 });
 
 describe("sync-recipes", () => {
@@ -108,6 +156,52 @@ describe("sync-recipes", () => {
     expect(ingredients).toHaveLength(1);
     expect(ingredients[0]?.count).toBe(5);
     expect(await db.select().from(recipes)).toHaveLength(1);
+  });
+
+  it("replaces ingredients across many batches idempotently", async () => {
+    const db = await freshDb();
+    await seedCurrencies(db);
+    await db.insert(items).values([
+      { id: 1, name: "Iron Ore", type: "CraftingMaterial" },
+      { id: 2, name: "Iron Ingot", type: "CraftingMaterial" },
+    ]);
+    const recipeIds = Array.from({ length: 2_500 }, (_, i) => i + 10);
+    let ingredientCount = 3;
+    const api = fakeApi({
+      recipeIds: async () => recipeIds,
+      recipes: async (batch) => ({
+        items: batch.map((id) =>
+          fakeRecipe(id, 2, [
+            { type: "Item", id: 1, count: ingredientCount },
+            { type: "Currency", id: 2, count: 10 },
+          ]),
+        ),
+        missingIds: [],
+      }),
+    });
+    const logs: string[] = [];
+    const ctx = fakeContext(db, {
+      api,
+      log: (message) => logs.push(message),
+    });
+
+    const first = await syncRecipes(ctx, {});
+    expect(first.rowsProcessed).toBe(2_500);
+    expect(await db.select().from(recipes)).toHaveLength(2_500);
+    expect(await db.select().from(recipeIngredients)).toHaveLength(5_000);
+    expect(logs).toContain("job sync-recipes progress");
+
+    ingredientCount = 7;
+    const second = await syncRecipes(ctx, {});
+    expect(second.rowsProcessed).toBe(2_500);
+    expect(await db.select().from(recipes)).toHaveLength(2_500);
+    const ingredients = await db.select().from(recipeIngredients);
+    expect(ingredients).toHaveLength(5_000);
+    expect(
+      ingredients
+        .filter((row) => row.itemId === 1)
+        .every((row) => row.count === 7),
+    ).toBe(true);
   });
 });
 
@@ -188,9 +282,30 @@ describe("sync-prices", () => {
         ),
       ]),
     });
-    const result = await syncPrices(fakeContext(db, { api }), {});
+    const logs: {
+      message: string;
+      fields?: Record<string, unknown> | undefined;
+    }[] = [];
+    const result = await syncPrices(
+      fakeContext(db, {
+        api,
+        log: (message, fields) => logs.push({ message, fields }),
+      }),
+      {},
+    );
     expect(result.rowsProcessed).toBe(0);
     expect(result.details.unknownItemCount).toBe(1);
+    expect(logs).toEqual([
+      {
+        message: "job sync-prices progress",
+        fields: expect.objectContaining({
+          job: "sync-prices",
+          rowsProcessed: 1,
+          totalRows: 1,
+          percent: 100,
+        }),
+      },
+    ]);
   });
 });
 

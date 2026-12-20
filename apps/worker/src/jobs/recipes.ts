@@ -3,8 +3,10 @@ import type { Gw2Recipe } from "@gw2-tools/gw2-api";
 import { inArray, sql } from "drizzle-orm";
 
 import { chunk, sample, type JobFn } from "../context.js";
+import { pipelined, ProgressReporter, UPSERT_BATCH } from "./pipeline.js";
 
-const FETCH_BATCH = 1_000;
+/** IDs per API bulk call; see items.ts for the sizing rationale. */
+const FETCH_BATCH = 2_000;
 
 /**
  * GW2 API currency ids (`/v2/currencies`) mapped to seeded currency
@@ -54,73 +56,79 @@ export const syncRecipes: JobFn = async (ctx) => {
   const skipped: { recipeId: number; reason: string }[] = [];
   const missingIds: number[] = [];
 
-  for (const batch of chunk(allIds, FETCH_BATCH)) {
-    const { items: fetched, missingIds: missing } =
-      await ctx.api.recipes(batch);
-    missingIds.push(...missing);
+  const progress = new ProgressReporter(ctx, "sync-recipes", allIds.length);
+  await pipelined(
+    chunk(allIds, FETCH_BATCH),
+    (batch) => ctx.api.recipes(batch),
+    async ({ items: fetched, missingIds: missing }, batch) => {
+      missingIds.push(...missing);
 
-    const prepared: PreparedRecipe[] = [];
-    for (const recipe of fetched) {
-      const problem = prepare(recipe, knownItems, knownCurrencies);
-      if (typeof problem === "string") {
-        skipped.push({ recipeId: recipe.id, reason: problem });
-      } else {
-        prepared.push(problem);
-      }
-    }
-    if (prepared.length === 0) continue;
-
-    const now = ctx.now();
-    await ctx.db.transaction(async (tx) => {
-      await tx
-        .insert(recipes)
-        .values(
-          prepared.map(({ recipe }) => ({
-            id: recipe.id,
-            type: recipe.type,
-            outputItemId: recipe.output_item_id,
-            outputCount: recipe.output_item_count ?? 1,
-            minRating: recipe.min_rating ?? 0,
-            disciplines: recipe.disciplines ?? [],
-            flags: recipe.flags ?? [],
-            chatLink: recipe.chat_link ?? null,
-            updatedAt: now,
-          })),
-        )
-        .onConflictDoUpdate({
-          target: recipes.id,
-          set: {
-            type: sql`excluded.type`,
-            outputItemId: sql`excluded.output_item_id`,
-            outputCount: sql`excluded.output_count`,
-            minRating: sql`excluded.min_rating`,
-            disciplines: sql`excluded.disciplines`,
-            flags: sql`excluded.flags`,
-            chatLink: sql`excluded.chat_link`,
-            updatedAt: sql`excluded.updated_at`,
-          },
-        });
-      // Replace ingredients wholesale for exactly these recipes.
-      await tx.delete(recipeIngredients).where(
-        inArray(
-          recipeIngredients.recipeId,
-          prepared.map(({ recipe }) => recipe.id),
-        ),
-      );
-      const ingredientRows = prepared.flatMap(({ recipe, ingredients }) =>
-        ingredients.map((ingredient) => ({
-          recipeId: recipe.id,
-          ...ingredient,
-        })),
-      );
-      for (const rows of chunk(ingredientRows, 500)) {
-        if (rows.length > 0) {
-          await tx.insert(recipeIngredients).values(rows);
+      const prepared: PreparedRecipe[] = [];
+      for (const recipe of fetched) {
+        const problem = prepare(recipe, knownItems, knownCurrencies);
+        if (typeof problem === "string") {
+          skipped.push({ recipeId: recipe.id, reason: problem });
+        } else {
+          prepared.push(problem);
         }
       }
-    });
-    upserted += prepared.length;
-  }
+      if (prepared.length > 0) {
+        const now = ctx.now();
+        await ctx.db.transaction(async (tx) => {
+          for (const rows of chunk(prepared, UPSERT_BATCH)) {
+            await tx
+              .insert(recipes)
+              .values(
+                rows.map(({ recipe }) => ({
+                  id: recipe.id,
+                  type: recipe.type,
+                  outputItemId: recipe.output_item_id,
+                  outputCount: recipe.output_item_count ?? 1,
+                  minRating: recipe.min_rating ?? 0,
+                  disciplines: recipe.disciplines ?? [],
+                  flags: recipe.flags ?? [],
+                  chatLink: recipe.chat_link ?? null,
+                  updatedAt: now,
+                })),
+              )
+              .onConflictDoUpdate({
+                target: recipes.id,
+                set: {
+                  type: sql`excluded.type`,
+                  outputItemId: sql`excluded.output_item_id`,
+                  outputCount: sql`excluded.output_count`,
+                  minRating: sql`excluded.min_rating`,
+                  disciplines: sql`excluded.disciplines`,
+                  flags: sql`excluded.flags`,
+                  chatLink: sql`excluded.chat_link`,
+                  updatedAt: sql`excluded.updated_at`,
+                },
+              });
+          }
+          // Replace ingredients wholesale for exactly these recipes.
+          await tx.delete(recipeIngredients).where(
+            inArray(
+              recipeIngredients.recipeId,
+              prepared.map(({ recipe }) => recipe.id),
+            ),
+          );
+          const ingredientRows = prepared.flatMap(({ recipe, ingredients }) =>
+            ingredients.map((ingredient) => ({
+              recipeId: recipe.id,
+              ...ingredient,
+            })),
+          );
+          for (const rows of chunk(ingredientRows, UPSERT_BATCH)) {
+            if (rows.length > 0) {
+              await tx.insert(recipeIngredients).values(rows);
+            }
+          }
+        });
+        upserted += prepared.length;
+      }
+      progress.advance(batch.length);
+    },
+  );
 
   return {
     rowsProcessed: upserted,

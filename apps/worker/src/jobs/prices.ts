@@ -9,6 +9,7 @@ import {
   type JobFn,
 } from "../context.js";
 import type { TriggerJob } from "./build.js";
+import { ProgressReporter, UPSERT_BATCH } from "./pipeline.js";
 
 /** Runs per full sweep of the price ID list (original cadence: ~10 minutes). */
 export const PRICE_CYCLE_RUNS = 10;
@@ -59,6 +60,7 @@ export function makeSyncPrices(trigger?: TriggerJob): JobFn {
     const nextCursor =
       cursor + chunkSize >= allIds.length ? 0 : cursor + chunkSize;
 
+    const progress = new ProgressReporter(ctx, "sync-prices", slice.length);
     const { items: fetched, missingIds } = await ctx.api.prices(slice);
     const knownRows =
       fetched.length === 0
@@ -86,7 +88,7 @@ export function makeSyncPrices(trigger?: TriggerJob): JobFn {
         : { price: null, quantity: null };
 
     await ctx.db.transaction(async (tx) => {
-      for (const batch of chunk(usable, 500)) {
+      for (const batch of chunk(usable, UPSERT_BATCH)) {
         if (batch.length === 0) continue;
         await tx
           .insert(pricesCurrent)
@@ -156,6 +158,8 @@ export function makeSyncPrices(trigger?: TriggerJob): JobFn {
         );
       }
     });
+
+    progress.advance(slice.length);
 
     // Cadence wiring: a completed full price cycle triggers compute-all
     // through the runner (own lock + job_runs row). Compute failure is
