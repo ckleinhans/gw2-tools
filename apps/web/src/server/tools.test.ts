@@ -1,10 +1,12 @@
-import type { Db } from "@gw2-tools/db";
+import { computedCosts, type Db } from "@gw2-tools/db";
+import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { POST as craft } from "@/app/api/craft/route";
 import { GET as batch } from "@/app/api/items/batch/route";
 import { GET as tool } from "@/app/api/tools/[tool]/route";
 import { solveCraftList } from "@/server/tools-craft";
+import { listRecipes } from "@/server/tools-market";
 import { freshEmptyDb, freshSeededDb } from "@/test-utils";
 
 let currentDb: Db | null = null;
@@ -47,6 +49,28 @@ describe("tool API routes (pglite fixture)", () => {
     });
     expect(body.data.rows[0].ingredients).toHaveLength(2);
     expect(body.freshness.status).toBe("ok");
+  });
+
+  it("recipes cheapest-only is empty until a craft route is computed", async () => {
+    // Cold start / partial price cycle: computed_costs has no feasible
+    // craft recipe yet (recipe_id null), so the default cheapest-only
+    // view is legitimately empty while the unfiltered list still works.
+    const db = await freshSeededDb();
+    await db
+      .update(computedCosts)
+      .set({ recipeId: null, costToCraft: null, profit: null })
+      .where(eq(computedCosts.itemId, 19683));
+    const base = { q: "", sort: "profit" as const, limit: 50, offset: 0 };
+    expect((await listRecipes(db, { ...base, cheapestOnly: true })).total).toBe(
+      0,
+    );
+    const all = await listRecipes(db, { ...base, cheapestOnly: false });
+    expect(all.total).toBe(1);
+    expect(all.rows[0]).toMatchObject({
+      recipeId: 2001,
+      isCheapestRoute: false,
+      costToCraft: null,
+    });
   });
 
   it("recipes rejects bad discipline/sort/rating", async () => {

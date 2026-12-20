@@ -22,6 +22,11 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
     getScrollElement: () => parentRef.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: 8,
+    // Without an initial rect the virtualizer's viewport is 0x0 during
+    // SSR (and until it measures on the client), so getVirtualItems()
+    // returns [] and the table body renders blank despite having rows.
+    // Seed a plausible viewport; measurement replaces it after mount.
+    initialRect: { width: 1024, height: 640 },
   });
 
   return (
