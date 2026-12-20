@@ -73,7 +73,9 @@ runs one job, `worker list` lists them.
 Pages, internal API routes (first-party only — no public JSON API),
 caching, security headers, read-only database access, and attribution:
 [README.md](README.md). Front-page rankings at `/`, item search at
-`/items`, item detail at `/items/<id>-<slug>`.
+`/items`, item detail at `/items/<id>-<slug>`, and tools at `/recipes`,
+`/spread`, `/delta`, `/salvage`, `/bags`, `/forge`, `/exchange`,
+`/craft`, `/craft-everything`, and `/guide`.
 
 ## License
 
