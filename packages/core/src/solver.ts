@@ -14,7 +14,7 @@
  * - Pure cheapest wins. Original preferred crafting when within 5% + 5c of
  *   buying (the original implementation) and force-bought low-velocity materials;
  *   that presentation bias is not ported — callers get every evaluated
- *   alternative and can apply their own preference. See DIVERGENCES.md.
+ *   alternative and can apply their own preference. See README.md.
  * - Costs are exact Rationals per unit; a recipe yielding 10 items at 95c
  *   of ingredients costs exactly 19/2 c per unit, never a rounded float.
  *
