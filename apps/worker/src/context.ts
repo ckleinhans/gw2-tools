@@ -28,6 +28,36 @@ export interface Gw2ApiLike {
   gemsToCoins(quantity: number): Promise<Gw2Exchange>;
 }
 
+/**
+ * Structural subset of the gw2treasures client used by `sync-wiki`.
+ * Primary source for Mystic Forge recipes and container contents,
+ * which the official API does not provide. `null` when no
+ * GW2TREASURES_API_KEY is configured; the job then falls back to wiki.
+ */
+export interface TreasuresLike {
+  mysticForgeItemIds(): Promise<number[]>;
+  containerItemIds(): Promise<number[]>;
+  containerContents(ids: readonly number[]): Promise<{
+    items: {
+      id: number;
+      contents: (
+        | { type: "Item"; id: number; quantity: number; chance: string }
+        | { type: "Currency"; id: number; min: number; max: number }
+      )[];
+    }[];
+    missingIds: number[];
+  }>;
+  mysticForgeRecipes(itemId: number): Promise<
+    {
+      outputItemId: number;
+      outputQuantity?: number;
+      outputMin?: number;
+      outputMax?: number;
+      ingredients: { itemId: number; quantity: number }[];
+    }[]
+  >;
+}
+
 /** Structural subset of the wiki SMW client used by `sync-wiki`. */
 export interface WikiLike {
   /** Run one `action=ask` query, following SMW pagination to the end. */
@@ -38,6 +68,7 @@ export interface JobContext {
   db: Db;
   api: Gw2ApiLike;
   wiki: WikiLike;
+  treasures: TreasuresLike | null;
   /** Clock, injectable for tests. Defaults to the wall clock. */
   now: () => Date;
   /** Structured JSON logger (src/log.ts); fields are redacted. */
