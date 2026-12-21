@@ -51,10 +51,9 @@ export const WIKI_QUERIES = {
     "[[Has context::Recipe]][[Has recipe source::Mystic forge]]" +
     "|?Has result|?Has ingredient|?Has quantity",
   vendor:
-    "[[Has context::Vendor]]|?Has item|?Has vendor|?Has cost|?Has quantity",
-  container:
-    "[[Has context::Container]]" +
-    "|?Has container|?Has drop|?Has average count|?Has sample size",
+    "[[Has vendor::+]]" +
+    "|?Sells item|?Has vendor|?Has item cost|?Has coin cost|?Has item quantity",
+  container: "[[Has drop rate::+]]|?Has drop rate|?Has drop rate label",
 } as const;
 
 /** Production minimums; tests override via job options. */
