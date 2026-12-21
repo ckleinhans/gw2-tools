@@ -272,6 +272,33 @@ describe("Gw2ApiClient endpoints", () => {
     expect((await client.currencies([1])).items[0]?.name).toBe("Coin");
   });
 
+  it("normalizes legacy recipe ingredients served despite the pinned schema", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, [
+        {
+          id: 9917,
+          chat_link: "[&CQkAAAA=]",
+          type: "GuildDecoration",
+          disciplines: ["Scribe"],
+          flags: [],
+          min_rating: 0,
+          output_item_id: 2,
+          output_item_count: 1,
+          time_to_craft_ms: 1000,
+          ingredients: [{ item_id: 3, count: 2 }],
+          guild_ingredients: [{ upgrade_id: 279, count: 1 }],
+        },
+      ]),
+    );
+    const client = clientWith(fetchImpl);
+
+    const recipe = (await client.recipes([9917])).items[0];
+    expect(recipe?.ingredients).toEqual([
+      expect.objectContaining({ type: "Item", id: 3, count: 2 }),
+      expect.objectContaining({ type: "GuildUpgrade", id: 279, count: 1 }),
+    ]);
+  });
+
   it("quotes both exchange directions with the quantity parameter", async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () =>
       jsonResponse(200, { coins_per_gem: 2500, quantity: 4 }),
