@@ -37,7 +37,7 @@ import { UNAVAILABLE_FRESHNESS } from "@/lib/types";
 import { getDb } from "@/server/db";
 import { getFreshness } from "@/server/queries";
 import { safe } from "@/server/safe";
-import { listDelta } from "@/server/tools-market";
+import { deltaEmptyReason, listDelta } from "@/server/tools-market";
 
 export const metadata: Metadata = {
   title: "Price delta",
@@ -89,7 +89,19 @@ export default async function DeltaPage({
           limit: PAGE_SIZE,
           offset,
         }),
-      { rows: [], total: 0, limit: PAGE_SIZE, offset },
+      {
+        rows: [],
+        total: 0,
+        limit: PAGE_SIZE,
+        offset,
+        datasetEmpty: true,
+        history: {
+          oldestBucketAt: null,
+          newestBucketAt: null,
+          pricedItemCount: 0,
+        },
+        fallbackReference: false,
+      },
     ),
     safe("freshness", () => getFreshness(db), UNAVAILABLE_FRESHNESS),
   ]);
@@ -203,21 +215,26 @@ export default async function DeltaPage({
       </FilterForm>
 
       {page.total === 0 ? (
-        <EmptyState
-          title={
-            freshness.status !== "ok"
-              ? "No price history yet"
-              : "No items match"
-          }
-        >
-          {freshness.status === "unavailable"
-            ? "Can't reach the database right now. Try again in a bit."
-            : freshness.status === "empty"
-              ? "This needs price history, which builds up over time. Nothing to compare yet."
-              : `No reference bucket exists about ${params.window} back for these filters yet — history is still accumulating, or the filters are too tight.`}
-        </EmptyState>
+        <DeltaEmptyState
+          freshnessStatus={freshness.status}
+          window={params.window}
+          history={page.history}
+        />
       ) : (
         <>
+          {page.fallbackReference && page.history.oldestBucketAt && (
+            <NoteCallout title="History is still building up">
+              <p>
+                Price history only goes back to{" "}
+                {formatDateTime(page.history.oldestBucketAt)} (
+                {formatAge(page.history.oldestBucketAt)}), so there is no{" "}
+                {params.window} reference yet. Rows compare against the oldest
+                bucket available instead; the reference age column shows how old
+                each comparison really is. Full {params.window} comparisons
+                appear once history covers the window.
+              </p>
+            </NoteCallout>
+          )}
           <div className="overflow-hidden rounded-xl border">
             <Table className="min-w-[60rem]">
               <TableHeader>
@@ -305,5 +322,75 @@ export default async function DeltaPage({
         </>
       )}
     </div>
+  );
+}
+
+function DeltaEmptyState({
+  freshnessStatus,
+  window,
+  history,
+}: {
+  freshnessStatus: string;
+  window: string;
+  history: {
+    oldestBucketAt: string | null;
+    newestBucketAt: string | null;
+    pricedItemCount: number;
+  };
+}) {
+  if (freshnessStatus === "unavailable") {
+    return (
+      <EmptyState title="Price history unavailable">
+        Can&apos;t reach the database right now. Try again in a bit.
+      </EmptyState>
+    );
+  }
+  const reason = deltaEmptyReason(history);
+  if (reason === "no-history") {
+    return (
+      <EmptyState title="No price history yet">
+        This page compares today&apos;s sell price against an earlier recorded
+        price, and no prices have been recorded yet. The first rows appear once
+        price recording has run and the oldest bucket is at least an hour old;
+        full {window} comparisons need {window} of history.
+      </EmptyState>
+    );
+  }
+  if (reason === "history-too-young" && history.oldestBucketAt) {
+    const readyAt = new Date(
+      new Date(history.oldestBucketAt).getTime() + 60 * 60 * 1000,
+    ).toISOString();
+    return (
+      <EmptyState title="Price history is still accumulating">
+        Recording started {formatDateTime(history.oldestBucketAt)} (
+        {formatAge(history.oldestBucketAt)}), so there is nothing old enough to
+        compare against yet. The first comparisons appear around{" "}
+        {formatDateTime(readyAt)}, once the oldest bucket is an hour old, and
+        they get more meaningful as history builds toward the full {window}{" "}
+        window.
+      </EmptyState>
+    );
+  }
+  if (reason === "no-current-prices") {
+    return (
+      <EmptyState title="No current prices yet">
+        Price history exists
+        {history.oldestBucketAt
+          ? ` back to ${formatDateTime(history.oldestBucketAt)}`
+          : ""}
+        , but no tradable item has a current sell price to compare. Rows appear
+        once current prices are in.
+      </EmptyState>
+    );
+  }
+  return (
+    <EmptyState title="No items match">
+      Price history goes back to{" "}
+      {history.oldestBucketAt
+        ? `${formatDateTime(history.oldestBucketAt)} (${formatAge(history.oldestBucketAt)})`
+        : "an unknown point"}
+      , but nothing matches these filters. Try clearing the search, direction,
+      or minimum-change filters.
+    </EmptyState>
   );
 }

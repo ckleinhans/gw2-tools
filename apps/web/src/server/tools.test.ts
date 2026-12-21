@@ -1,4 +1,4 @@
-import { computedCosts, type Db } from "@gw2-tools/db";
+import { computedCosts, priceHistory, type Db } from "@gw2-tools/db";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -7,7 +7,11 @@ import { GET as batch } from "@/app/api/items/batch/route";
 import { GET as tool } from "@/app/api/tools/[tool]/route";
 import { solveCraftList } from "@/server/tools-craft";
 import { searchItems } from "@/server/queries";
-import { listRecipes } from "@/server/tools-market";
+import {
+  deltaEmptyReason,
+  listDelta,
+  listRecipes,
+} from "@/server/tools-market";
 import { freshEmptyDb, freshSeededDb } from "@/test-utils";
 
 let currentDb: Db | null = null;
@@ -174,6 +178,94 @@ describe("tool API routes (pglite fixture)", () => {
     });
     expect(ingot.percent).toBeCloseTo(25, 10);
     expect(ingot.combo).toBeGreaterThan(0);
+  });
+
+  it("delta falls back to the oldest bucket while history is young", async () => {
+    // Young database: only hourly buckets exist (daily buckets appear
+    // after hourly ones age past a week), so no 7d reference exists.
+    // The old query returned zero rows for the first week-plus.
+    const db = await freshSeededDb();
+    await db.delete(priceHistory);
+    const now = new Date();
+    await db.insert(priceHistory).values({
+      itemId: 19683,
+      resolution: "hourly",
+      bucketStart: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+      buyPrice: 350,
+      sellPrice: 450,
+      buyQuantity: 800,
+      sellQuantity: 600,
+    });
+    const page = await listDelta(db, {
+      q: "",
+      window: "7d",
+      direction: "all",
+      sort: "percent-desc",
+      limit: 50,
+      offset: 0,
+      now,
+    });
+    expect(page.fallbackReference).toBe(true);
+    expect(page.datasetEmpty).toBe(false);
+    expect(page.history.oldestBucketAt).not.toBeNull();
+    const ingot = page.rows.find((row) => row.itemId === 19683);
+    expect(ingot).toMatchObject({
+      currentSellPrice: 500,
+      referenceSellPrice: 450,
+      absolute: 50,
+    });
+  });
+
+  it("delta explains itself when history is under an hour old", async () => {
+    const db = await freshSeededDb();
+    await db.delete(priceHistory);
+    const now = new Date();
+    await db.insert(priceHistory).values({
+      itemId: 19683,
+      resolution: "hourly",
+      bucketStart: new Date(now.getTime() - 10 * 60 * 1000),
+      buyPrice: 390,
+      sellPrice: 490,
+      buyQuantity: 850,
+      sellQuantity: 650,
+    });
+    const page = await listDelta(db, {
+      q: "",
+      window: "7d",
+      direction: "all",
+      sort: "percent-desc",
+      limit: 50,
+      offset: 0,
+      now,
+    });
+    expect(page.total).toBe(0);
+    expect(deltaEmptyReason(page.history, now)).toBe("history-too-young");
+    expect(
+      deltaEmptyReason(
+        { oldestBucketAt: null, newestBucketAt: null, pricedItemCount: 0 },
+        now,
+      ),
+    ).toBe("no-history");
+    expect(
+      deltaEmptyReason(
+        {
+          oldestBucketAt: new Date(now.getTime() - 86_400_000).toISOString(),
+          newestBucketAt: now.toISOString(),
+          pricedItemCount: 0,
+        },
+        now,
+      ),
+    ).toBe("no-current-prices");
+    expect(
+      deltaEmptyReason(
+        {
+          oldestBucketAt: new Date(now.getTime() - 86_400_000).toISOString(),
+          newestBucketAt: now.toISOString(),
+          pricedItemCount: 10,
+        },
+        now,
+      ),
+    ).toBe("no-match");
   });
 
   it("bags EV values item and currency drops", async () => {

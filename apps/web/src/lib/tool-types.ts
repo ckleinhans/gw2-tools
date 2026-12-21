@@ -16,6 +16,13 @@ export interface ToolPage<T> {
   total: number;
   limit: number;
   offset: number;
+  /**
+   * True when the underlying dataset has no rows at all yet (nothing
+   * ingested/computed), as opposed to rows existing but none matching
+   * the current filters. Drives honest empty states; optional because
+   * older callers may not populate it.
+   */
+  datasetEmpty?: boolean;
 }
 
 // --- Recipes ------------------------------------------------------------------
@@ -110,6 +117,26 @@ export interface DeltaRow {
 }
 
 export type DeltaWindow = "1d" | "7d" | "30d";
+
+/** How much price history exists, for delta empty states and banners. */
+export interface DeltaHistorySummary {
+  /** Oldest recorded price bucket (ISO), or null if none. */
+  oldestBucketAt: string | null;
+  /** Newest recorded price bucket (ISO), or null if none. */
+  newestBucketAt: string | null;
+  /** Tradable items with a current sell price to compare. */
+  pricedItemCount: number;
+}
+
+export interface DeltaPage extends ToolPage<DeltaRow> {
+  history: DeltaHistorySummary;
+  /**
+   * True when no bucket exists at the requested window yet, so rows
+   * compare against the oldest bucket available instead. The
+   * reference-age column shows how old each comparison really is.
+   */
+  fallbackReference: boolean;
+}
 
 // --- Expected-value tables (bags / salvage / forge) ---------------------------
 
