@@ -37,8 +37,8 @@ import { defaultSleep, type Sleep } from "./rate-limiter.js";
 
 export const TREASURES_BASE_URL = "https://api.gw2treasures.com";
 
-/** The bulk container-contents endpoint accepts at most 1000 IDs. */
-export const MAX_TREASURES_IDS_PER_REQUEST = 1000;
+/** Bulk container-contents chunk size (live-verified safe range 200-250). */
+export const MAX_TREASURES_IDS_PER_REQUEST = 200;
 
 /** Environment variable holding the optional application API key. */
 export const TREASURES_API_KEY_ENV = "GW2TREASURES_API_KEY";
@@ -298,33 +298,45 @@ export class Gw2TreasuresClient {
   }
 
   /**
-   * Item IDs that have Mystic Forge recipes (`GET /items?mystic-forge`),
+   * Item IDs that have Mystic Forge recipes (`GET /items?mystic-forge=true`),
    * used to enumerate forge outputs without wiki name resolution.
    */
   async mysticForgeItemIds(
     options: { signal?: AbortSignal } = {},
   ): Promise<number[]> {
-    return this.#request("/items", itemIdsSchema, {
-      query: { "mystic-forge": "" },
-      signal: options.signal,
-    });
+    return this.#itemIds("mystic-forge", options.signal);
   }
 
   /**
    * Item IDs that have container contents
-   * (`GET /items?container-contents`).
+   * (`GET /items?container-contents=true`).
    */
   async containerItemIds(
     options: { signal?: AbortSignal } = {},
   ): Promise<number[]> {
-    return this.#request("/items", itemIdsSchema, {
-      query: { "container-contents": "" },
-      signal: options.signal,
-    });
+    return this.#itemIds("container-contents", options.signal);
+  }
+
+  /** Filtered item IDs; a 404 means no matches, i.e. an empty list. */
+  async #itemIds(
+    filter: "mystic-forge" | "container-contents",
+    signal: AbortSignal | undefined,
+  ): Promise<number[]> {
+    try {
+      return await this.#request("/items", itemIdsSchema, {
+        query: { [filter]: "true" },
+        signal,
+      });
+    } catch (error) {
+      if (error instanceof Gw2TreasuresHttpError && error.status === 404) {
+        return [];
+      }
+      throw error;
+    }
   }
 
   /**
-   * Contents of container items, chunked at 1000 IDs per request
+   * Contents of container items, chunked at 200 IDs per request
    * (`GET /items/bulk/container-contents?ids=...`). IDs the API does
    * not return (unknown item, or no recorded contents) are reported as
    * `missingIds` instead of failing the batch, mirroring the official
