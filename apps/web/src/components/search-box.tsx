@@ -117,7 +117,7 @@ export function SearchBox({ className }: { className?: string }) {
                   <Link
                     href={itemHref(item.id, item.name)}
                     onClick={() => setOpen(false)}
-                    className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-accent"
+                    className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm hover:bg-accent"
                   >
                     <ItemIcon icon={item.icon} size={24} />
                     <span
@@ -136,7 +136,7 @@ export function SearchBox({ className }: { className?: string }) {
                 <Link
                   href={`/items?q=${encodeURIComponent(debounced)}`}
                   onClick={() => setOpen(false)}
-                  className="block px-3 py-2 text-sm text-muted-foreground hover:bg-accent"
+                  className="flex min-h-11 items-center px-3 py-2 text-sm text-muted-foreground hover:bg-accent"
                 >
                   See all {query.data.total.toLocaleString("en-US")} results
                 </Link>

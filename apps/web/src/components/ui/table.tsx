@@ -12,7 +12,7 @@ export function Table({
   ...props
 }: TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full max-w-full overflow-x-auto overscroll-x-contain">
       <table
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
@@ -56,7 +56,7 @@ export function TableHead({
   return (
     <th
       className={cn(
-        "h-9 whitespace-nowrap px-3 text-left align-middle font-medium text-muted-foreground",
+        "h-10 whitespace-nowrap px-2 text-left align-middle font-medium text-muted-foreground sm:h-9 sm:px-3",
         className,
       )}
       {...props}
@@ -68,5 +68,10 @@ export function TableCell({
   className,
   ...props
 }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-3 py-2 align-middle", className)} {...props} />;
+  return (
+    <td
+      className={cn("px-2 py-2 align-middle sm:px-3", className)}
+      {...props}
+    />
+  );
 }

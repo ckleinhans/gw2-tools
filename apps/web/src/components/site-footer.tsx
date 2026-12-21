@@ -3,7 +3,7 @@ import { WikiAttribution } from "@/components/empty-state";
 export function SiteFooter() {
   return (
     <footer className="border-t">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-muted-foreground">
+      <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-2 break-words px-3 py-6 text-sm text-muted-foreground sm:px-4">
         <p>
           Unofficial fansite. Not affiliated with, endorsed, sponsored, or
           approved by ArenaNet LLC or NCSOFT Corporation. Game data via the

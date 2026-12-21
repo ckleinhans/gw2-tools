@@ -8,11 +8,13 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 pt-2">
-        <div className="flex h-11 items-center gap-3">
+      <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-1 px-3 pt-2 sm:px-4">
+        {/* On phones the search drops to its own full-width row
+            below the logo instead of squeezing next to it. */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:h-11 sm:flex-nowrap">
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2 font-semibold"
+            className="mr-auto flex min-h-11 shrink-0 items-center gap-2 font-semibold sm:mr-0 sm:min-h-0"
           >
             <Coins className="size-5 text-coin-gold" aria-hidden />
             <span>
@@ -22,7 +24,7 @@ export function SiteHeader() {
               </span>
             </span>
           </Link>
-          <SearchBox className="ml-auto w-full max-w-xs" />
+          <SearchBox className="order-3 w-full min-w-0 pb-1 sm:order-none sm:ml-auto sm:max-w-xs sm:pb-0" />
           <ThemeToggle />
         </div>
         <NavLinks />
