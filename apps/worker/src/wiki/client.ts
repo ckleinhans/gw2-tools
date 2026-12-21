@@ -80,6 +80,7 @@ export class WikiSmwClient implements WikiLike {
    */
   async askAll(query: string): Promise<WikiAskEntry[]> {
     const entries: WikiAskEntry[] = [];
+    const seenTitles = new Set<string>();
     let offset = 0;
     let pageSize = this.#pageSize;
     for (let page = 0; page < this.#maxPages; page++) {
@@ -110,6 +111,15 @@ export class WikiSmwClient implements WikiLike {
       const pageEntries = Array.isArray(parsed.data.query.results)
         ? []
         : Object.values(parsed.data.query.results);
+      // SMW wraps to the first page past its ~5000 offset cap instead
+      // of returning empty; a fully-seen page means we hit that cap.
+      if (
+        pageEntries.length > 0 &&
+        pageEntries.every((entry) => seenTitles.has(entry.fulltext))
+      ) {
+        return entries;
+      }
+      for (const entry of pageEntries) seenTitles.add(entry.fulltext);
       entries.push(...pageEntries);
       const continueOffset = parsed.data["query-continue-offset"];
       if (continueOffset !== undefined) {
