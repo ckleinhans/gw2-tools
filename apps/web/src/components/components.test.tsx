@@ -5,6 +5,7 @@ import { FreshnessLine } from "@/components/freshness";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { RankingsTable } from "@/components/rankings-table";
+import { SearchResults } from "@/components/search-results";
 import { Sparkline } from "@/components/sparkline";
 import {
   CheckboxField,
@@ -142,6 +143,43 @@ describe("table overlap regression (long item names)", () => {
     expect(html).toContain(
       'title="Berserker&#x27;s Seer Mantle of Infiltration"',
     );
+  });
+});
+
+describe("item search price cells", () => {
+  it("labels missing prices instead of leaving blank-looking cells", () => {
+    const base = {
+      type: "CraftingMaterial",
+      rarity: "Fine",
+      level: 0,
+      icon: null,
+      buyQuantity: null,
+      sellQuantity: null,
+    };
+    const html = renderToString(
+      <SearchResults
+        results={[
+          {
+            ...base,
+            id: 1,
+            name: "Account Bound Thing",
+            tradable: false,
+            buyPrice: null,
+            sellPrice: null,
+          },
+          {
+            ...base,
+            id: 2,
+            name: "Quiet Material",
+            tradable: true,
+            buyPrice: null,
+            sellPrice: 120,
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain("Not tradable");
+    expect(html).toContain("No buy orders");
   });
 });
 

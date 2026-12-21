@@ -84,7 +84,9 @@ export default async function ItemsPage({
           Look up any item in the game. Click through for its price history,
           what it costs to craft, and whether crafting or buying is cheaper. Buy
           order is what buyers are offering; sell listing is the cheapest one
-          for sale right now.
+          for sale right now. Priced tradable items come first; account-bound
+          items have no trading-post price and sit at the end unless you search
+          for them by name.
         </p>
         <FreshnessLine freshness={freshness} />
       </div>

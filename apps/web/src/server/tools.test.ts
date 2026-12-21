@@ -6,6 +6,7 @@ import { POST as craft } from "@/app/api/craft/route";
 import { GET as batch } from "@/app/api/items/batch/route";
 import { GET as tool } from "@/app/api/tools/[tool]/route";
 import { solveCraftList } from "@/server/tools-craft";
+import { searchItems } from "@/server/queries";
 import { listRecipes } from "@/server/tools-market";
 import { freshEmptyDb, freshSeededDb } from "@/test-utils";
 
@@ -31,6 +32,46 @@ async function toolData(path: string) {
 describe("tool API routes (pglite fixture)", () => {
   beforeAll(async () => {
     currentDb = await freshSeededDb();
+  });
+
+  it("item landing puts priced tradable items before unpriced and non-tradable", async () => {
+    // Fixture: Copper Ore is tradable but unpriced and alphabetically
+    // first among the priced rows; the script relic is non-tradable.
+    // The old alphabetical landing led with rows whose buy/sell
+    // columns were empty.
+    const landing = await searchItems(currentDb, {
+      q: "",
+      limit: 50,
+      offset: 0,
+      sort: "relevance",
+    });
+    const names = landing.results.map((row) => row.name);
+    expect(names.indexOf("Iron Ingot")).toBeLessThan(
+      names.indexOf("Copper Ore"),
+    );
+    expect(names.indexOf("Copper Ore")).toBeLessThan(
+      names.findIndex((name) => name.includes("Relic")),
+    );
+    expect(landing.results[0]?.sellPrice).not.toBeNull();
+    // Explicit sorts are honored even with an empty query (the old
+    // code silently fell back to alphabetical on the landing page).
+    const bySell = await searchItems(currentDb, {
+      q: "",
+      limit: 50,
+      offset: 0,
+      sort: "sell-price",
+    });
+    expect(bySell.results[0]?.name).toBe("Test Salvage Kit");
+    const byName = await searchItems(currentDb, {
+      q: "",
+      limit: 50,
+      offset: 0,
+      sort: "name",
+    });
+    const byNameNames = byName.results.map((row) => row.name);
+    expect(byNameNames.indexOf("Copper Ore")).toBeLessThan(
+      byNameNames.indexOf("Iron Ingot"),
+    );
   });
 
   it("recipes filters by discipline and marks the cheapest route", async () => {

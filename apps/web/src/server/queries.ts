@@ -141,8 +141,12 @@ interface SearchRow extends Record<string, unknown> {
 /**
  * Trigram search over lower(name): substring matches plus similarity
  * matches (typo tolerance), exact/prefix matches first. An empty query
- * browses alphabetically (search page landing); the API requires a
- * non-empty query. All values are bound parameters.
+ * is the search page landing: priced tradable items first (then
+ * tradable-but-unpriced, then non-tradable), alphabetical within each
+ * group, so the first screen has buy/sell prices instead of a wall of
+ * account-bound items with empty price columns. Explicit name and
+ * price sorts are honored with or without a query. All values are
+ * bound parameters.
  */
 export async function searchItems(
   db: Db | null,
@@ -157,17 +161,28 @@ export async function searchItems(
       ? sql`true`
       : sql`(lower(i.name) like ${`%${escapeLike(q)}%`} escape '\\'
              or lower(i.name) % ${q})`;
+  // Priced-and-tradable tier, used to deprioritize rows whose price
+  // columns would be empty without hiding them from search.
+  const pricedTier = sql`case
+    when i.tradable and (p.buy_price is not null or p.sell_price is not null)
+      then 0
+    when i.tradable then 1
+    else 2
+  end`;
   const orderClause =
-    params.sort === "name" || q === ""
-      ? sql`lower(i.name) asc, i.id asc`
-      : params.sort === "sell-price"
-        ? sql`p.sell_price desc nulls last, lower(i.name) asc, i.id asc`
-        : params.sort === "buy-price"
-          ? sql`p.buy_price desc nulls last, lower(i.name) asc, i.id asc`
-          : sql`(lower(i.name) = ${q}) desc,
-                (lower(i.name) like ${`${escapeLike(q)}%`} escape '\\') desc,
-                similarity(lower(i.name), ${q}) desc,
-                lower(i.name) asc, i.id asc`;
+    params.sort === "sell-price"
+      ? sql`p.sell_price desc nulls last, lower(i.name) asc, i.id asc`
+      : params.sort === "buy-price"
+        ? sql`p.buy_price desc nulls last, lower(i.name) asc, i.id asc`
+        : params.sort === "name"
+          ? sql`lower(i.name) asc, i.id asc`
+          : q === ""
+            ? sql`${pricedTier} asc, lower(i.name) asc, i.id asc`
+            : sql`(lower(i.name) = ${q}) desc,
+                  (lower(i.name) like ${`${escapeLike(q)}%`} escape '\\') desc,
+                  similarity(lower(i.name), ${q}) desc,
+                  ${pricedTier} asc,
+                  lower(i.name) asc, i.id asc`;
 
   const [rowsResult, countResult] = await Promise.all([
     db.execute<SearchRow>(sql`
