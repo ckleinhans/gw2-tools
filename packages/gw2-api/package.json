@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./treasures": "./src/treasures.ts",
+    "./treasures-crosscheck": "./src/treasures-crosscheck.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
