@@ -111,7 +111,7 @@ export default function TreasuresPage() {
           <li>
             <strong className="text-foreground">Container contents:</strong> for
             each bag, chest, or other container, the list of items and
-            currencies that can come out of it, cached in this site's database
+            currencies that can come out of it, cached in this site&rsquo;s database
             with its source recorded.
           </li>
           <li>
