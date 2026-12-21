@@ -107,9 +107,7 @@ export const recipeSchema = loose({
       })),
     ]),
   ),
-  guild_ingredients: z
-    .array(loose({ upgrade_id: id, count: id }))
-    .optional(),
+  guild_ingredients: z.array(loose({ upgrade_id: id, count: id })).optional(),
 }).transform((recipe) => {
   const { guild_ingredients, ...rest } = recipe;
   if (!guild_ingredients?.length) return rest;
