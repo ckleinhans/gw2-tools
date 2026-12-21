@@ -33,6 +33,9 @@ import {
   recipeSchema,
   subtokenSchema,
   tokenInfoSchema,
+  wizardsVaultListingSchema,
+  wizardsVaultObjectiveSchema,
+  wizardsVaultSchema,
   type Gw2Account,
   type Gw2Bank,
   type Gw2Character,
@@ -49,6 +52,9 @@ import {
   type Gw2Recipe,
   type Gw2Subtoken,
   type Gw2TokenInfo,
+  type Gw2WizardsVault,
+  type Gw2WizardsVaultListing,
+  type Gw2WizardsVaultObjective,
 } from "./schemas.js";
 
 /** The API accepts at most 200 IDs per bulk request. */
@@ -246,6 +252,87 @@ export class Gw2ApiClient {
 
   currenciesPage(options: PageOptions = {}): Promise<PageResult<Gw2Currency>> {
     return this.#page("/v2/currencies", currencySchema, options);
+  }
+
+  /**
+   * Current Wizard's Vault season (`/v2/wizardsvault`, public): title,
+   * start/end, and the listing/objective ids currently on offer. The
+   * bare listings/objectives endpoints also resolve ids from past
+   * seasons, so season membership comes from here.
+   */
+  async wizardsVault(
+    options: Gw2RequestOptions = {},
+  ): Promise<Gw2WizardsVault> {
+    const { data } = await this.#http.request(
+      "/v2/wizardsvault",
+      wizardsVaultSchema,
+      options,
+    );
+    return data as Gw2WizardsVault;
+  }
+
+  /** All Wizard's Vault listing IDs (`/v2/wizardsvault/listings`). */
+  wizardsVaultListingIds(options: Gw2RequestOptions = {}): Promise<number[]> {
+    return this.#ids("/v2/wizardsvault/listings", options);
+  }
+
+  /**
+   * Astral Reward listings by ID (`/v2/wizardsvault/listings?ids=...`):
+   * item, quantity, shelf (`Featured`/`Normal`/`Legacy`), and Astral
+   * Acclaim cost. No purchase limit is exposed by the public API.
+   */
+  wizardsVaultListings(
+    ids: readonly number[],
+    options: Gw2RequestOptions = {},
+  ): Promise<BulkResult<Gw2WizardsVaultListing>> {
+    return this.#bulk(
+      "/v2/wizardsvault/listings",
+      wizardsVaultListingSchema,
+      ids,
+      options,
+    );
+  }
+
+  wizardsVaultListingsPage(
+    options: PageOptions = {},
+  ): Promise<PageResult<Gw2WizardsVaultListing>> {
+    return this.#page(
+      "/v2/wizardsvault/listings",
+      wizardsVaultListingSchema,
+      options,
+    );
+  }
+
+  /** All Wizard's Vault objective IDs (`/v2/wizardsvault/objectives`). */
+  wizardsVaultObjectiveIds(options: Gw2RequestOptions = {}): Promise<number[]> {
+    return this.#ids("/v2/wizardsvault/objectives", options);
+  }
+
+  /**
+   * Wizard's Vault objectives by ID
+   * (`/v2/wizardsvault/objectives?ids=...`): title, track
+   * (`PvE`/`PvP`/`WvW`), and Astral Acclaim rewarded.
+   */
+  wizardsVaultObjectives(
+    ids: readonly number[],
+    options: Gw2RequestOptions = {},
+  ): Promise<BulkResult<Gw2WizardsVaultObjective>> {
+    return this.#bulk(
+      "/v2/wizardsvault/objectives",
+      wizardsVaultObjectiveSchema,
+      ids,
+      options,
+    );
+  }
+
+  wizardsVaultObjectivesPage(
+    options: PageOptions = {},
+  ): Promise<PageResult<Gw2WizardsVaultObjective>> {
+    return this.#page(
+      "/v2/wizardsvault/objectives",
+      wizardsVaultObjectiveSchema,
+      options,
+    );
   }
 
   /**

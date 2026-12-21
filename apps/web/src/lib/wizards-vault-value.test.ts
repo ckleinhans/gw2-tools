@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  summarizeVaultObjectives,
+  valueVaultListings,
+  type VaultListingInput,
+  type VaultPriceInput,
+} from "@/lib/wizards-vault-value";
+
+function listing(
+  partial: Partial<VaultListingInput> & { id: number },
+): VaultListingInput {
+  return {
+    itemId: partial.id * 10,
+    itemCount: 1,
+    type: "Normal",
+    cost: 100,
+    ...partial,
+  };
+}
+
+describe("valueVaultListings", () => {
+  it("values a stack at net proceeds after TP fees, per acclaim", () => {
+    // Sell listing 10,000c: list at 9,999c, fees are ceil(5%) = 500c
+    // and ceil(10%) = 1,000c, so one unit nets 8,499c. A stack of 2
+    // for 100 acclaim nets 16,998c = 169.98c per acclaim.
+    const rows = valueVaultListings(
+      [listing({ id: 1, itemCount: 2, cost: 100 })],
+      new Map([[10, { buyPrice: 9_000, sellPrice: 10_000 }]]),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      unitSellPrice: 10_000,
+      netValue: 16_998,
+      rank: 1,
+      unpricedReason: null,
+    });
+    expect(rows[0]?.copperPerAcclaim).toBeCloseTo(169.98, 10);
+  });
+
+  it("ranks by copper per acclaim, not by sticker cost or total value", () => {
+    const prices = new Map<number, VaultPriceInput>([
+      // Nets 8,499c for 100 acclaim = 84.99c/acclaim.
+      [10, { buyPrice: null, sellPrice: 10_000 }],
+      // Nets 8,499c for 50 acclaim = 169.98c/acclaim: same item value,
+      // half the cost, so it ranks first despite the smaller purchase.
+      [20, { buyPrice: null, sellPrice: 10_000 }],
+      // Bigger total (5 units) but worse rate: 42,495c / 1,000 = 42.5.
+      [30, { buyPrice: null, sellPrice: 10_000 }],
+    ]);
+    const rows = valueVaultListings(
+      [
+        listing({ id: 1, cost: 100 }),
+        listing({ id: 2, cost: 50 }),
+        listing({ id: 3, itemCount: 5, cost: 1_000 }),
+      ],
+      prices,
+    );
+    expect(rows.map((row) => [row.id, row.rank])).toEqual([
+      [2, 1],
+      [1, 2],
+      [3, 3],
+    ]);
+  });
+
+  it("breaks exact rate ties toward the larger total value", () => {
+    const prices = new Map<number, VaultPriceInput>([
+      [10, { buyPrice: null, sellPrice: 10_000 }],
+      [20, { buyPrice: null, sellPrice: 10_000 }],
+    ]);
+    const rows = valueVaultListings(
+      [
+        listing({ id: 1, cost: 100 }),
+        listing({ id: 2, itemCount: 2, cost: 200 }),
+      ],
+      prices,
+    );
+    // Both are 84.99c/acclaim; the 2-unit purchase moves more gold.
+    expect(rows.map((row) => row.id)).toEqual([2, 1]);
+  });
+
+  it("keeps unpriced listings after priced ones, with no rank", () => {
+    const rows = valueVaultListings(
+      [
+        listing({ id: 1, type: "Legacy", cost: 1_200 }),
+        listing({ id: 2, cost: 100 }),
+        listing({ id: 3, type: "Featured", cost: 500 }),
+        // Price row exists but nothing is listed for sale.
+        listing({ id: 4, cost: 35 }),
+        // Zero sell price is a cold-start artifact, not a value.
+        listing({ id: 5, cost: 10 }),
+      ],
+      new Map<number, VaultPriceInput>([
+        [20, { buyPrice: null, sellPrice: 10_000 }],
+        [40, { buyPrice: 500, sellPrice: null }],
+        [50, { buyPrice: null, sellPrice: 0 }],
+      ]),
+    );
+    // Priced first, then unpriced by shelf (Featured, Normal by cost,
+    // Legacy) — unpriced order carries no value judgment.
+    expect(rows.map((row) => row.id)).toEqual([2, 3, 5, 4, 1]);
+    expect(rows[0]?.rank).toBe(1);
+    for (const row of rows.slice(1)) {
+      expect(row.rank).toBeNull();
+      expect(row.netValue).toBeNull();
+      expect(row.copperPerAcclaim).toBeNull();
+      expect(row.unpricedReason).toBe("no-trading-post-price");
+    }
+  });
+
+  it("treats a non-positive cost or count as invalid, never dividing by it", () => {
+    const rows = valueVaultListings(
+      [listing({ id: 1, cost: 0 }), listing({ id: 2, itemCount: 0 })],
+      new Map<number, VaultPriceInput>([
+        [10, { buyPrice: null, sellPrice: 10_000 }],
+        [20, { buyPrice: null, sellPrice: 10_000 }],
+      ]),
+    );
+    expect(rows.every((row) => row.rank === null)).toBe(true);
+    expect(rows.every((row) => row.unpricedReason === "invalid-listing")).toBe(
+      true,
+    );
+  });
+
+  it("handles an empty season", () => {
+    expect(valueVaultListings([], new Map())).toEqual([]);
+  });
+});
+
+describe("summarizeVaultObjectives", () => {
+  it("counts objectives and distinct rewards per track", () => {
+    const summary = summarizeVaultObjectives([
+      { id: 1, title: "Daily A", track: "PvE", acclaim: 10 },
+      { id: 2, title: "Daily B", track: "PvE", acclaim: 10 },
+      { id: 3, title: "Weekly A", track: "PvE", acclaim: 50 },
+      { id: 4, title: "Daily C", track: "WvW", acclaim: 10 },
+      { id: 5, title: "Special", track: "PvE", acclaim: 500 },
+    ]);
+    expect(summary).toEqual([
+      { track: "PvE", count: 4, acclaimRewards: [10, 50, 500] },
+      { track: "WvW", count: 1, acclaimRewards: [10] },
+    ]);
+    expect(summarizeVaultObjectives([])).toEqual([]);
+  });
+});
