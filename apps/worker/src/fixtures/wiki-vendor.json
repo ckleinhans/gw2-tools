@@ -1,29 +1,53 @@
 {
   "query": {
     "results": {
-      "Gift of Craftsmanship#vendor1": {
-        "fulltext": "Gift of Craftsmanship#vendor1",
+      "Ash Legion Provisioner#vendor1": {
+        "fulltext": "Ash Legion Provisioner#vendor1",
         "printouts": {
-          "Has cost": [[50, { "fulltext": "Provisioner Token" }]],
-          "Has vendor": [{ "fulltext": "Ash Legion Provisioner" }]
-        }
-      },
-      "Multi Cost Item#vendor1": {
-        "fulltext": "Multi Cost Item#vendor1",
-        "printouts": {
-          "Has cost": [
-            [10, { "fulltext": "Laurel" }],
-            [5000, { "fulltext": "Coin" }]
+          "Sells item": [{ "fulltext": "Gift of Craftsmanship" }],
+          "Has vendor": [{ "fulltext": "Ash Legion Provisioner" }],
+          "Has item cost": [
+            {
+              "Has item value": { "item": ["50"] },
+              "Has item currency": { "item": ["Provisioner Token"] }
+            }
           ],
-          "Has vendor": [{ "fulltext": "Some Vendor" }]
+          "Has coin cost": [],
+          "Has item quantity": [1]
         }
       },
-      "Obsidian Shard#vendor1": {
-        "fulltext": "Obsidian Shard#vendor1",
+      "Some Vendor#vendor1": {
+        "fulltext": "Some Vendor#vendor1",
         "printouts": {
-          "Has cost": ["3 Laurel"],
-          "Has quantity": [3],
-          "Has vendor": [{ "fulltext": "Laurel Merchant" }]
+          "Sells item": [{ "fulltext": "Multi Cost Item" }],
+          "Has vendor": [{ "fulltext": "Some Vendor" }],
+          "Has item cost": [
+            {
+              "Has item value": { "item": ["10"] },
+              "Has item currency": { "item": ["Laurel"] }
+            },
+            {
+              "Has item value": { "item": ["5000"] },
+              "Has item currency": { "item": ["Coin"] }
+            }
+          ],
+          "Has coin cost": [],
+          "Has item quantity": [1]
+        }
+      },
+      "Laurel Merchant#vendor1": {
+        "fulltext": "Laurel Merchant#vendor1",
+        "printouts": {
+          "Sells item": [{ "fulltext": "Obsidian Shard" }],
+          "Has vendor": [{ "fulltext": "Laurel Merchant" }],
+          "Has item cost": [
+            {
+              "Has item value": { "item": ["3"] },
+              "Has item currency": { "item": ["Laurel"] }
+            }
+          ],
+          "Has coin cost": [],
+          "Has item quantity": [3]
         }
       }
     }
