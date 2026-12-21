@@ -1,4 +1,5 @@
 import {
+  containerContents,
   containerDrops,
   forgeIngredients,
   forgeRecipes,
@@ -195,7 +196,7 @@ describe("sync-wiki", () => {
     const result = await syncWiki(ctx, { wikiMinCounts: TEST_MIN });
     // Forge 3 + vendor 2 + container 1 (Glob of Ectoplasm drop resolves,
     // Vial of Powerful Blood resolves => 2 container rows).
-    expect(result.rowsProcessed).toBe(3 + 2 + 2);
+    expect(result.rowsProcessed).toBe(3 + 2 + 2 + 2); // + wiki-fallback contents
     expect(await db.select().from(forgeRecipes)).toHaveLength(3);
     expect(await db.select().from(forgeIngredients)).toHaveLength(4 + 4 + 2);
     const offers = await db.select().from(vendorOffers);
@@ -279,5 +280,83 @@ describe("sync-wiki", () => {
     );
     expect(await db.select().from(vendorOffers)).toHaveLength(3);
     expect(await db.select().from(forgeRecipes)).toHaveLength(3);
+  });
+
+  it("gw2treasures primary for forge/contents, wiki fallback uncovered", async () => {
+    const db = await wikiDb();
+    const ctx = fakeContext(db, {
+      wiki: fakeWiki({
+        "Mystic forge": entries(forgeFixture),
+        Vendor: entries(vendorFixture),
+        Container: entries(containerFixture),
+      }),
+      treasures: {
+        mysticForgeItemIds: async () => [1],
+        containerItemIds: async () => [12],
+        mysticForgeRecipes: async () => [
+          {
+            outputItemId: 1,
+            outputQuantity: 1,
+            ingredients: [{ itemId: 3, quantity: 1 }],
+          },
+        ],
+        containerContents: async () => ({
+          items: [
+            {
+              id: 12,
+              contents: [
+                {
+                  type: "Item" as const,
+                  id: 13,
+                  quantity: 2,
+                  chance: "Chance",
+                },
+                { type: "Currency" as const, id: 2, min: 10, max: 20 },
+              ],
+            },
+          ],
+          missingIds: [],
+        }),
+      },
+    });
+    const result = await syncWiki(ctx, { wikiMinCounts: TEST_MIN });
+    const forge = await db.select().from(forgeRecipes);
+    // Treasures recipe for Mystic Clover replaces its 2 wiki recipes;
+    // Gift of Might wiki recipe remains as fallback.
+    expect(forge).toHaveLength(2);
+    expect(forge.map((row) => row.source).sort()).toEqual([
+      "gw2treasures",
+      "wiki",
+    ]);
+    const contents = await db.select().from(containerContents);
+    expect(contents).toHaveLength(2);
+    expect(contents.every((row) => row.source === "gw2treasures")).toBe(true);
+    expect(contents.find((row) => row.currencyId === "karma")).toMatchObject({
+      quantityMin: 10,
+      quantityMax: 20,
+    });
+    expect(result.details.treasures).toMatchObject({ configured: true });
+  });
+
+  it("treasures failure falls back to wiki", async () => {
+    const db = await wikiDb();
+    const ctx = fakeContext(db, {
+      wiki: fakeWiki({
+        "Mystic forge": entries(forgeFixture),
+        Vendor: entries(vendorFixture),
+        Container: entries(containerFixture),
+      }),
+      treasures: {
+        mysticForgeItemIds: async () => {
+          throw new Error("boom");
+        },
+        containerItemIds: async () => [],
+        mysticForgeRecipes: async () => [],
+        containerContents: async () => ({ items: [], missingIds: [] }),
+      },
+    });
+    const result = await syncWiki(ctx, { wikiMinCounts: TEST_MIN });
+    expect(await db.select().from(forgeRecipes)).toHaveLength(3);
+    expect(result.details.treasures).toMatchObject({ fallback: "wiki" });
   });
 });
