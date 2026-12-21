@@ -12,6 +12,8 @@ import {
   NoteCallout,
   Pagination,
   ToolHeader,
+  listCellClassName,
+  nameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
@@ -159,7 +161,7 @@ export default async function BagsPage({
               <TableBody>
                 {page.rows.map((row) => (
                   <TableRow key={`${row.containerItemId}-${row.source}`}>
-                    <TableCell className="max-w-0">
+                    <TableCell className={nameCellClassName}>
                       <ItemLink
                         id={row.containerItemId}
                         name={row.name}
@@ -170,7 +172,7 @@ export default async function BagsPage({
                         source: {row.source}
                       </p>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={listCellClassName}>
                       <DropsDetails drops={row.drops} />
                       {row.unpricedDrops > 0 && (
                         <Badge variant="warning" className="mt-1">

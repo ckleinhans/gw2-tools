@@ -12,6 +12,8 @@ import {
   Pagination,
   PercentCell,
   ToolHeader,
+  listCellClassName,
+  nameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
@@ -217,7 +219,7 @@ export default async function RecipesPage({
               <TableBody>
                 {page.rows.map((row) => (
                   <TableRow key={row.recipeId}>
-                    <TableCell className="max-w-0">
+                    <TableCell className={nameCellClassName}>
                       <div className="flex flex-wrap items-center gap-2">
                         <ItemLink
                           id={row.outputItemId}
@@ -253,7 +255,7 @@ export default async function RecipesPage({
                         · {row.minRating}
                       </span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={listCellClassName}>
                       <IngredientsList ingredients={row.ingredients} />
                     </TableCell>
                     <TableCell className="text-right">

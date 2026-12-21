@@ -4,7 +4,12 @@ import { EmptyState, WikiAttribution } from "@/components/empty-state";
 import { GemConverter } from "@/components/gem-converter";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import { NoteCallout, PercentCell, ToolHeader } from "@/components/tool-ui";
+import {
+  NoteCallout,
+  PercentCell,
+  ToolHeader,
+  nameCellClassName,
+} from "@/components/tool-ui";
 import {
   Card,
   CardContent,
@@ -207,7 +212,7 @@ export default async function ExchangePage() {
                     <TableCell className="text-muted-foreground">
                       {row.vendorName ?? "—"}
                     </TableCell>
-                    <TableCell className="max-w-0">
+                    <TableCell className={nameCellClassName}>
                       <ItemLink
                         id={row.itemId}
                         name={row.itemName}

@@ -12,6 +12,8 @@ import {
   IngredientsList,
   Pagination,
   ToolHeader,
+  listCellClassName,
+  nameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Input } from "@/components/ui/input";
@@ -171,7 +173,7 @@ export default async function ForgePage({
                 <TableBody>
                   {page.rows.map((row) => (
                     <TableRow key={row.forgeRecipeId}>
-                      <TableCell className="max-w-0">
+                      <TableCell className={nameCellClassName}>
                         <div className="flex flex-wrap items-center gap-2">
                           <ItemLink
                             id={row.outputItemId}
@@ -195,7 +197,7 @@ export default async function ForgePage({
                           </p>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className={listCellClassName}>
                         <IngredientsList ingredients={row.ingredients} />
                       </TableCell>
                       <TableCell className="text-right">

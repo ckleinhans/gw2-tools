@@ -39,12 +39,26 @@ export function ToolHeader({
       <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">
         {title}
       </h1>
-      <p className="max-w-3xl text-muted-foreground">{description}</p>
+      <p className="w-full text-muted-foreground">{description}</p>
       <FreshnessLine freshness={freshness} />
       {children}
     </div>
   );
 }
+
+/**
+ * Item-name table cells. Auto table layout plus a truncating ItemLink
+ * will happily shrink a name column to the icon plus one character if
+ * the cell only caps its width (the old max-w-0 pattern), because the
+ * nowrap money/header columns claim their width first. A real minimum
+ * keeps names readable; truncation with an ellipsis only kicks in
+ * past the maximum. RankingsTable is the exception: it uses fixed
+ * layout with a colgroup, where max-w-0 is correct.
+ */
+export const nameCellClassName = "min-w-56 max-w-80";
+
+/** Ingredient/drop list cells: same squeeze risk, slightly narrower. */
+export const listCellClassName = "min-w-48 max-w-72";
 
 export const selectClassName =
   "h-11 max-w-full rounded-md border border-input bg-background px-2 text-base sm:h-9 sm:text-sm";

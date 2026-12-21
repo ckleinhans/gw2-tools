@@ -12,6 +12,7 @@ import {
   Pagination,
   PercentCell,
   ToolHeader,
+  nameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Input } from "@/components/ui/input";
@@ -205,7 +206,7 @@ export default async function SpreadPage({
               <TableBody>
                 {page.rows.map((row) => (
                   <TableRow key={row.itemId}>
-                    <TableCell className="max-w-0">
+                    <TableCell className={nameCellClassName}>
                       <ItemLink
                         id={row.itemId}
                         name={row.name}

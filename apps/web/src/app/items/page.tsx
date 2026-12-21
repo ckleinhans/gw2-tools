@@ -80,7 +80,7 @@ export default async function ItemsPage({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight">Items</h1>
-        <p className="max-w-3xl text-muted-foreground">
+        <p className="w-full text-muted-foreground">
           Look up any item in the game. Click through for its price history,
           what it costs to craft, and whether crafting or buying is cheaper. Buy
           order is what buyers are offering; sell listing is the cheapest one

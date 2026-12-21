@@ -10,6 +10,9 @@ import {
   CheckboxField,
   FilterForm,
   Pagination,
+  ToolHeader,
+  listCellClassName,
+  nameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
@@ -23,6 +26,7 @@ import {
   itemHref,
   parseItemSegment,
 } from "@/lib/format";
+import { UNAVAILABLE_FRESHNESS } from "@/lib/types";
 
 describe("money formatting (gold/silver/copper)", () => {
   it("formats plain text with padding rules", () => {
@@ -138,6 +142,30 @@ describe("table overlap regression (long item names)", () => {
     expect(html).toContain(
       'title="Berserker&#x27;s Seer Mantle of Infiltration"',
     );
+  });
+});
+
+describe("name column + intro width (screenshot regressions)", () => {
+  it("gives name and list cells a real minimum width, never max-w-0", () => {
+    // max-w-0 on an auto-layout table cell lets the column shrink to
+    // the icon plus one character; the minimum is the actual fix.
+    expect(nameCellClassName).toContain("min-w-56");
+    expect(nameCellClassName).toContain("max-w-80");
+    expect(nameCellClassName).not.toContain("max-w-0");
+    expect(listCellClassName).toContain("min-w-48");
+    expect(listCellClassName).not.toContain("max-w-0");
+  });
+
+  it("renders the tool intro at full content width", () => {
+    const html = renderToString(
+      <ToolHeader
+        title="Recipes"
+        description="Intro copy."
+        freshness={UNAVAILABLE_FRESHNESS}
+      />,
+    );
+    expect(html).toContain("w-full text-muted-foreground");
+    expect(html).not.toContain("max-w-3xl");
   });
 });
 
