@@ -69,7 +69,7 @@ primary sources from `@gw2-tools/gw2-api/treasures-crosscheck`) wraps the
 community
 [gw2treasures.com API](https://en.gw2treasures.com/dev/api) for data the
 official API does not carry: container contents
-(`containerContents(ids)`, chunked at 1000 IDs per request) and Mystic
+(`containerContents(ids)`, chunked at 200 IDs per request) and Mystic
 Forge recipes for an item (`mysticForgeRecipes(itemId)`). It needs an
 application API key, read server-side only from `GW2TREASURES_API_KEY`;
 `createTreasuresClientFromEnv()` returns `null` when the variable is
