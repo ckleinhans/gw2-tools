@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { z } from "zod";
 
-import { EmptyState, WikiAttribution } from "@/components/empty-state";
+import { ToolEmptyState, WikiAttribution } from "@/components/empty-state";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
@@ -75,7 +75,7 @@ export default async function BagsPage({
           limit: PAGE_SIZE,
           offset,
         }),
-      { rows: [], total: 0, limit: PAGE_SIZE, offset },
+      { rows: [], total: 0, limit: PAGE_SIZE, offset, datasetEmpty: true },
     ),
     safe("freshness", () => getFreshness(db), UNAVAILABLE_FRESHNESS),
   ]);
@@ -131,19 +131,14 @@ export default async function BagsPage({
       </FilterForm>
 
       {page.total === 0 ? (
-        <EmptyState
-          title={
-            freshness.status !== "ok"
-              ? "No container data yet"
-              : "No containers match"
-          }
-        >
-          {freshness.status === "unavailable"
-            ? "Can't reach the database right now. Try again in a bit."
-            : freshness.status === "empty"
-              ? "Bag drop data has not loaded yet."
-              : "Try a different search, or clear the profitable-only filter."}
-        </EmptyState>
+        <ToolEmptyState
+          freshnessStatus={freshness.status}
+          datasetEmpty={page.datasetEmpty}
+          noDataTitle="No container data yet"
+          noDataMessage="Bag and container drop data has not loaded yet. Rows appear once container contents are imported and priced."
+          noMatchTitle="No containers match"
+          noMatchMessage="Try a different search, or clear the profitable-only filter."
+        />
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border">

@@ -152,8 +152,10 @@ export default async function ItemsPage({
           {freshness.status === "unavailable"
             ? "Can't reach the database right now. Try again in a bit."
             : freshness.status === "empty"
-              ? "No items loaded yet. They show up once the catalog is in."
-              : "Nothing matched. Try fewer words, or check the spelling."}
+              ? "No items loaded yet. They show up once the item catalog is imported; prices follow once trading-post prices are recorded."
+              : params.tradable
+                ? "Nothing tradable matched. The item may exist but be account-bound: uncheck \u201cTradable only\u201d, try fewer words, or check the spelling."
+                : "Nothing matched. Try fewer words, or check the spelling."}
         </EmptyState>
       ) : (
         <>

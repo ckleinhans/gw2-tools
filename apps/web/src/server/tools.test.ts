@@ -106,9 +106,14 @@ describe("tool API routes (pglite fixture)", () => {
       .set({ recipeId: null, costToCraft: null, profit: null })
       .where(eq(computedCosts.itemId, 19683));
     const base = { q: "", sort: "profit" as const, limit: 50, offset: 0 };
-    expect((await listRecipes(db, { ...base, cheapestOnly: true })).total).toBe(
-      0,
-    );
+    const cheapestOnly = await listRecipes(db, {
+      ...base,
+      cheapestOnly: true,
+    });
+    expect(cheapestOnly.total).toBe(0);
+    // Recipes exist, so this empty page is a default-filter/compute
+    // state, not a missing dataset; the empty state must say so.
+    expect(cheapestOnly.datasetEmpty).toBe(false);
     const all = await listRecipes(db, { ...base, cheapestOnly: false });
     expect(all.total).toBe(1);
     expect(all.rows[0]).toMatchObject({
@@ -524,8 +529,12 @@ describe("tool API routes (empty / unconfigured database)", () => {
       const { response, body } = await toolData(`/api/tools/${name}`);
       expect(response.status, name).toBe(200);
       expect(body.data.total, name).toBe(0);
+      expect(body.data.datasetEmpty, name).toBe(true);
       expect(body.freshness.status).toBe("empty");
     }
+    const delta = await toolData("/api/tools/delta");
+    expect(delta.body.data.history.oldestBucketAt).toBeNull();
+    expect(delta.body.data.fallbackReference).toBe(false);
     const salvage = await toolData("/api/tools/salvage");
     expect(salvage.body.data.datasetEmpty).toBe(true);
     const exchange = await toolData("/api/tools/exchange");

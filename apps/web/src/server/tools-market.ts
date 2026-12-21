@@ -84,7 +84,7 @@ export async function listRecipes(
   params: RecipeParams,
 ): Promise<ToolPage<RecipeRow>> {
   const { limit, offset } = params;
-  if (!db) return { rows: [], total: 0, limit, offset };
+  if (!db) return { rows: [], total: 0, limit, offset, datasetEmpty: true };
   const clauses = [nameMatch(params.q)];
   if (params.discipline) {
     clauses.push(
@@ -111,7 +111,7 @@ export async function listRecipes(
             ? sql`c.cost_to_craft asc nulls last, r.id asc`
             : sql`c.profit desc nulls last, r.id asc`;
 
-  const [rowsResult, countResult] = await Promise.all([
+  const [rowsResult, countResult, datasetResult] = await Promise.all([
     db.execute<RecipeSqlRow>(sql`
       select r.id as recipe_id, r.type, r.output_item_id, r.output_count,
              r.min_rating, r.disciplines, r.flags,
@@ -134,6 +134,14 @@ export async function listRecipes(
       join items i on i.id = r.output_item_id
       left join computed_costs c on c.item_id = i.id
       where ${where}
+    `),
+    // Unfiltered dataset size, so an empty page can tell "no recipes
+    // loaded" apart from "filters (or the cheapest-route default,
+    // before compute runs) matched nothing".
+    db.execute<{ total: number }>(sql`
+      select count(*)::int as total
+      from recipes r
+      join items i on i.id = r.output_item_id
     `),
   ]);
 
@@ -174,6 +182,7 @@ export async function listRecipes(
     total: countResult.rows[0]?.total ?? 0,
     limit,
     offset,
+    datasetEmpty: (datasetResult.rows[0]?.total ?? 0) === 0,
   };
 }
 
@@ -216,7 +225,7 @@ export async function listSpread(
   params: SpreadParams,
 ): Promise<ToolPage<SpreadRow>> {
   const { limit, offset } = params;
-  if (!db) return { rows: [], total: 0, limit, offset };
+  if (!db) return { rows: [], total: 0, limit, offset, datasetEmpty: true };
   const clauses = [nameMatch(params.q)];
   if (params.profitableOnly) clauses.push(sql`s.profit > 0`);
   if (params.minProfit !== undefined) {
@@ -263,7 +272,7 @@ export async function listSpread(
       from derived
     )
   `;
-  const [rowsResult, countResult] = await Promise.all([
+  const [rowsResult, countResult, datasetResult] = await Promise.all([
     db.execute<SpreadSqlRow>(sql`
       ${base}
       select s.item_id, s.name, s.icon, s.rarity,
@@ -288,6 +297,12 @@ export async function listSpread(
       from s
       join items i on i.id = s.item_id
       where ${where}
+    `),
+    // Priced tradable items before filters: distinguishes "no prices
+    // yet" from "nothing profitable under these filters".
+    db.execute<{ total: number }>(sql`
+      ${base}
+      select count(*)::int as total from s
     `),
   ]);
 
@@ -317,6 +332,7 @@ export async function listSpread(
     total: countResult.rows[0]?.total ?? 0,
     limit,
     offset,
+    datasetEmpty: (datasetResult.rows[0]?.total ?? 0) === 0,
   };
 }
 

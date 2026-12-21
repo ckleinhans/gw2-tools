@@ -1,6 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { ToolEmptyState, emptyReason } from "@/components/empty-state";
 import { FreshnessLine } from "@/components/freshness";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
@@ -204,6 +205,39 @@ describe("name column + intro width (screenshot regressions)", () => {
     );
     expect(html).toContain("w-full text-muted-foreground");
     expect(html).not.toContain("max-w-3xl");
+  });
+});
+
+describe("tool empty states", () => {
+  it("distinguishes no-data from no-match and unavailable", () => {
+    expect(
+      emptyReason({ freshnessStatus: "unavailable", datasetEmpty: true }),
+    ).toBe("unavailable");
+    // Catalog loaded (freshness ok) but this tool's dataset has not:
+    // the old pages blamed the filters for this.
+    expect(emptyReason({ freshnessStatus: "ok", datasetEmpty: true })).toBe(
+      "no-data",
+    );
+    expect(emptyReason({ freshnessStatus: "empty" })).toBe("no-data");
+    expect(emptyReason({ freshnessStatus: "ok", datasetEmpty: false })).toBe(
+      "no-match",
+    );
+  });
+
+  it("renders the no-data copy with what fills the table", () => {
+    const html = renderToString(
+      <ToolEmptyState
+        freshnessStatus="ok"
+        datasetEmpty
+        noDataTitle="No forge recipes yet"
+        noDataMessage="Rows appear once forge recipes are imported."
+        noMatchTitle="No forge recipes match"
+        noMatchMessage="Clear the filter."
+      />,
+    );
+    expect(html).toContain("No forge recipes yet");
+    expect(html).toContain("Rows appear once forge recipes are imported.");
+    expect(html).not.toContain("Clear the filter.");
   });
 });
 

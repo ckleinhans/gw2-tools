@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { z } from "zod";
 
-import { EmptyState, WikiAttribution } from "@/components/empty-state";
+import { ToolEmptyState, WikiAttribution } from "@/components/empty-state";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
@@ -168,19 +168,14 @@ export default async function SalvagePage({
       </FilterForm>
 
       {page.total === 0 ? (
-        <EmptyState
-          title={
-            page.datasetEmpty
-              ? "No salvage data yet"
-              : "No salvage groups match"
-          }
-        >
-          {freshness.status === "unavailable"
-            ? "Can't reach the database right now. Try again in a bit."
-            : page.datasetEmpty
-              ? "This fills in once salvage yield research is imported; see the data-gap note above."
-              : "Try widening the rarity or profit filters."}
-        </EmptyState>
+        <ToolEmptyState
+          freshnessStatus={freshness.status}
+          datasetEmpty={page.datasetEmpty}
+          noDataTitle="No salvage data yet"
+          noDataMessage="This fills in once salvage yield research is imported; see the data-gap note above. Until then there is nothing to value, which is a data gap, not a filter problem."
+          noMatchTitle="No salvage groups match"
+          noMatchMessage="Try widening the rarity or profit filters, or clear the search."
+        />
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border">

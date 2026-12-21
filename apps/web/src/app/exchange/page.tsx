@@ -134,7 +134,7 @@ export default async function ExchangePage() {
           <EmptyState title="No currency values yet">
             {freshness.status === "unavailable"
               ? "Can't reach the database right now. Try again in a bit."
-              : "Currency values show up once prices are in and crunched."}
+              : "Currency values show up once trading-post prices are in and the compute cycle has valued each currency through its best conversion route. Until then there is nothing to convert with, which is a data gap, not a filter."}
           </EmptyState>
         ) : (
           <div className="overflow-hidden rounded-xl border">
@@ -190,8 +190,9 @@ export default async function ExchangePage() {
         </h2>
         {data.vendorRoutes.length === 0 ? (
           <EmptyState title="No vendor routes yet">
-            Vendor offers appear here after wiki ingestion; routes need a priced
-            output item to value.
+            {freshness.status === "unavailable"
+              ? "Can't reach the database right now. Try again in a bit."
+              : "No vendor conversion can be valued yet. Routes appear once vendor offers are imported and the items they give have trading-post prices."}
           </EmptyState>
         ) : (
           <div className="overflow-hidden rounded-xl border">

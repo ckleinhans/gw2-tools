@@ -163,7 +163,13 @@ export async function listContainers(
   params: ContainerParams,
 ): Promise<ToolPage<ContainerRow>> {
   if (!db)
-    return { rows: [], total: 0, limit: params.limit, offset: params.offset };
+    return {
+      rows: [],
+      total: 0,
+      limit: params.limit,
+      offset: params.offset,
+      datasetEmpty: true,
+    };
   const [dropRows, metadata, currencyNames] = await Promise.all([
     db
       .select()
@@ -240,7 +246,10 @@ export async function listContainers(
             (a.profit ?? Number.NEGATIVE_INFINITY) ||
           a.containerItemId - b.containerItemId,
   );
-  return paginate(filtered, params.limit, params.offset);
+  return {
+    ...paginate(filtered, params.limit, params.offset),
+    datasetEmpty: dropRows.length === 0,
+  };
 }
 
 // --- Salvage ------------------------------------------------------------------
@@ -462,14 +471,26 @@ export async function listForge(
   params: ForgeParams,
 ): Promise<ToolPage<ForgeRow>> {
   if (!db)
-    return { rows: [], total: 0, limit: params.limit, offset: params.offset };
+    return {
+      rows: [],
+      total: 0,
+      limit: params.limit,
+      offset: params.offset,
+      datasetEmpty: true,
+    };
   const [recipeRows, metadata, currencyNames] = await Promise.all([
     db.select().from(forgeRecipes).orderBy(asc(forgeRecipes.id)).limit(5_000),
     getComputeMetadata(db),
     loadCurrencyNames(db),
   ]);
   if (recipeRows.length === 0) {
-    return { rows: [], total: 0, limit: params.limit, offset: params.offset };
+    return {
+      rows: [],
+      total: 0,
+      limit: params.limit,
+      offset: params.offset,
+      datasetEmpty: true,
+    };
   }
   const ingredientRows = await db
     .select()
@@ -579,7 +600,10 @@ export async function listForge(
             (a.profit ?? Number.NEGATIVE_INFINITY) ||
           a.forgeRecipeId - b.forgeRecipeId,
   );
-  return paginate(filtered, params.limit, params.offset);
+  return {
+    ...paginate(filtered, params.limit, params.offset),
+    datasetEmpty: false,
+  };
 }
 
 // --- Exchange -------------------------------------------------------------------

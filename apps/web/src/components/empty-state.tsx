@@ -26,6 +26,63 @@ export function EmptyState({
   );
 }
 
+export type EmptyReason = "unavailable" | "no-data" | "no-match";
+
+/**
+ * Why a tool table is empty. Freshness alone only knows whether the
+ * item catalog loaded, so pages used to tell people to widen their
+ * filters when the real reason was that this tool's dataset (wiki
+ * drops, forge recipes, prices, computed costs) had not landed yet.
+ * datasetEmpty comes from the query itself: no rows exist before
+ * filters are applied.
+ */
+export function emptyReason({
+  freshnessStatus,
+  datasetEmpty,
+}: {
+  freshnessStatus: string;
+  datasetEmpty?: boolean | undefined;
+}): EmptyReason {
+  if (freshnessStatus === "unavailable") return "unavailable";
+  if (datasetEmpty || freshnessStatus === "empty") return "no-data";
+  return "no-match";
+}
+
+/**
+ * Shared empty state for tool tables: unavailable, dataset-not-loaded
+ * (say what fills it), or filters-matched-nothing (say what to
+ * change). Never a bare empty table.
+ */
+export function ToolEmptyState({
+  freshnessStatus,
+  datasetEmpty,
+  noDataTitle,
+  noDataMessage,
+  noMatchTitle,
+  noMatchMessage,
+}: {
+  freshnessStatus: string;
+  datasetEmpty?: boolean | undefined;
+  noDataTitle: string;
+  noDataMessage: ReactNode;
+  noMatchTitle: string;
+  noMatchMessage: ReactNode;
+}) {
+  const reason = emptyReason({ freshnessStatus, datasetEmpty });
+  if (reason === "unavailable") {
+    return (
+      <EmptyState title="Data unavailable">
+        Can&apos;t reach the database right now. Try again in a bit.
+      </EmptyState>
+    );
+  }
+  return reason === "no-data" ? (
+    <EmptyState title={noDataTitle}>{noDataMessage}</EmptyState>
+  ) : (
+    <EmptyState title={noMatchTitle}>{noMatchMessage}</EmptyState>
+  );
+}
+
 /**
  * Attribution for wiki-sourced data (forge/vendor/container/salvage),
  * shown wherever such rows render. GW2 Wiki content is GFDL-licensed.
