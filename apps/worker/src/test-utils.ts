@@ -150,6 +150,7 @@ export function fakeContext(
     db,
     api: fakeApi(),
     wiki: fakeWiki({}),
+    treasures: null,
     now: () => new Date("2026-12-20T12:34:56.000Z"),
     log: () => {},
     ...overrides,
