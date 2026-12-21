@@ -7,6 +7,7 @@ import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { RankingsTable } from "@/components/rankings-table";
 import { SearchResults } from "@/components/search-results";
+import { SiteMark } from "@/components/site-mark";
 import { Sparkline } from "@/components/sparkline";
 import {
   CheckboxField,
@@ -393,5 +394,17 @@ describe("mobile-friendly layout", () => {
       />,
     );
     expect(pages).toContain("h-10");
+  });
+});
+
+describe("site mark", () => {
+  it("renders the same coin-chart artwork as the favicon", () => {
+    const html = renderToString(<SiteMark />);
+    expect(html).toContain('data-testid="site-mark"');
+    expect(html).toContain('viewBox="0 0 64 64"');
+    expect(html).toContain('fill="#20242e"');
+    expect(html).toContain('fill="#e8b33d"');
+    expect(html).toContain('points="23,39 29,32 33,35 41,25"');
+    expect(html).toContain('aria-hidden="true"');
   });
 });
