@@ -225,10 +225,41 @@ export const containerDrops = pgTable(
     currencyId: text("currency_id").references(() => currencies.id),
     averageCount: doublePrecision("average_count").notNull(),
     sampleSize: integer("sample_size"),
-    source: text("source").notNull(), // wiki | curated | estimate
+    source: text("source").notNull(), // wiki | curated | estimate (yields)
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
   (t) => [index("container_drops_container_idx").on(t.containerItemId)],
+);
+
+/**
+ * What can come out of a container (presence, not probability).
+ * Primary source is gw2treasures (`source = 'gw2treasures'`, chance
+ * Chance/Choice/Guaranteed); wiki fallback rows use chance 'Unknown'.
+ * Expected-value yields stay in `container_drops`, since contents
+ * carry no drop rates.
+ */
+export const containerContents = pgTable(
+  "container_contents",
+  {
+    id: serial("id").primaryKey(),
+    containerItemId: integer("container_item_id")
+      .notNull()
+      .references(() => items.id),
+    dropItemId: integer("drop_item_id").references(() => items.id),
+    currencyId: text("currency_id").references(() => currencies.id),
+    chance: text("chance").notNull(), // Chance | Choice | Guaranteed | Unknown
+    quantityMin: integer("quantity_min").notNull().default(1),
+    quantityMax: integer("quantity_max").notNull().default(1),
+    source: text("source").notNull(), // gw2treasures | wiki
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("container_contents_container_idx").on(t.containerItemId),
+    check(
+      "container_content_xor",
+      sql`(${t.dropItemId} IS NULL) <> (${t.currencyId} IS NULL)`,
+    ),
+  ],
 );
 
 export const salvageEntries = pgTable("salvage_entries", {
