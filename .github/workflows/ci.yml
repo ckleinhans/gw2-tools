@@ -38,7 +38,7 @@ jobs:
           "test ! -e /app/.env &&
           test -f /app/worker/index.mjs &&
           test -f /app/migrations/meta/_journal.json &&
-          grep -q "bootstrap complete" /app/worker/index.mjs &&
+          grep -q 'bootstrap complete' /app/worker/index.mjs &&
           test \"$(id -u)\" != 0 && ls /app"
       - name: Validate compose files (dev + prod)
         run: |
