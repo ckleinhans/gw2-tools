@@ -85,7 +85,7 @@ describe("wiki parser fixtures", () => {
     ).toMatchObject({
       dropName: "Vial of Powerful Blood",
       averageCount: 0.42,
-      sampleSize: 1500,
+      sampleSize: null,
     });
     expect(invalid).toHaveLength(1);
   });
@@ -181,8 +181,8 @@ function wikiContext(db: Awaited<ReturnType<typeof wikiDb>>) {
   return fakeContext(db, {
     wiki: fakeWiki({
       "Mystic forge": entries(forgeFixture),
-      Vendor: entries(vendorFixture),
-      Container: entries(containerFixture),
+      "Has vendor": entries(vendorFixture),
+      "Has drop rate": entries(containerFixture),
     }),
   });
 }
@@ -227,8 +227,8 @@ describe("sync-wiki", () => {
           },
           ...entries(forgeFixture),
         ],
-        Vendor: entries(vendorFixture),
-        Container: entries(containerFixture),
+        "Has vendor": entries(vendorFixture),
+        "Has drop rate": entries(containerFixture),
       }),
     });
     const result = await syncWiki(ctx, { wikiMinCounts: TEST_MIN });
@@ -251,8 +251,8 @@ describe("sync-wiki", () => {
         "Mystic forge": entries(forgeFixture).filter(
           (entry) => entry.fulltext === "Mystic Clover#recipe1",
         ),
-        Vendor: entries(vendorFixture),
-        Container: entries(containerFixture),
+        "Has vendor": entries(vendorFixture),
+        "Has drop rate": entries(containerFixture),
       }),
     });
     await expect(syncWiki(shrunk, { wikiMinCounts: TEST_MIN })).rejects.toThrow(
@@ -287,8 +287,8 @@ describe("sync-wiki", () => {
     const ctx = fakeContext(db, {
       wiki: fakeWiki({
         "Mystic forge": entries(forgeFixture),
-        Vendor: entries(vendorFixture),
-        Container: entries(containerFixture),
+        "Has vendor": entries(vendorFixture),
+        "Has drop rate": entries(containerFixture),
       }),
       treasures: {
         mysticForgeItemIds: async () => [1],
@@ -343,8 +343,8 @@ describe("sync-wiki", () => {
     const ctx = fakeContext(db, {
       wiki: fakeWiki({
         "Mystic forge": entries(forgeFixture),
-        Vendor: entries(vendorFixture),
-        Container: entries(containerFixture),
+        "Has vendor": entries(vendorFixture),
+        "Has drop rate": entries(containerFixture),
       }),
       treasures: {
         mysticForgeItemIds: async () => {
