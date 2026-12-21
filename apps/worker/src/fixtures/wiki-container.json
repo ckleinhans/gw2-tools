@@ -1,26 +1,25 @@
 {
   "query": {
     "results": {
-      "Heavy Crafting Bag#drop1": {
-        "fulltext": "Heavy Crafting Bag#drop1",
+      "Heavy Crafting Bag/Drop rate#item1": {
+        "fulltext": "Heavy Crafting Bag/Drop rate#item1",
         "printouts": {
-          "Has average count": [0.42],
-          "Has drop": [{ "fulltext": "Vial of Powerful Blood" }],
-          "Has sample size": [1500]
+          "Has drop rate": [0.42],
+          "Has drop rate label": ["Vial of Powerful Blood"]
         }
       },
-      "Heavy Crafting Bag#drop2": {
-        "fulltext": "Heavy Crafting Bag#drop2",
+      "Heavy Crafting Bag/research#item2": {
+        "fulltext": "Heavy Crafting Bag/research#item2",
         "printouts": {
-          "Has average count": [0.05],
-          "Has drop": [{ "fulltext": "Glob of Ectoplasm" }]
+          "Has drop rate": [0.05],
+          "Has drop rate label": ["Glob of Ectoplasm#item7"]
         }
       },
-      "Heavy Crafting Bag#drop3": {
-        "fulltext": "Heavy Crafting Bag#drop3",
+      "Heavy Crafting Bag/Drop rate#item3": {
+        "fulltext": "Heavy Crafting Bag/Drop rate#item3",
         "printouts": {
-          "Has average count": [999999],
-          "Has drop": [{ "fulltext": "Impossible Drop" }]
+          "Has drop rate": [999999],
+          "Has drop rate label": ["Impossible Drop"]
         }
       }
     }

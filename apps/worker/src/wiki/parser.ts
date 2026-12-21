@@ -70,8 +70,19 @@ function valueName(value: unknown): string | null {
     return null;
   }
   if (value !== null && typeof value === "object") {
-    const fulltext = (value as { fulltext?: unknown }).fulltext;
-    if (typeof fulltext === "string") return valueName(fulltext);
+    const record = value as Record<string, unknown>;
+    if (typeof record.fulltext === "string") return valueName(record.fulltext);
+    // SMW record printout: { "Has item currency": { item: ["Laurel"] } }
+    // or { item: [...] }; the name is the last non-numeric leaf.
+    const leaves = Object.values(record).flatMap((field) =>
+      field !== null && typeof field === "object" && "item" in field
+        ? [(field as { item: unknown }).item]
+        : [field],
+    );
+    for (let i = leaves.length - 1; i >= 0; i--) {
+      const name = valueName(leaves[i]);
+      if (name !== null && !/^\d+(\.\d+)?$/.test(name)) return name;
+    }
   }
   return null;
 }
@@ -86,6 +97,17 @@ function valueNumber(value: unknown): number | null {
   if (Array.isArray(value)) {
     for (const element of value) {
       const parsed = valueNumber(element);
+      if (parsed !== null) return parsed;
+    }
+  }
+  if (value !== null && typeof value === "object") {
+    // SMW record printout: { "Has item value": { item: ["50"] }, ... }
+    for (const field of Object.values(value as Record<string, unknown>)) {
+      const leaf =
+        field !== null && typeof field === "object" && "item" in field
+          ? (field as { item: unknown }).item
+          : field;
+      const parsed = valueNumber(leaf);
       if (parsed !== null) return parsed;
     }
   }
@@ -191,12 +213,35 @@ export function parseVendorOffers(
     const title = entry.fulltext;
     const itemName =
       valueName(
-        printouts(entry, ["Has item", "Sells item", "Item", "Has result"])[0],
+        printouts(entry, ["Sells item", "Has item", "Item", "Has result"])[0],
       ) ?? baseTitle(entry);
     const vendorName = valueName(
       printouts(entry, ["Has vendor", "Vendor", "Sold by"])[0],
     );
-    const costValues = printouts(entry, ["Has cost", "Cost"]);
+    // Live shape: "Has item cost" records ({Has item value,
+    // Has item currency}); "Has coin cost" is a bare copper number.
+    const itemCosts = printouts(entry, ["Has item cost"]).map((value) => {
+      if (
+        value !== null &&
+        typeof value === "object" &&
+        !Array.isArray(value)
+      ) {
+        const record = value as Record<string, { item?: unknown[] }>;
+        const amount = valueNumber(record["Has item value"]?.item?.[0]);
+        const name = valueName(record["Has item currency"]?.item?.[0]);
+        return amount !== null && name !== null
+          ? { name, count: amount }
+          : null;
+      }
+      return parseCountedName(value);
+    });
+    const coinCost = valueNumber(printouts(entry, ["Has coin cost"])[0]);
+    const costValues: unknown[] =
+      itemCosts.length > 0
+        ? itemCosts
+        : coinCost !== null
+          ? [{ name: "Coin", count: coinCost }]
+          : printouts(entry, ["Has cost", "Cost"]);
     if (costValues.length === 0) {
       invalid.push({ title, reason: "no cost" });
       continue;
@@ -207,13 +252,22 @@ export function parseVendorOffers(
       invalid.push({ title, reason: "multi-currency cost not modeled" });
       continue;
     }
-    const cost = parseCountedName(costValues[0]);
+    const rawCost = costValues[0];
+    const cost =
+      rawCost !== null &&
+      typeof rawCost === "object" &&
+      "name" in rawCost &&
+      "count" in rawCost
+        ? (rawCost as { name: string; count: number })
+        : parseCountedName(rawCost);
     if (cost === null || !validCount(cost.count, MAX_COUNT * 1_000)) {
       invalid.push({ title, reason: "unparseable cost" });
       continue;
     }
     const quantity =
-      valueNumber(printouts(entry, ["Has quantity", "Quantity"])[0]) ?? 1;
+      valueNumber(
+        printouts(entry, ["Has item quantity", "Has quantity", "Quantity"])[0],
+      ) ?? 1;
     if (!validCount(quantity, MAX_OUTPUT_COUNT)) {
       invalid.push({ title, reason: `quantity ${quantity} invalid` });
       continue;
@@ -237,12 +291,22 @@ export function parseContainerDrops(
   const invalid: ParseOutcome<ParsedContainerDrop>["invalid"] = [];
   for (const entry of entries) {
     const title = entry.fulltext;
+    // Live shape: subobjects on "<Container>/Drop rate" or
+    // "<Container>/research" pages; drop name in the label property,
+    // sometimes with a "#itemN" subobject suffix to strip.
     const containerName =
       valueName(printouts(entry, ["Has container", "Container"])[0]) ??
-      baseTitle(entry);
-    const dropName = valueName(
-      printouts(entry, ["Has drop", "Drops", "Drop item", "Has item"])[0],
+      baseTitle(entry).replace(/\/(Drop rate|research)$/i, "");
+    const dropRaw = valueName(
+      printouts(entry, [
+        "Has drop rate label",
+        "Has drop",
+        "Drops",
+        "Drop item",
+        "Has item",
+      ])[0],
     );
+    const dropName = dropRaw?.split("#")[0]?.trim() || null;
     if (dropName === null) {
       invalid.push({ title, reason: "no drop item" });
       continue;
