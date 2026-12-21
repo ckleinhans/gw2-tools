@@ -87,7 +87,7 @@ describe("containerContents", () => {
     });
   });
 
-  it("chunks at 1000 IDs per request and dedupes input", async () => {
+  it("chunks at 200 IDs per request and dedupes input", async () => {
     const ids = Array.from(
       { length: MAX_TREASURES_IDS_PER_REQUEST + 1 },
       (_, i) => i + 1,
@@ -119,7 +119,7 @@ describe("containerContents", () => {
           (new URL(String(url)).searchParams.get("ids") ?? "").split(",")
             .length,
       );
-    expect(chunkSizes).toEqual([1000, 1]);
+    expect(chunkSizes).toEqual([200, 1]);
   });
 
   it("treats a whole-chunk 404 as all missing", async () => {
@@ -275,7 +275,15 @@ describe("item id filters", () => {
     });
     expect(await client.mysticForgeItemIds()).toEqual([1, 2, 3]);
     expect(await client.containerItemIds()).toEqual([1, 2, 3]);
-    expect(urls[0]).toContain("/items?mystic-forge=");
-    expect(urls[1]).toContain("/items?container-contents=");
+    expect(urls[0]).toContain("/items?mystic-forge=true");
+    expect(urls[1]).toContain("/items?container-contents=true");
+  });
+
+  it("returns an empty list when a filter matches nothing (404)", async () => {
+    const client = clientWith(async () =>
+      jsonResponse(404, { text: "not found" }),
+    );
+    await expect(client.mysticForgeItemIds()).resolves.toEqual([]);
+    await expect(client.containerItemIds()).resolves.toEqual([]);
   });
 });
