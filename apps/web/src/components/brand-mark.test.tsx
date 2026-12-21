@@ -1,13 +1,12 @@
-import { render } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { BrandMark } from "./brand-mark";
 
 describe("BrandMark", () => {
-  it("renders the shared dragon mark used by the favicon", () => {
-    const { container } = render(<BrandMark className="size-6" />);
-    const svg = container.querySelector("svg");
-    expect(svg?.getAttribute("viewBox")).toBe("0 0 64 64");
-    expect(container.innerHTML).toContain("#dc2626");
+  it("renders the shared dragon-coin logo used by the favicon", () => {
+    const html = renderToString(<BrandMark className="size-6" />);
+    expect(html).toContain('src="/brand-mark.png"');
+    expect(html).toContain('class="size-6"');
   });
 });
