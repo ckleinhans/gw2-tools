@@ -5,7 +5,9 @@
 # (.github/workflows/publish.yml). To build from a checkout instead,
 # layer docker-compose.build.yml on top.
 #
-# Shape: web + worker + one-shot migrate share one published image;
+# Shape: web + worker share one published image; the worker runs the
+# database bootstrap (migrations, seed, roles) at startup before its
+# scheduler, and web only starts once the worker is healthy.
 # Postgres is reachable only inside the stack network. The web port
 # binds to localhost only, so a reverse proxy on the same host is the
 # intended ingress and the app is not directly reachable from other
@@ -50,8 +52,9 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-gw2}
-      # Owner/superuser. Only the one-shot migrate service uses it;
-      # web/worker get the least-privilege roles bootstrap creates.
+      # Owner/superuser. The worker uses it at startup to run
+      # migrations and create/repair the least-privilege roles;
+      # web and the worker's jobs run as those roles.
       # Note: POSTGRES_PASSWORD only takes effect on first init of an
       # empty volume; changing .env later does not rotate it.
       POSTGRES_USER: ${POSTGRES_USER:-gw2}
@@ -78,31 +81,6 @@ services:
           cpus: "1.0"
     <<: *logging
 
-  migrate:
-    <<: [*image, *hardening, *logging]
-    # One-shot: migrations + seed + least-privilege roles/passwords.
-    # Idempotent; runs on every stack start, so a redeploy applies new
-    # migrations before web/worker start. This service shows
-    # as "exited" in steady state — that is expected, not a failure
-    # (check its exit code/logs if web/worker do not come up).
-    command: ["node", "migrate/bootstrap.mjs"]
-    restart: "no"
-    init: true
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-gw2}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
-      GW2_WEB_PASSWORD: ${GW2_WEB_PASSWORD:?set GW2_WEB_PASSWORD in .env}
-      GW2_WORKER_PASSWORD: ${GW2_WORKER_PASSWORD:?set GW2_WORKER_PASSWORD in .env}
-    depends_on:
-      db:
-        condition: service_healthy
-    healthcheck:
-      disable: true
-    deploy:
-      resources:
-        limits:
-          memory: 256M
-          cpus: "0.5"
-
   web:
     <<: [*image, *hardening, *logging]
     restart: unless-stopped
@@ -124,9 +102,11 @@ services:
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3210}:3000"
+    # Worker healthy = bootstrap (migrations/seed/roles) done and
+    # scheduler up, so web never serves against an unmigrated schema.
     depends_on:
-      migrate:
-        condition: service_completed_successfully
+      worker:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 30s
@@ -146,26 +126,37 @@ services:
     init: true
     command: ["node", "worker/index.mjs"]
     environment:
-      # Writer role (SELECT/INSERT/UPDATE/DELETE + sequences), not the
-      # owner: a compromised worker still cannot drop tables or roles.
+      # Jobs connect as the writer role (SELECT/INSERT/UPDATE/DELETE
+      # + sequences), not the owner.
       DATABASE_URL: postgresql://gw2_worker:${GW2_WORKER_PASSWORD:?set GW2_WORKER_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
+      # Owner credentials, used only by the startup bootstrap
+      # (migrations, seed, role creation/repair) before the scheduler
+      # starts; the daemon fails fast if bootstrap fails. Accepted
+      # tradeoff for having no separate one-shot migrate service:
+      # the worker container holds owner credentials in its env.
+      DATABASE_URL_OWNER: postgresql://${POSTGRES_USER:-gw2}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
+      GW2_WEB_PASSWORD: ${GW2_WEB_PASSWORD:?set GW2_WEB_PASSWORD in .env}
+      GW2_WORKER_PASSWORD: ${GW2_WORKER_PASSWORD:?set GW2_WORKER_PASSWORD in .env}
+      # Set off to bootstrap and idle without running jobs (CI smoke).
+      GW2_WORKER_JOBS: ${GW2_WORKER_JOBS:-on}
       # Optional heartbeat push URL (contains a token; keep it only
       # in .env). Unset disables the heartbeat.
       #
       HEARTBEAT_PUSH_URL: ${HEARTBEAT_PUSH_URL:-}
     depends_on:
-      migrate:
-        condition: service_completed_successfully
+      db:
+        condition: service_healthy
     healthcheck:
-      # No HTTP server in the worker: the check reads job staleness
-      # from Postgres (exit 0 while sync-prices succeeded within
+      # No HTTP server in the worker: exit 0 only after this
+      # container's bootstrap + scheduler start (readiness marker),
+      # then while sync-prices succeeded within
       # 35 min, or during the 45 min startup grace). Docker marks the container unhealthy;
       # it does not restart it — alerting is the monitor's job.
       test: ["CMD", "node", "worker/index.mjs", "healthcheck"]
-      interval: 60s
-      timeout: 10s
+      interval: 10s
+      timeout: 5s
       retries: 3
-      start_period: 60s
+      start_period: 30s
     # Let an in-flight job finish on stack stop/restart.
     stop_grace_period: 60s
     deploy:

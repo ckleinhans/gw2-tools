@@ -5,7 +5,12 @@ import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it } from "vitest";
-import { applyRoles, redactConnectionStrings } from "./bootstrap.js";
+import {
+  applyRoles,
+  bootstrapDatabaseUrl,
+  redactConnectionStrings,
+  runBootstrap,
+} from "./bootstrap.js";
 import * as schema from "./schema.js";
 import { seed, type SeedDb } from "./seed.js";
 
@@ -94,5 +99,26 @@ describe("redactConnectionStrings", () => {
       ),
     ).toBe("connect failed postgresql://***@db:5432/gw2 timeout");
     expect(redactConnectionStrings("no url here")).toBe("no url here");
+  });
+});
+
+describe("bootstrap env", () => {
+  it("prefers DATABASE_URL_OWNER, falls back to DATABASE_URL", () => {
+    expect(
+      bootstrapDatabaseUrl({
+        DATABASE_URL_OWNER: "postgresql://owner",
+        DATABASE_URL: "postgresql://writer",
+      }),
+    ).toBe("postgresql://owner");
+    expect(bootstrapDatabaseUrl({ DATABASE_URL: "postgresql://writer" })).toBe(
+      "postgresql://writer",
+    );
+    expect(bootstrapDatabaseUrl({})).toBeUndefined();
+  });
+
+  it("fails fast when role passwords are missing", async () => {
+    await expect(
+      runBootstrap({ DATABASE_URL_OWNER: "postgresql://owner" }),
+    ).rejects.toThrow(/GW2_WEB_PASSWORD and GW2_WORKER_PASSWORD/);
   });
 });

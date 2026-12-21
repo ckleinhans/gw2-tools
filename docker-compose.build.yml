@@ -21,8 +21,6 @@ x-build: &build
       GIT_SHA: ${GIT_SHA:-unknown}
 
 services:
-  migrate:
-    <<: *build
   web:
     <<: *build
   worker:

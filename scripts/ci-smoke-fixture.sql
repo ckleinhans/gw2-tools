@@ -1,6 +1,6 @@
 -- Minimal fixture data for the CI boot/render smoke test
 -- (scripts/ci-smoke.sh). Inserted into a throwaway CI database after
--- migrate+seed so key pages render with real rows, not only empty
+-- bootstrap+seed so key pages render with real rows, not only empty
 -- states. IDs are far outside the real GW2 item/recipe id space.
 -- Idempotent: safe to re-run against the same database.
 

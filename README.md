@@ -18,9 +18,11 @@ variables below, then:
 
 The web tier binds `127.0.0.1:3210` (set `WEB_PORT` to change it). Put
 your own reverse proxy in front if you want it reachable from elsewhere.
-First start takes a while: the worker pulls the item and recipe catalogs
-and a full cycle of prices before the rankings fill in. `GET /api/health`
-reports data freshness and per-job status.
+First start takes a while: the worker applies database migrations,
+then pulls the item and recipe catalogs and a full cycle of prices
+before the rankings fill in. The web tier starts once the worker is
+healthy (bootstrap done, scheduler up). `GET /api/health` reports
+data freshness and per-job status.
 
 Update by pulling again and restarting:
 
@@ -36,7 +38,7 @@ All configuration is in `.env`. Generate secrets with
 
 | Variable                                                  | Required | What it does                                                                   |
 | --------------------------------------------------------- | -------- | ------------------------------------------------------------------------------ |
-| `POSTGRES_PASSWORD`                                       | yes      | Database owner password (migrations only)                                      |
+| `POSTGRES_PASSWORD`                                       | yes      | Database owner password (worker startup migrations/roles)                      |
 | `GW2_WEB_PASSWORD`                                        | yes      | Password for the web tier's read-only DB role                                  |
 | `GW2_WORKER_PASSWORD`                                     | yes      | Password for the worker's DB role                                              |
 | `ACCOUNT_SESSION_SECRET`                                  | yes      | Signs the account-session cookie                                               |

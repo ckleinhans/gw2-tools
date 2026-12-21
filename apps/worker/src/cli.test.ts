@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { appState, items } from "@gw2-tools/db";
 import { eq } from "drizzle-orm";
 
-import { parseArgs } from "./cli.js";
+import { jobsEnabled, parseArgs, shouldBootstrap } from "./cli.js";
 import { createJobs } from "./jobs/index.js";
 import { runJob } from "./runner.js";
 import {
@@ -33,6 +33,21 @@ describe("cli parseArgs", () => {
     expect(parseArgs(["healthcheck"]).action).toBe("healthcheck");
     expect(parseArgs(["--help"]).action).toBe("help");
     expect(() => parseArgs(["sync-items", "--bogus"])).toThrow(/unknown flag/);
+  });
+});
+
+describe("daemon startup env", () => {
+  it("bootstraps only when owner credentials are configured", () => {
+    expect(shouldBootstrap({})).toBe(false);
+    expect(shouldBootstrap({ DATABASE_URL_OWNER: "postgresql://x" })).toBe(
+      true,
+    );
+  });
+
+  it("jobs run unless GW2_WORKER_JOBS=off", () => {
+    expect(jobsEnabled({})).toBe(true);
+    expect(jobsEnabled({ GW2_WORKER_JOBS: "on" })).toBe(true);
+    expect(jobsEnabled({ GW2_WORKER_JOBS: "off" })).toBe(false);
   });
 });
 

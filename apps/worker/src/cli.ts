@@ -1,8 +1,15 @@
 import { createDb } from "@gw2-tools/db";
+import { runBootstrap } from "@gw2-tools/db/bootstrap";
 import { Gw2ApiClient } from "@gw2-tools/gw2-api";
 
 import { setAppState, type JobContext, type JobOptions } from "./context.js";
-import { readWorkerHealth, startHeartbeat } from "./health.js";
+import {
+  clearWorkerReady,
+  isWorkerReady,
+  markWorkerReady,
+  readWorkerHealth,
+  startHeartbeat,
+} from "./health.js";
 import { createJobs, type JobDefinition } from "./jobs/index.js";
 import { errorFields, logEvent, type Logger } from "./log.js";
 import { PgAdvisoryLock, runJob } from "./runner.js";
@@ -11,7 +18,14 @@ import { WikiSmwClient } from "./wiki/client.js";
 
 /**
  * Worker CLI:
- *   worker                 scheduler daemon (all jobs on their schedules)
+ *   worker                 scheduler daemon (all jobs on their schedules).
+ *                          When DATABASE_URL_OWNER is set (deployed
+ *                          compose stacks), the daemon first runs the
+ *                          database bootstrap — migrations, seed,
+ *                          least-privilege roles — as the owner and
+ *                          fails fast if it errors; only then does the
+ *                          scheduler start and the healthcheck pass
+ *                          (the web tier depends on that).
  *   worker <job> [--full] [--trigger]
  *                          run one job once and exit
  *   worker healthcheck     exit 0 while price ingestion is fresh
@@ -69,9 +83,26 @@ export function usage(jobs: readonly JobDefinition[]): string {
     "       --trigger (sync-build: items+recipes on change;",
     "                  sync-prices: compute-all on cycle complete)",
     "Environment: DATABASE_URL (required for daemon, job runs, healthcheck);",
+    "             DATABASE_URL_OWNER + GW2_WEB_PASSWORD + GW2_WORKER_PASSWORD",
+    "               (daemon: run migrations/seed/roles before scheduling);",
+    "             GW2_WORKER_JOBS=off (daemon: bootstrap + idle, no jobs);",
     "             HEARTBEAT_PUSH_URL (optional daemon heartbeat)",
   ];
   return lines.join("\n");
+}
+
+/** Daemon runs the DB bootstrap first when owner credentials are set. */
+export function shouldBootstrap(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return Boolean(env.DATABASE_URL_OWNER);
+}
+
+/** GW2_WORKER_JOBS=off: bootstrap + idle (CI smoke, maintenance). */
+export function jobsEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env.GW2_WORKER_JOBS !== "off";
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
@@ -104,6 +135,26 @@ export async function main(argv: readonly string[]): Promise<number> {
     }
   }
 
+  if (parsed.action === "daemon") {
+    // Readiness marker first: a stale marker from a previous life of
+    // this container must not let the healthcheck (and with it the
+    // web tier) pass before this start's bootstrap completes.
+    clearWorkerReady();
+    if (shouldBootstrap()) {
+      log("running database bootstrap (migrations, seed, roles)");
+      // Fail fast: a migration/role failure exits the daemon (compose
+      // restarts it) instead of scheduling jobs against a bad schema.
+      await runBootstrap();
+    } else {
+      log(
+        "DATABASE_URL_OWNER unset: skipping database bootstrap " +
+          "(assuming migrations were run externally)",
+        {},
+        "warn",
+      );
+    }
+  }
+
   const { db, pool } = createDb();
   const lock = new PgAdvisoryLock(pool);
   const jobs = createJobs(lock);
@@ -122,6 +173,14 @@ export async function main(argv: readonly string[]): Promise<number> {
 
   try {
     if (parsed.action === "healthcheck") {
+      if (!isWorkerReady()) {
+        log(
+          "worker unhealthy",
+          { healthy: false, reason: "not-ready" },
+          "error",
+        );
+        return 1;
+      }
       try {
         const health = await readWorkerHealth(db, new Date());
         log(
@@ -160,12 +219,20 @@ export async function main(argv: readonly string[]): Promise<number> {
       startedAt.toISOString(),
       startedAt,
     );
-    const stopHeartbeat = startHeartbeat(db);
+    const enabled = jobsEnabled();
+    const stopHeartbeat = enabled ? startHeartbeat(db) : () => {};
     const scheduler = new Scheduler(
       (name, options) => runNamed(name, options),
       log,
     );
-    scheduler.start();
+    if (enabled) {
+      scheduler.start();
+    } else {
+      log("GW2_WORKER_JOBS=off: scheduler and heartbeat disabled", {}, "warn");
+    }
+    // Bootstrap done and scheduler up: the healthcheck may pass now,
+    // which is what lets the web tier start.
+    markWorkerReady();
     const keepAlive = setInterval(() => {}, 60_000);
     await new Promise<void>((resolve) => {
       for (const signal of ["SIGTERM", "SIGINT"] as const) {
@@ -175,6 +242,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         });
       }
     });
+    clearWorkerReady();
     await scheduler.stop();
     stopHeartbeat();
     clearInterval(keepAlive);
