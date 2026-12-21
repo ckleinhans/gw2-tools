@@ -1,6 +1,7 @@
 import { createDb } from "@gw2-tools/db";
 import { runBootstrap } from "@gw2-tools/db/bootstrap";
 import { Gw2ApiClient } from "@gw2-tools/gw2-api";
+import { createTreasuresClientFromEnv } from "@gw2-tools/gw2-api/treasures";
 
 import { setAppState, type JobContext, type JobOptions } from "./context.js";
 import {
@@ -162,6 +163,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     db,
     api: new Gw2ApiClient(),
     wiki: new WikiSmwClient(),
+    treasures: createTreasuresClientFromEnv(),
     now: () => new Date(),
     log,
   };
