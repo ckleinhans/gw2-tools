@@ -317,6 +317,7 @@ describe("mobile-friendly layout", () => {
       </Table>,
     );
     expect(html).toContain("overflow-x-auto");
+    expect(html).toContain("scrollbar-thin");
     expect(html).toContain("max-w-full");
     expect(html).toContain("min-w-[48rem]");
   });
@@ -344,6 +345,33 @@ describe("mobile-friendly layout", () => {
     expect(html).toContain("sticky left-10");
     // Sort headers are tappable, not just the label text.
     expect(html).toContain("min-h-10");
+  });
+
+  it("links to the full tool page instead of expanding in place", () => {
+    const rows = Array.from({ length: 25 }, (_, i) => ({
+      rank: i + 1,
+      itemId: i + 1,
+      name: `Item ${i + 1}`,
+      icon: null,
+      rarity: "Basic",
+      metric: 100 - i,
+      buyPrice: 10,
+      sellPrice: 20,
+    }));
+    const html = renderToString(
+      <RankingsTable
+        metricKind="copper"
+        metricLabel="Profit"
+        rows={rows}
+        href="/recipes"
+        hrefLabel="See all crafting profits"
+      />,
+    );
+    expect(html).toContain('href="/recipes"');
+    expect(html).toContain("See all crafting profits");
+    expect(html).not.toContain("Show all");
+    expect(html).toContain("Item 10");
+    expect(html).not.toContain("Item 11");
   });
 
   it("stacks the filter Apply button full-width on phones", () => {

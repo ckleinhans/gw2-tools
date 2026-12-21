@@ -9,11 +9,11 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useMemo } from "react";
 
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -64,23 +64,25 @@ function MetricValue({
 
 /**
  * Sortable rankings table (TanStack Table v9, semantic <table>).
- * Server materializes top 25 per category; the page shows 10 with an
- * expand control. Sorting is client-side over those rows only.
+ * Server materializes top 25 per category; the front page shows the
+ * top 10 and links to the full tool page instead of expanding in
+ * place (expanding made the card grid jump). Sorting is client-side
+ * over the shown rows only.
  */
 export function RankingsTable({
   rows,
   metricKind,
   metricLabel,
+  href,
+  hrefLabel,
 }: {
   rows: RankingRow[];
   metricKind: MetricKind;
   metricLabel: string;
+  href?: string | undefined;
+  hrefLabel?: string | undefined;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const visible = useMemo(
-    () => (expanded ? rows : rows.slice(0, 10)),
-    [expanded, rows],
-  );
+  const visible = useMemo(() => rows.slice(0, 10), [rows]);
 
   const columns = useMemo(
     () =>
@@ -219,15 +221,14 @@ export function RankingsTable({
           ))}
         </TableBody>
       </Table>
-      {rows.length > 10 && (
+      {href && (
         <div className="border-t px-4 py-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setExpanded((value) => !value)}
+          <Link
+            href={href}
+            className="inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline sm:min-h-0"
           >
-            {expanded ? "Show top 10" : `Show all ${rows.length}`}
-          </Button>
+            {hrefLabel ?? "See all"}
+          </Link>
         </div>
       )}
     </div>
