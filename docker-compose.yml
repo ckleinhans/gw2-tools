@@ -38,6 +38,8 @@ services:
       GW2_WEB_PASSWORD: ${GW2_WEB_PASSWORD:-dev-web-password}
       GW2_WORKER_PASSWORD: ${GW2_WORKER_PASSWORD:-dev-worker-password}
       GW2_WORKER_JOBS: ${GW2_WORKER_JOBS:-on}
+      # Optional gw2treasures primary source for forge/contents.
+      GW2TREASURES_API_KEY: ${GW2TREASURES_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy
