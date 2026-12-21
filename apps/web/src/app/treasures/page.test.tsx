@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 describe("treasures page", () => {
-  it("says the cross-check is off when no key is configured", () => {
+  it("says the source is off when no key is configured", () => {
     delete process.env[ENV_KEY];
     const html = renderToString(<TreasuresPage />);
     expect(html).toContain("not configured");

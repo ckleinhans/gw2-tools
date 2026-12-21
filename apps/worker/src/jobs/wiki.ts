@@ -1,4 +1,5 @@
 import {
+  containerContents,
   containerDrops,
   currencies,
   forgeIngredients,
@@ -6,7 +7,7 @@ import {
   items,
   vendorOffers,
 } from "@gw2-tools/db";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 
 import { chunk, sample, type JobFn } from "../context.js";
 import type { WikiAskEntry } from "../wiki/client.js";
@@ -17,23 +18,26 @@ import {
 } from "../wiki/parser.js";
 
 /**
- * Wiki ingestion (Mystic Forge recipes, vendor offers, container
- * drops) from the GW2 Wiki's Semantic MediaWiki API. Wiki content is
- * GFDL-licensed; stored rows carry `source = 'wiki'`. The official API has never exposed forge
- * recipes, so this is the only source for them.
+ * Ingestion for data the official GW2 API does not provide.
+ * Official API first everywhere it has data (items/prices/recipes
+ * are mirrored by their own jobs); for the gaps:
+ * - Mystic Forge recipes and container contents: gw2treasures is
+ *   primary when GW2TREASURES_API_KEY is configured, wiki is the
+ *   fallback for outputs/containers it does not cover (and the
+ *   whole dataset when the key is unset or the fetch fails).
+ * - Vendor offers and container drop *yields* (average counts for
+ *   EV): wiki only — gw2treasures contents carry no probabilities,
+ *   so they can never price a container on their own.
+ * Rows carry provenance in `source` ('gw2treasures' | 'wiki').
  *
- * Safety model — the wiki is human-edited and its SMW schema is not a
- * stable contract, so a bad fetch must never destroy good data:
- * 1. All three datasets are fetched and parsed before any write.
- * 2. Item names resolve against the local `items` mirror; unresolved
- *    rows are skipped and reported, never invented.
+ * Safety model — a bad fetch must never destroy good data:
+ * 1. All datasets are fetched and parsed before any write.
+ * 2. Wiki names / treasures IDs resolve against the local `items`
+ *    mirror; unresolved rows are skipped and reported.
  * 3. Each dataset must clear a minimum resolved-row count.
- * 4. Diff-size alarm: if a dataset's new row count differs from the
- *    existing wiki row count by more than 50% (and existing > 0), the
- *    whole sync aborts and old data stays.
- * 5. Replacement happens in one transaction, scoped to
- *    `source = 'wiki'` rows so curated rows survive.
- * Any failure before step 5 leaves the previous data untouched.
+ * 4. Diff-size alarm: >50% row-count change aborts the sync.
+ * 5. Replacement is one transaction, scoped to managed sources so
+ *    curated rows survive.
  */
 
 /**
@@ -122,6 +126,8 @@ export const syncWiki: JobFn = async (ctx, options) => {
   const forgeRows: {
     outputItemId: number;
     outputCount: number;
+    source: "wiki" | "gw2treasures";
+    notes: string | null;
     ingredients: {
       position: number;
       itemId: number | null;
@@ -157,6 +163,8 @@ export const syncWiki: JobFn = async (ctx, options) => {
       forgeRows.push({
         outputItemId,
         outputCount: row.outputCount,
+        source: "wiki",
+        notes: null,
         ingredients,
       });
     }
@@ -217,22 +225,175 @@ export const syncWiki: JobFn = async (ctx, options) => {
     });
   }
 
+  // 2b. gw2treasures primary for forge recipes + container contents.
+  // Any failure (or no key) leaves the wiki rows as the fallback.
+  const itemIds = new Set(itemRows.map((row) => row.id));
+  const currencySlugByNumericId = new Map<number, string>(
+    [
+      [1, "coin"],
+      [2, "karma"],
+      [3, "laurel"],
+      [4, "gem"],
+    ].filter(([, slug]) => currencyRows.some((row) => row.id === slug)) as [
+      number,
+      string,
+    ][],
+  );
+  interface ContentRow {
+    containerItemId: number;
+    dropItemId: number | null;
+    currencyId: string | null;
+    chance: string;
+    quantityMin: number;
+    quantityMax: number;
+    source: "wiki" | "gw2treasures";
+  }
+  let contentRows: ContentRow[] = containerRows.map((row) => ({
+    containerItemId: row.containerItemId,
+    dropItemId: row.dropItemId,
+    currencyId: row.currencyId,
+    chance: "Unknown",
+    quantityMin: 1,
+    quantityMax: 1,
+    source: "wiki" as const,
+  }));
+  const treasuresDetails: Record<string, unknown> = {
+    configured: ctx.treasures !== null,
+  };
+  if (ctx.treasures) {
+    try {
+      const [forgeOutputIds, containerIds] = await Promise.all([
+        ctx.treasures.mysticForgeItemIds(),
+        ctx.treasures.containerItemIds(),
+      ]);
+      // Forge: per-output lookups, bounded concurrency.
+      const treasuresForge: typeof forgeRows = [];
+      const coveredOutputs = new Set<number>();
+      const queue = forgeOutputIds.filter((id) => itemIds.has(id));
+      let cursor = 0;
+      await Promise.all(
+        Array.from({ length: Math.min(8, queue.length) }, async () => {
+          while (cursor < queue.length) {
+            const outputId = queue[cursor++]!;
+            const recipes = await ctx.treasures!.mysticForgeRecipes(outputId);
+            for (const recipe of recipes) {
+              if (
+                recipe.ingredients.length === 0 ||
+                recipe.ingredients.some((i) => !itemIds.has(i.itemId))
+              ) {
+                continue;
+              }
+              coveredOutputs.add(outputId);
+              treasuresForge.push({
+                outputItemId: outputId,
+                outputCount: recipe.outputQuantity ?? recipe.outputMin ?? 1,
+                source: "gw2treasures",
+                notes:
+                  recipe.outputMin !== undefined &&
+                  recipe.outputMax !== undefined &&
+                  recipe.outputMin !== recipe.outputMax
+                    ? `yield ${recipe.outputMin}-${recipe.outputMax}`
+                    : null,
+                ingredients: recipe.ingredients.map((ingredient, position) => ({
+                  position,
+                  itemId: ingredient.itemId,
+                  currencyId: null,
+                  count: ingredient.quantity,
+                })),
+              });
+            }
+          }
+        }),
+      );
+      // Container contents: bulk lookup.
+      const bulk = await ctx.treasures.containerContents(
+        containerIds.filter((id) => itemIds.has(id)),
+      );
+      const treasuresContents: ContentRow[] = [];
+      const coveredContainers = new Set<number>();
+      for (const entry of bulk.items) {
+        for (const content of entry.contents) {
+          if (content.type === "Item") {
+            if (!itemIds.has(content.id)) continue;
+            coveredContainers.add(entry.id);
+            treasuresContents.push({
+              containerItemId: entry.id,
+              dropItemId: content.id,
+              currencyId: null,
+              chance: content.chance,
+              quantityMin: content.quantity,
+              quantityMax: content.quantity,
+              source: "gw2treasures",
+            });
+          } else {
+            const slug = currencySlugByNumericId.get(content.id);
+            if (!slug) continue;
+            coveredContainers.add(entry.id);
+            treasuresContents.push({
+              containerItemId: entry.id,
+              dropItemId: null,
+              currencyId: slug,
+              chance: "Guaranteed",
+              quantityMin: content.min,
+              quantityMax: content.max,
+              source: "gw2treasures",
+            });
+          }
+        }
+      }
+      if (treasuresForge.length >= minCounts.forge) {
+        // Primary replaces wiki for covered outputs; wiki remains
+        // fallback for outputs gw2treasures does not cover.
+        const wikiFallback = forgeRows.filter(
+          (row) => !coveredOutputs.has(row.outputItemId),
+        );
+        forgeRows.length = 0;
+        forgeRows.push(...treasuresForge, ...wikiFallback);
+        treasuresDetails.forgeRecipes = treasuresForge.length;
+        treasuresDetails.forgeWikiFallback = wikiFallback.length;
+      } else {
+        treasuresDetails.forgeRecipes = treasuresForge.length;
+        treasuresDetails.forgeFallbackReason = "below minimum";
+      }
+      if (treasuresContents.length >= minCounts.container) {
+        contentRows = [
+          ...treasuresContents,
+          ...contentRows.filter(
+            (row) => !coveredContainers.has(row.containerItemId),
+          ),
+        ];
+        treasuresDetails.containerContents = treasuresContents.length;
+      } else {
+        treasuresDetails.containerContents = treasuresContents.length;
+        treasuresDetails.containerFallbackReason = "below minimum";
+      }
+    } catch (error) {
+      treasuresDetails.error =
+        error instanceof Error ? error.message : String(error);
+      treasuresDetails.fallback = "wiki";
+    }
+  }
+
   // 3 + 4. Minimum counts and diff-size alarm, before any write.
   const existing = {
-    forge: await countWikiRows(ctx, "forge_recipes"),
+    forge: await countManagedRows(ctx, "forge_recipes"),
     vendor: await countWikiRows(ctx, "vendor_offers"),
     container: await countWikiRows(ctx, "container_drops"),
+    contents: await countManagedRows(ctx, "container_contents"),
   };
   const fresh = {
     forge: forgeRows.length,
     vendor: vendorRows.length,
     container: containerRows.length,
+    contents: contentRows.length,
   };
-  for (const dataset of ["forge", "vendor", "container"] as const) {
-    if (fresh[dataset] < minCounts[dataset]) {
+  for (const dataset of ["forge", "vendor", "container", "contents"] as const) {
+    const minimum =
+      dataset === "contents" ? minCounts.container : minCounts[dataset];
+    if (fresh[dataset] < minimum) {
       throw new Error(
         `sync-wiki aborted: ${dataset} resolved ${fresh[dataset]} rows, ` +
-          `below minimum ${minCounts[dataset]}; keeping existing data`,
+          `below minimum ${minimum}; keeping existing data`,
       );
     }
     const old = existing[dataset];
@@ -247,14 +408,17 @@ export const syncWiki: JobFn = async (ctx, options) => {
   // 5. Replace wiki-sourced rows in one transaction.
   const now = ctx.now();
   await ctx.db.transaction(async (tx) => {
-    await tx.delete(forgeRecipes).where(eq(forgeRecipes.source, "wiki"));
+    await tx
+      .delete(forgeRecipes)
+      .where(inArray(forgeRecipes.source, ["wiki", "gw2treasures"]));
     for (const row of forgeRows) {
       const inserted = await tx
         .insert(forgeRecipes)
         .values({
           outputItemId: row.outputItemId,
           outputCount: row.outputCount,
-          source: "wiki",
+          source: row.source,
+          notes: row.notes,
           updatedAt: now,
         })
         .returning({ id: forgeRecipes.id });
@@ -279,6 +443,16 @@ export const syncWiki: JobFn = async (ctx, options) => {
           .values(
             batch.map((row) => ({ ...row, source: "wiki", updatedAt: now })),
           );
+      }
+    }
+    await tx
+      .delete(containerContents)
+      .where(inArray(containerContents.source, ["wiki", "gw2treasures"]));
+    for (const batch of chunk(contentRows, 500)) {
+      if (batch.length > 0) {
+        await tx
+          .insert(containerContents)
+          .values(batch.map((row) => ({ ...row, updatedAt: now })));
       }
     }
     await tx.delete(containerDrops).where(eq(containerDrops.source, "wiki"));
@@ -309,9 +483,12 @@ export const syncWiki: JobFn = async (ctx, options) => {
   });
 
   return {
-    rowsProcessed: fresh.forge + fresh.vendor + fresh.container,
+    rowsProcessed:
+      fresh.forge + fresh.vendor + fresh.container + fresh.contents,
     details: {
-      source: "wiki (GFDL)",
+      source: "gw2treasures primary (forge/contents), wiki fallback (GFDL)",
+      treasures: treasuresDetails,
+      contents: { resolved: fresh.contents, existingRows: existing.contents },
       forge: datasetDetails(
         forge,
         fresh.forge,
@@ -340,6 +517,16 @@ async function countWikiRows(
 ): Promise<number> {
   const result = (await ctx.db.execute(
     sql`SELECT count(*)::int AS n FROM ${sql.identifier(table)} WHERE source = 'wiki'`,
+  )) as { rows: { n: number }[] };
+  return result.rows[0]?.n ?? 0;
+}
+
+async function countManagedRows(
+  ctx: Parameters<JobFn>[0],
+  table: "forge_recipes" | "container_contents",
+): Promise<number> {
+  const result = (await ctx.db.execute(
+    sql`SELECT count(*)::int AS n FROM ${sql.identifier(table)} WHERE source IN ('wiki', 'gw2treasures')`,
   )) as { rows: { n: number }[] };
   return result.rows[0]?.n ?? 0;
 }
