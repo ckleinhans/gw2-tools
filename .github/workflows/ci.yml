@@ -32,13 +32,13 @@ jobs:
       - name: Build image
         run: docker build -t gw2-tools:ci .
       - name: Image contains no env files, runs non-root,
-          and carries worker + migrate bundles
+          and carries the worker bundle + migration SQL
         run: >-
           docker run --rm --entrypoint sh gw2-tools:ci -c
           "test ! -e /app/.env &&
           test -f /app/worker/index.mjs &&
-          test -f /app/migrate/bootstrap.mjs &&
-          test -f /app/migrate/migrations/meta/_journal.json &&
+          test -f /app/migrations/meta/_journal.json &&
+          grep -q "bootstrap complete" /app/worker/index.mjs &&
           test \"$(id -u)\" != 0 && ls /app"
       - name: Validate compose files (dev + prod)
         run: |
@@ -53,10 +53,10 @@ jobs:
             -f docker-compose.build.yml config -q
   smoke:
     # Boot/render smoke: build the image, boot prod compose
-    # (db + migrate + web) on a throwaway database, seed fixture
+    # (db + worker + web) on a throwaway database, seed fixture
     # rows, and curl key pages. No live GW2 network: the worker
-    # (which calls the GW2 API) is not started. See
-    # scripts/ci-smoke.sh.
+    # runs with GW2_WORKER_JOBS=off (bootstrap + idle, no scheduler
+    # jobs). See scripts/ci-smoke.sh.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

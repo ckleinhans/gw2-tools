@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import {
+  clearWorkerReady,
   evaluateWorkerHealth,
+  isWorkerReady,
+  markWorkerReady,
   pingHeartbeat,
   PRICE_STALE_MS,
   STARTUP_GRACE_MS,
@@ -97,5 +104,23 @@ describe("pingHeartbeat", () => {
       fetchFn as unknown as typeof fetch,
     );
     expect(ok).toBe(false);
+  });
+});
+
+describe("worker readiness marker", () => {
+  it("is absent until marked, and clearing removes it", () => {
+    const env = {
+      WORKER_READY_FILE: join(
+        mkdtempSync(join(tmpdir(), "gw2-ready-")),
+        "ready",
+      ),
+    };
+    expect(isWorkerReady(env)).toBe(false);
+    markWorkerReady(env);
+    expect(isWorkerReady(env)).toBe(true);
+    clearWorkerReady(env);
+    expect(isWorkerReady(env)).toBe(false);
+    // Clearing an absent marker is a no-op (daemon start path).
+    clearWorkerReady(env);
   });
 });

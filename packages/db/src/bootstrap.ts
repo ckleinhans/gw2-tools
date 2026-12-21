@@ -1,12 +1,13 @@
-import { pathToFileURL } from "node:url";
 import { createDb } from "./client.js";
 import { runMigrations } from "./migrate.js";
 import { seed } from "./seed.js";
 
 /**
- * One-shot database bootstrap for deployed environments (the `migrate`
- * service in docker-compose.prod.yml). Runs, in order, as the database
- * owner (`DATABASE_URL`):
+ * Database bootstrap for deployed environments, run by the worker
+ * daemon at startup before the scheduler starts (there is no separate
+ * one-shot migrate service). Runs, in order, as the database owner
+ * (`DATABASE_URL_OWNER`, falling back to `DATABASE_URL` for the
+ * standalone CLI):
  *
  *   1. Drizzle migrations (schema + extensions).
  *   2. Idempotent seed (currencies, schema_version).
@@ -14,12 +15,15 @@ import { seed } from "./seed.js";
  *      `gw2_worker` (SELECT/INSERT/UPDATE/DELETE + sequences, worker),
  *      with passwords from `GW2_WEB_PASSWORD` / `GW2_WORKER_PASSWORD`.
  *
- * Every step is idempotent, so the service runs on every stack start:
- * a redeploy applies new migrations and re-asserts grants/passwords
+ * Every step is idempotent, so it runs on every worker start: a
+ * redeploy applies new migrations and re-asserts grants/passwords
  * (rotating a role password is: change it in the stack `.env`, restart
- * the stack). The web/worker services depend on this service completing
- * successfully, so they never start against an unmigrated schema or
- * with credentials that do not exist yet.
+ * the stack). The worker fails fast if bootstrap fails, and the web
+ * tier only starts once the worker is healthy (bootstrap done +
+ * scheduler up), so nothing serves against an unmigrated schema or
+ * with credentials that do not exist yet. Tradeoff, accepted: the
+ * worker container holds the owner credentials in its environment,
+ * though its jobs connect as the least-privilege `gw2_worker` role.
  *
  * `sql/roles.sql` is the same grant set as a standalone script for
  * manual/operator use; keep the two in sync.
@@ -116,7 +120,7 @@ function log(level: "info" | "error", msg: string): void {
   const line = JSON.stringify({
     ts: new Date().toISOString(),
     level,
-    component: "migrate",
+    component: "bootstrap",
     msg,
   });
   if (level === "error") console.error(line);
@@ -126,6 +130,13 @@ function log(level: "info" | "error", msg: string): void {
 /** Strip any connection-string credentials from an error message. */
 export function redactConnectionStrings(message: string): string {
   return message.replace(/\b(postgres(?:ql)?):\/\/[^@\s/]+@/gi, "$1://***@");
+}
+
+/** Owner connection string for bootstrap, if configured. */
+export function bootstrapDatabaseUrl(
+  env: Record<string, string | undefined> = process.env,
+): string | undefined {
+  return env.DATABASE_URL_OWNER ?? env.DATABASE_URL;
 }
 
 export async function runBootstrap(
@@ -139,7 +150,7 @@ export async function runBootstrap(
         "(least-privilege role passwords; see .env.example)",
     );
   }
-  const { db, pool } = createDb(env.DATABASE_URL);
+  const { db, pool } = createDb(bootstrapDatabaseUrl(env));
   try {
     log("info", "applying migrations");
     await runMigrations(db);
@@ -153,18 +164,5 @@ export async function runBootstrap(
     log("info", "bootstrap complete");
   } finally {
     await pool.end();
-  }
-}
-
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
-  try {
-    await runBootstrap();
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    log("error", `bootstrap failed: ${redactConnectionStrings(message)}`);
-    process.exitCode = 1;
   }
 }

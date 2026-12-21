@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# One image, three entrypoints: web (default CMD), worker, and the
-# one-shot migrate/bootstrap service (compose overrides the command).
+# One image, two entrypoints: web (default CMD) and worker (compose
+# overrides the command). The worker runs the database bootstrap
+# (migrations, seed, roles) at startup before its scheduler.
 # Build context is the repo root; .dockerignore keeps secrets and
 # local build output out of the image entirely.
 #
@@ -35,7 +36,8 @@ COPY tsconfig.base.json ./
 COPY apps ./apps
 COPY packages ./packages
 ENV NEXT_TELEMETRY_DISABLED=1
-# Builds web (Next standalone), worker bundle, and db bootstrap bundle.
+# Builds web (Next standalone) and the worker bundle (which includes
+# the database bootstrap).
 RUN pnpm build
 
 FROM node:24.24.0-alpine AS runtime
@@ -50,8 +52,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 ENV GW2_BUILD_ID=$GIT_SHA
-# The migrate bundle reads its SQL from here (see packages/db/src/migrate.ts).
-ENV MIGRATIONS_DIR=/app/migrate/migrations
+# The worker's startup bootstrap reads its migration SQL from here
+# (see packages/db/src/migrate.ts).
+ENV MIGRATIONS_DIR=/app/migrations
 WORKDIR /app
 RUN addgroup -S app && adduser -S app -G app
 # Next.js standalone tree (server entry: apps/web/server.js) plus static
@@ -60,14 +63,12 @@ COPY --from=build --chown=app:app /app/apps/web/.next/standalone ./
 COPY --from=build --chown=app:app /app/apps/web/.next/static ./apps/web/.next/static
 # Worker bundle; compose runs `node worker/index.mjs` for the worker service.
 COPY --from=build --chown=app:app /app/apps/worker/dist ./worker
-# Migrate/bootstrap bundle + migration SQL; compose runs
-# `node migrate/bootstrap.mjs` as the one-shot migrate service.
-COPY --from=build --chown=app:app /app/packages/db/dist ./migrate
-COPY --from=build --chown=app:app /app/packages/db/migrations ./migrate/migrations
+# Migration SQL for the worker's startup bootstrap.
+COPY --from=build --chown=app:app /app/packages/db/migrations ./migrations
 USER app
 EXPOSE 3000
-# Web liveness for Docker healthchecks / external monitors. The worker and
-# migrate services override/disable this in compose (no HTTP server).
+# Web liveness for Docker healthchecks / external monitors. The worker
+# overrides this in compose (no HTTP server).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1
 CMD ["node", "apps/web/server.js"]

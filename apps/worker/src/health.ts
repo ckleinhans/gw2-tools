@@ -1,15 +1,23 @@
+import { existsSync, rmSync, writeFileSync } from "node:fs";
+
 import { getAppState, type DbExecutor } from "./context.js";
 import { errorFields, logEvent } from "./log.js";
 
 /**
- * Worker liveness/staleness signals. Silent
+ * Worker liveness/staleness signals (docs/observability.md). Silent
  * cron death is this system's classic failure mode, so two independent
  * signals watch the same underlying fact — `sync-prices` keeps
  * succeeding (it runs every minute; a full catalog cycle is ~10):
  *
  * 1. Docker healthcheck (`worker healthcheck`, run by compose): exit 0
- *    while the last price success is fresh, or during a bounded
- *    startup grace (first bootstrap ingestion takes a while).
+ *    only once this container's daemon has finished the startup
+ *    bootstrap (migrations/seed/roles) and started the scheduler —
+ *    proven by a readiness marker file the daemon writes then, since
+ *    the healthcheck is a separate process and database state alone
+ *    cannot tell a fresh container from the previous one — and while
+ *    the last price success is fresh, or during a bounded startup
+ *    grace (first ingestion takes a while). The web tier depends on
+ *    this healthcheck, so it never starts before bootstrap completes.
  * 2. Optional heartbeat push to an external monitor: pings `up`
  *    only while prices are fresh, `down` when stale, and stops
  *    pinging entirely if the process dies — the monitor alerts either way.
@@ -77,6 +85,33 @@ export function evaluateWorkerHealth(
     lastPriceSuccessAt: input.lastPriceSuccessAt,
     ageMs,
   };
+}
+
+/** Readiness marker path (container-local; compose mounts /tmp tmpfs). */
+export function workerReadyFile(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  return env.WORKER_READY_FILE ?? "/tmp/gw2-tools-worker-ready";
+}
+
+/** Remove any stale marker; called before bootstrap on daemon start. */
+export function clearWorkerReady(
+  env: Record<string, string | undefined> = process.env,
+): void {
+  rmSync(workerReadyFile(env), { force: true });
+}
+
+/** Write the marker: bootstrap done, scheduler up. */
+export function markWorkerReady(
+  env: Record<string, string | undefined> = process.env,
+): void {
+  writeFileSync(workerReadyFile(env), `${new Date().toISOString()}\n`);
+}
+
+export function isWorkerReady(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return existsSync(workerReadyFile(env));
 }
 
 export async function readWorkerHealth(

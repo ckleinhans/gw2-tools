@@ -1,7 +1,7 @@
 -- Least-privilege roles, as a standalone operator script.
 --
 -- In the production compose stack this is applied automatically on
--- every start by the one-shot `migrate` service (src/bootstrap.ts:
+-- every worker start by the bootstrap (src/bootstrap.ts:
 -- migrations + seed + these roles, passwords from the stack .env).
 -- This file is the same grant set for manual use; keep the two in
 -- sync. Set passwords out-of-band (ALTER ROLE ... PASSWORD), never

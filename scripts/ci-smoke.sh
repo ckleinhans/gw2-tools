@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # CI boot/render smoke test: build (done by the workflow), boot the
-# production compose stack (db + migrate + web) against a throwaway
+# production compose stack (db + worker + web) against a throwaway
 # database, seed fixture rows, and assert key pages render.
 #
-# The worker is deliberately NOT started: its scheduler calls the
-# live GW2 API, and CI must not depend on (or hammer) external
-# services. Worker jobs are covered by mocked/pglite tests; worker
-# boot is covered by the image-content checks in the docker job.
+# The worker runs with GW2_WORKER_JOBS=off: it performs the startup
+# bootstrap (migrations + seed + roles) and idles without scheduler
+# jobs, so CI never calls the live GW2 API. Web starting at all
+# proves the depends_on worker-healthy gate. Worker jobs are covered
+# by mocked/pglite tests.
 #
 # Required env (dummy CI values, set by .github/workflows/ci.yml):
 #   POSTGRES_PASSWORD, GW2_WEB_PASSWORD, GW2_WORKER_PASSWORD,
@@ -38,21 +39,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "==> Starting database"
-"${COMPOSE[@]}" up -d --no-build db
-
-echo "==> Running migrate bootstrap (migrations + seed + roles)"
-# `up` on the one-shot service waits for db health, runs bootstrap,
-# and --exit-code-from propagates its failure.
-"${COMPOSE[@]}" up --no-build --exit-code-from migrate migrate
+echo "==> Starting worker (bootstrap + idle; waits for healthy)"
+# --wait blocks until the worker healthcheck passes, which requires
+# the startup bootstrap to have completed. Jobs are off so no live
+# GW2 API calls happen in CI.
+export GW2_WORKER_JOBS=off
+"${COMPOSE[@]}" up -d --no-build --wait --wait-timeout 180 worker
 
 echo "==> Inserting fixture rows"
 "${COMPOSE[@]}" exec -T db \
   psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-gw2}" -d "${POSTGRES_DB:-gw2}" \
   < scripts/ci-smoke-fixture.sql
 
-echo "==> Starting web"
-"${COMPOSE[@]}" up -d --no-build web
+echo "==> Starting web (depends on healthy worker)"
+"${COMPOSE[@]}" up -d --no-build --wait --wait-timeout 180 web
 
 echo "==> Waiting for /api/health"
 deadline=$((SECONDS + 120))
