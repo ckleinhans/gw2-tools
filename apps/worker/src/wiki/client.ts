@@ -24,7 +24,10 @@ const askEntrySchema = z.looseObject({
 
 const askResponseSchema = z.looseObject({
   query: z.looseObject({
-    results: z.record(z.string(), askEntrySchema),
+    results: z.union([
+      z.record(z.string(), askEntrySchema),
+      z.array(z.never()).length(0),
+    ]),
   }),
   "query-continue-offset": z.number().optional(),
 });
@@ -64,8 +67,8 @@ export class WikiSmwClient implements WikiLike {
     this.#userAgent = options.userAgent ?? WIKI_USER_AGENT;
     this.#timeoutMs = options.timeoutMs ?? 30_000;
     this.#minIntervalMs = options.minIntervalMs ?? 500;
-    this.#pageSize = options.pageSize ?? 500;
-    this.#maxPages = options.maxPages ?? 100;
+    this.#pageSize = options.pageSize ?? 100;
+    this.#maxPages = options.maxPages ?? 200;
     this.#sleep = options.sleep ?? defaultSleep;
   }
 
@@ -78,21 +81,40 @@ export class WikiSmwClient implements WikiLike {
   async askAll(query: string): Promise<WikiAskEntry[]> {
     const entries: WikiAskEntry[] = [];
     let offset = 0;
+    let pageSize = this.#pageSize;
     for (let page = 0; page < this.#maxPages; page++) {
-      const pagedQuery = `${query}|limit=${this.#pageSize}|offset=${offset}`;
-      const body = await this.#request(pagedQuery);
+      const pagedQuery = `${query}|limit=${pageSize}|offset=${offset}`;
+      let body: unknown;
+      try {
+        body = await this.#request(pagedQuery);
+      } catch (error) {
+        // SMW 503s on heavy queries (forge at limit=500); halve page
+        // and retry same offset rather than losing all progress.
+        if (
+          error instanceof Error &&
+          /HTTP 503/.test(error.message) &&
+          pageSize > 25
+        ) {
+          pageSize = Math.max(25, Math.floor(pageSize / 2));
+          page--;
+          continue;
+        }
+        throw error;
+      }
       const parsed = askResponseSchema.safeParse(body);
       if (!parsed.success) {
         throw new Error(
           `wiki ask response failed validation: ${parsed.error.message}`,
         );
       }
-      const pageEntries = Object.values(parsed.data.query.results);
+      const pageEntries = Array.isArray(parsed.data.query.results)
+        ? []
+        : Object.values(parsed.data.query.results);
       entries.push(...pageEntries);
       const continueOffset = parsed.data["query-continue-offset"];
       if (continueOffset !== undefined) {
         offset = continueOffset;
-      } else if (pageEntries.length >= this.#pageSize) {
+      } else if (pageEntries.length >= pageSize) {
         offset += pageEntries.length;
       } else {
         return entries;
@@ -111,8 +133,8 @@ export class WikiSmwClient implements WikiLike {
     url.searchParams.set("query", query);
 
     let lastError: Error | undefined;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      if (attempt > 0) await this.#sleep(1_000 * 2 ** (attempt - 1));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (attempt > 0) await this.#sleep(2_000 * 2 ** (attempt - 1));
       await this.#respectRateLimit();
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), this.#timeoutMs);
