@@ -265,3 +265,17 @@ describe("mysticForgeRecipes", () => {
     ).toBeNull();
   });
 });
+
+describe("item id filters", () => {
+  it("enumerates mystic-forge and container-contents item ids", async () => {
+    const urls: string[] = [];
+    const client = clientWith(async (url) => {
+      urls.push(String(url));
+      return jsonResponse(200, [1, 2, 3]);
+    });
+    expect(await client.mysticForgeItemIds()).toEqual([1, 2, 3]);
+    expect(await client.containerItemIds()).toEqual([1, 2, 3]);
+    expect(urls[0]).toContain("/items?mystic-forge=");
+    expect(urls[1]).toContain("/items?container-contents=");
+  });
+});

@@ -17,7 +17,7 @@
  * application for rate limiting, it is not a player account key. When
  * `GW2TREASURES_API_KEY` is unset the feature is off:
  * {@link createTreasuresClientFromEnv} returns `null` and callers skip
- * the cross-check instead of failing.
+ * the ingestion instead of failing.
  *
  * The key is sent as an `Authorization: Bearer` header only, never in a
  * URL, and is redacted from every error message. Never expose it to a
@@ -25,7 +25,7 @@
  *
  * Container contents say what *can* come out of a container, labelled
  * `Guaranteed`, `Choice`, or `Chance`. They carry no drop probabilities,
- * so they can cross-check the presence of a drop but can never price a
+ * so they list the presence of a drop but can never price a
  * container on their own; expected values still need measured average
  * yields from player research.
  */
@@ -232,6 +232,7 @@ const containerContentsSchema = z.array(
 // The mystic-forge response shape is undocumented, so validate only
 // that it is a list of objects and normalize defensively below.
 const forgeRecipesSchema = z.array(z.looseObject({}));
+const itemIdsSchema = z.array(id);
 
 /** True when an application API key is configured in `env`. */
 export function isTreasuresConfigured(
@@ -294,6 +295,32 @@ export class Gw2TreasuresClient {
         `maxRetries must be a non-negative integer, got ${this.#maxRetries}`,
       );
     }
+  }
+
+  /**
+   * Item IDs that have Mystic Forge recipes (`GET /items?mystic-forge`),
+   * used to enumerate forge outputs without wiki name resolution.
+   */
+  async mysticForgeItemIds(
+    options: { signal?: AbortSignal } = {},
+  ): Promise<number[]> {
+    return this.#request("/items", itemIdsSchema, {
+      query: { "mystic-forge": "" },
+      signal: options.signal,
+    });
+  }
+
+  /**
+   * Item IDs that have container contents
+   * (`GET /items?container-contents`).
+   */
+  async containerItemIds(
+    options: { signal?: AbortSignal } = {},
+  ): Promise<number[]> {
+    return this.#request("/items", itemIdsSchema, {
+      query: { "container-contents": "" },
+      signal: options.signal,
+    });
   }
 
   /**
