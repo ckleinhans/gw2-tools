@@ -43,7 +43,7 @@ describe("grouped nav structure", () => {
         ],
       ],
       [
-        "Profit tools",
+        "Profit",
         [
           ["Salvage", "/salvage"],
           ["Bags", "/bags"],
@@ -52,13 +52,6 @@ describe("grouped nav structure", () => {
           ["Exchange", "/exchange"],
           ["Currencies", "/currencies"],
           ["Wizard's Vault", "/wizards-vault"],
-        ],
-      ],
-      [
-        "Account",
-        [
-          ["Account", "/account"],
-          ["Account value", "/account/value"],
         ],
       ],
       [
@@ -86,7 +79,6 @@ describe("grouped nav structure", () => {
       "/exchange",
       "/craft",
       "/craft-everything",
-      "/account",
       "/guide",
     ]) {
       expect(hrefs).toContain(href);
@@ -109,10 +101,10 @@ describe("active nav matching", () => {
     expect(activeNavGroupId("/events")).toBe("more");
   });
 
-  it("prefers the longest match for account value", () => {
-    expect(activeNavHref("/account")).toBe("/account");
-    expect(activeNavHref("/account/value")).toBe("/account/value");
-    expect(activeNavGroupId("/account/value")).toBe("account");
+  it("leaves account pages to the header account button", () => {
+    expect(activeNavHref("/account")).toBeNull();
+    expect(activeNavHref("/account/value")).toBeNull();
+    expect(activeNavGroupId("/account/value")).toBeNull();
   });
 
   it("does not confuse similarly named routes", () => {
@@ -148,15 +140,15 @@ describe("grouped nav rendering", () => {
   });
 
   it("marks only the current page and highlights its group", () => {
-    pathname.current = "/account/value";
+    pathname.current = "/wizards-vault";
     const html = renderToString(<NavLinks />);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(html).toContain('href="/account/value"');
-    // The Account group button carries the active styling.
-    const accountButton = html.match(
-      /<button[^>]*aria-controls="nav-panel-account"[^>]*>/,
+    expect(html).toContain('href="/wizards-vault"');
+    // The Profit group button carries the active styling.
+    const profitButton = html.match(
+      /<button[^>]*aria-controls="nav-panel-profit-tools"[^>]*>/,
     )?.[0];
-    expect(accountButton).toMatch(/\sbg-accent\s/);
+    expect(profitButton).toMatch(/\sbg-accent\s/);
     const marketButton = html.match(
       /<button[^>]*aria-controls="nav-panel-market"[^>]*>/,
     )?.[0];

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AccountMenu } from "@/components/account-menu";
 import { BrandMark } from "@/components/brand-mark";
 import { NavLinks } from "@/components/nav-links";
 import { SearchBox } from "@/components/search-box";
@@ -25,6 +26,7 @@ export function SiteHeader() {
             </span>
           </Link>
           <SearchBox className="order-3 w-full min-w-0 pb-1 sm:order-none sm:ml-auto sm:max-w-xs sm:pb-0" />
+          <AccountMenu />
           <ThemeToggle />
         </div>
         <NavLinks />
