@@ -209,7 +209,7 @@ export function PrecursorCalculator() {
         ))}
       </dl>
 
-      <div className="scrollbar-thin max-h-[70dvh] overflow-auto overscroll-contain rounded-xl border">
+      <div className="scrollbar-thin max-h-[70svh] overflow-auto overscroll-contain rounded-xl border">
         <table className="w-full caption-bottom text-sm">
           <caption className="px-3 py-2 text-left font-medium">
             Sensitivity: expected net cost per precursor by assumed rate

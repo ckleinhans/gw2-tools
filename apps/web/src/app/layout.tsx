@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="flex min-h-screen min-w-0 flex-col overflow-x-clip">
+      <body className="flex min-h-svh min-w-0 flex-col overflow-x-clip">
         <QueryProvider>
           <SiteHeader />
           <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-4 sm:px-4 sm:py-6">

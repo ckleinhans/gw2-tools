@@ -7,8 +7,13 @@ import { SearchBox } from "@/components/search-box";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export function SiteHeader() {
+  // Solid background, no backdrop-blur: on iOS Safari a blurred sticky
+  // header forces expensive repaints while the bottom toolbar expands
+  // and collapses during scroll, which shows up as ghosted/duplicated
+  // card content. The header was 95% opaque anyway, so this is visually
+  // a wash.
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b bg-background">
       <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-1 px-3 pt-2 sm:px-4">
         {/* On phones the search drops to its own full-width row
             below the logo instead of squeezing next to it. */}

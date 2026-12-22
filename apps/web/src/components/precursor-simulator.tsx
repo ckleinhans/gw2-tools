@@ -321,7 +321,7 @@ export function PrecursorSimulator() {
         <h2 id="sim-percentiles-heading" className="text-xl font-semibold">
           How long a chase can run
         </h2>
-        <div className="scrollbar-thin max-h-[70dvh] overflow-auto overscroll-contain rounded-xl border">
+        <div className="scrollbar-thin max-h-[70svh] overflow-auto overscroll-contain rounded-xl border">
           <table className="w-full caption-bottom text-sm">
             <caption className="px-3 py-2 text-left font-medium">
               Forges to the first precursor, and what you have spent if it lands

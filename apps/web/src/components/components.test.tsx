@@ -349,7 +349,7 @@ describe("mobile-friendly layout", () => {
       </Table>,
     );
     expect(html).toContain("overflow-auto");
-    expect(html).toContain("max-h-[70dvh]");
+    expect(html).toContain("max-h-[70svh]");
     expect(html).toContain("scrollbar-thin");
     expect(html).toContain("max-w-full");
     expect(html).toContain("min-w-[48rem]");
