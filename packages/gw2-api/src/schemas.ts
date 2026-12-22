@@ -22,6 +22,11 @@ import type { Currency } from "@gw2api/types/data/currency";
 import type { Item } from "@gw2api/types/data/item";
 import type { Recipe } from "@gw2api/types/data/recipe";
 import type { Permission, Tokeninfo } from "@gw2api/types/data/tokeninfo";
+import type {
+  WizardsVault,
+  WizardsVaultListing,
+  WizardsVaultObjective,
+} from "@gw2api/types/data/wizardsvault";
 import { z } from "zod";
 
 import type { PINNED_SCHEMA_VERSION } from "./http.js";
@@ -46,6 +51,12 @@ export type Gw2TokenInfo = Tokeninfo<typeof PINNED_SCHEMA_VERSION>;
 export type Gw2Subtoken = Createsubtoken;
 /** Account at the pinned schema version (`/v2/account`). */
 export type Gw2Account = Account<typeof PINNED_SCHEMA_VERSION>;
+/** Current Wizard's Vault season (`/v2/wizardsvault`, public). */
+export type Gw2WizardsVault = WizardsVault;
+/** One Astral Reward listing (`/v2/wizardsvault/listings`, public). */
+export type Gw2WizardsVaultListing = WizardsVaultListing;
+/** One Wizard's Vault objective (`/v2/wizardsvault/objectives`, public). */
+export type Gw2WizardsVaultObjective = WizardsVaultObjective;
 
 const id = z.number().int();
 const loose = z.looseObject;
@@ -253,3 +264,35 @@ export const charactersSchema = z.array(
       .optional(),
   }),
 );
+
+// --- Wizard's Vault (public, no API key) ------------------------------------
+// Shapes per the GW2 wiki API docs: the season object carries the listing
+// and objective ids currently on offer, a listing is an item stack priced
+// in Astral Acclaim, and an objective is a title/track/acclaim reward.
+// `type` and `track` are plain strings here (see the header note on
+// enum-like fields), so a new shelf or track never breaks parsing. Note
+// the public listing has no purchase-limit field: limits and per-account
+// purchases only exist in game / behind an API key.
+
+export const wizardsVaultSchema = loose({
+  title: z.string(),
+  start: z.string(),
+  end: z.string(),
+  listings: z.array(id),
+  objectives: z.array(id),
+});
+
+export const wizardsVaultListingSchema = loose({
+  id,
+  item_id: id,
+  item_count: id,
+  type: z.string(),
+  cost: id,
+});
+
+export const wizardsVaultObjectiveSchema = loose({
+  id,
+  title: z.string(),
+  track: z.string(),
+  acclaim: id,
+});
