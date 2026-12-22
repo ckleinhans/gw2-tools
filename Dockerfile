@@ -58,9 +58,11 @@ ENV MIGRATIONS_DIR=/app/migrations
 WORKDIR /app
 RUN addgroup -S app && adduser -S app -G app
 # Next.js standalone tree (server entry: apps/web/server.js) plus static
-# assets, which standalone output deliberately does not include.
+# assets and public/ files, which standalone output deliberately does
+# not include. Without the public/ copy, /brand-mark.png 404s in Docker.
 COPY --from=build --chown=app:app /app/apps/web/.next/standalone ./
 COPY --from=build --chown=app:app /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=app:app /app/apps/web/public ./apps/web/public
 # Worker bundle; compose runs `node worker/index.mjs` for the worker service.
 COPY --from=build --chown=app:app /app/apps/worker/dist ./worker
 # Migration SQL for the worker's startup bootstrap.
