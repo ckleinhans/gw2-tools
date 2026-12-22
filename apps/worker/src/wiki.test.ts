@@ -134,6 +134,46 @@ describe("WikiSmwClient", () => {
     expect(userAgents[0]).toContain("gw2-tools");
   });
 
+  it("halves page size on 503 and retries same offset", async () => {
+    const urls: string[] = [];
+    let call = 0;
+    const fetchFn = (async (url: URL) => {
+      urls.push(decodeURIComponent(url.toString()));
+      call++;
+      // 5 retry attempts at limit=100 all 503, then limit=50 succeeds.
+      if (call <= 5) return new Response("err", { status: 503 });
+      return new Response(
+        JSON.stringify({
+          query: { results: { "A#r1": { fulltext: "A#r1", printouts: {} } } },
+        }),
+        { status: 200 },
+      );
+    }) as typeof fetch;
+    const client = new WikiSmwClient({
+      fetchFn,
+      minIntervalMs: 0,
+      sleep: async () => {},
+    });
+    const result = await client.askAll("[[x]]");
+    expect(result).toHaveLength(1);
+    expect(urls[0]).toContain("limit=100");
+    expect(urls.at(-1)).toContain("limit=50");
+    expect(urls.at(-1)).toContain("offset=0");
+  });
+
+  it("accepts empty-array results (SMW no-match shape)", async () => {
+    const fetchFn = (async () =>
+      new Response(JSON.stringify({ query: { results: [] } }), {
+        status: 200,
+      })) as typeof fetch;
+    const client = new WikiSmwClient({
+      fetchFn,
+      minIntervalMs: 0,
+      sleep: async () => {},
+    });
+    await expect(client.askAll("[[x]]")).resolves.toEqual([]);
+  });
+
   it("throws on malformed responses instead of returning partial data", async () => {
     const fetchFn = (async () =>
       new Response(JSON.stringify({ nope: true }), {
