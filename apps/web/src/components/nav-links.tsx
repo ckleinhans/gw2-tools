@@ -12,8 +12,7 @@ import { cn } from "@/lib/utils";
  * one long row of tabs. Some destinations land with later work in this
  * stack, so a link may 404 until everything is merged; that is expected.
  */
-export type NavGroupId =
-  "market" | "crafting" | "profit-tools" | "account" | "more";
+export type NavGroupId = "market" | "crafting" | "profit-tools" | "more";
 
 export interface NavLink {
   href: string;
@@ -50,7 +49,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     id: "profit-tools",
-    label: "Profit tools",
+    label: "Profit",
     links: [
       { href: "/salvage", label: "Salvage" },
       { href: "/bags", label: "Bags" },
@@ -59,14 +58,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/exchange", label: "Exchange" },
       { href: "/currencies", label: "Currencies" },
       { href: "/wizards-vault", label: "Wizard's Vault" },
-    ],
-  },
-  {
-    id: "account",
-    label: "Account",
-    links: [
-      { href: "/account", label: "Account" },
-      { href: "/account/value", label: "Account value" },
     ],
   },
   {
@@ -210,7 +201,7 @@ export function NavLinks() {
     <nav
       ref={navRef}
       aria-label="Primary"
-      className="relative flex flex-wrap items-center gap-1 pb-1"
+      className="relative flex flex-nowrap items-center gap-0.5 pb-1 sm:gap-1"
       onBlur={(event) => {
         // Tabbing away from the nav entirely closes any open menu.
         if (!event.currentTarget.contains(event.relatedTarget as Node)) {
@@ -238,7 +229,7 @@ export function NavLinks() {
               onClick={() => setOpenGroupId(open ? null : group.id)}
               onKeyDown={(event) => onButtonKeyDown(event, group.id)}
               className={cn(
-                "inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-medium sm:gap-1 sm:px-2.5 sm:text-sm hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active || open
                   ? "bg-accent text-foreground"
                   : "text-muted-foreground",
