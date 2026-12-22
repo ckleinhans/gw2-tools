@@ -91,14 +91,15 @@ describe("sync-items", () => {
     expect(first.rowsProcessed).toBe(12_000);
     expect(await db.select({ id: items.id }).from(items)).toHaveLength(12_000);
 
-    // Progress: one log crossing 5,000 rows, one at completion.
+    // Progress: start, one log crossing 5,000 rows, one at completion.
     const progressLogs = logs.filter(
       (entry) => entry.message === "job sync-items progress",
     );
     expect(progressLogs.map((entry) => entry.fields?.rowsProcessed)).toEqual([
-      8_000, 12_000,
+      0, 8_000, 12_000,
     ]);
-    expect(progressLogs[1]?.fields).toMatchObject({
+    expect(progressLogs[0]?.fields).toMatchObject({ phase: "start" });
+    expect(progressLogs[2]?.fields).toMatchObject({
       totalRows: 12_000,
       percent: 100,
     });
@@ -295,17 +296,21 @@ describe("sync-prices", () => {
     );
     expect(result.rowsProcessed).toBe(0);
     expect(result.details.unknownItemCount).toBe(1);
-    expect(logs).toEqual([
-      {
-        message: "job sync-prices progress",
-        fields: expect.objectContaining({
-          job: "sync-prices",
-          rowsProcessed: 1,
-          totalRows: 1,
-          percent: 100,
-        }),
-      },
+    expect(logs.map((entry) => entry.fields?.phase)).toEqual([
+      "start",
+      "fetched",
+      "write-start",
+      undefined,
     ]);
+    expect(logs.at(-1)).toEqual({
+      message: "job sync-prices progress",
+      fields: expect.objectContaining({
+        job: "sync-prices",
+        rowsProcessed: 1,
+        totalRows: 1,
+        percent: 100,
+      }),
+    });
   });
 });
 

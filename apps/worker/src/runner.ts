@@ -126,6 +126,7 @@ export async function runJob(
       .values({ jobName: name, status: "running", startedAt })
       .returning({ id: jobRuns.id });
     runId = inserted[0]?.id;
+    ctx.log(`job ${name} start`, { job: name });
     const result = await fn(ctx, options);
     const finishedAt = ctx.now();
     await setAppState(

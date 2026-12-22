@@ -124,10 +124,16 @@ describe("WikiSmwClient", () => {
       minIntervalMs: 0,
       sleep: async () => {},
     });
+    const progress: { pages: number; rows: number; pageSize: number }[] = [];
     const result = await client.askAll(
       "[[Has context::Recipe]]|?Has ingredient",
+      (update) => progress.push(update),
     );
     expect(result.map((entry) => entry.fulltext)).toEqual(["A#r1", "B#r1"]);
+    expect(progress).toEqual([
+      { pages: 1, rows: 1, pageSize: 100 },
+      { pages: 2, rows: 2, pageSize: 100 },
+    ]);
     expect(urls[0]).toContain("action=ask");
     expect(urls[0]).toContain("maxlag=5");
     expect(decodeURIComponent(urls[1] ?? "")).toContain("offset=1");
@@ -230,6 +236,51 @@ function wikiContext(db: Awaited<ReturnType<typeof wikiDb>>) {
 const TEST_MIN = { forge: 1, vendor: 1, container: 1 };
 
 describe("sync-wiki", () => {
+  it("logs progress phases so a long run is not silent", async () => {
+    const db = await wikiDb();
+    const logs: {
+      message: string;
+      fields?: Record<string, unknown> | undefined;
+    }[] = [];
+    const ctx = fakeContext(db, {
+      wiki: {
+        askAll: async (query, onProgress) => {
+          // Simulate a long paginated fetch: progress every page,
+          // job should throttle to every 10 pages.
+          for (let pages = 1; pages <= 25; pages++) {
+            onProgress?.({ pages, rows: pages * 100, pageSize: 100 });
+          }
+          if (query.includes("Mystic forge")) return entries(forgeFixture);
+          if (query.includes("Has vendor")) return entries(vendorFixture);
+          return entries(containerFixture);
+        },
+      },
+      log: (message, fields) => logs.push({ message, fields }),
+    });
+    await syncWiki(ctx, { wikiMinCounts: TEST_MIN });
+    const phases = logs.map((entry) => entry.fields?.phase);
+    expect(phases[0]).toBe("start");
+    expect(phases).toContain("dataset-start");
+    expect(phases).toContain("dataset-fetched");
+    expect(phases).toContain("parsed");
+    expect(phases).toContain("dataset-resolved");
+    expect(phases).toContain("checks");
+    expect(phases.at(-2)).toBe("write-start");
+    expect(phases.at(-1)).toBe("write-complete");
+    // Throttled: 25 pages per dataset logs at page 10 and 20 only.
+    const pageLogs = logs.filter(
+      (entry) => entry.fields?.phase === "dataset-progress",
+    );
+    expect(pageLogs).toHaveLength(6);
+    expect(pageLogs[0]?.fields).toMatchObject({
+      job: "sync-wiki",
+      dataset: "forge",
+      pages: 10,
+      rows: 1000,
+    });
+    expect(logs.every((entry) => entry.fields?.job === "sync-wiki")).toBe(true);
+  });
+
   it("resolves names, replaces wiki rows, reports unresolved", async () => {
     const db = await wikiDb();
     const ctx = wikiContext(db);

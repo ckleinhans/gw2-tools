@@ -58,6 +58,11 @@ export const syncItems: JobFn = async (ctx, options) => {
   let upserted = 0;
   const missingIds: number[] = [];
   const progress = new ProgressReporter(ctx, "sync-items", targetIds.length);
+  progress.start({
+    mode: options.full ? "full" : "incremental",
+    totalIds: allIds.length,
+    alreadyKnown,
+  });
   await pipelined(
     chunk(targetIds, FETCH_BATCH),
     (batch) => ctx.api.items(batch),

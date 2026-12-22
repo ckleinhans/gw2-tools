@@ -5,6 +5,7 @@ import {
   type JobFn,
   type JobOptions,
 } from "../context.js";
+import { phaseLogger } from "./pipeline.js";
 
 export const BUILD_ID_KEY = "gw2_build_id";
 
@@ -26,9 +27,15 @@ export type TriggerJob = (
  */
 export function makeSyncBuild(trigger: TriggerJob): JobFn {
   return async (ctx, options) => {
+    const progress = phaseLogger(ctx, "sync-build");
     const { id: buildId } = await ctx.api.build();
     const previous = await getAppState<number>(ctx.db, BUILD_ID_KEY);
     const changed = previous !== buildId;
+    progress("checked", {
+      buildId,
+      previousBuildId: previous ?? null,
+      changed,
+    });
     if (changed) {
       await setAppState(ctx.db, BUILD_ID_KEY, buildId, ctx.now());
     }
@@ -36,6 +43,7 @@ export function makeSyncBuild(trigger: TriggerJob): JobFn {
     const triggered: Record<string, string> = {};
     if (changed && options.triggerOnChange) {
       for (const name of ["sync-items", "sync-recipes"]) {
+        progress("triggering", { triggeredJob: name });
         const outcome = await trigger(name, ctx, {});
         triggered[name] = outcome.status;
         if (outcome.status === "error") {

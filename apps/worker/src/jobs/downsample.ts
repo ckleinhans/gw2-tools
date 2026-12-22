@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import type { JobContext, JobFn } from "../context.js";
+import { phaseLogger } from "./pipeline.js";
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
@@ -25,7 +26,13 @@ export const downsampleHistory: JobFn = async (ctx) => {
   const dailyCutoff = new Date(now.getTime() - 365 * DAY_MS);
   const jobRunsCutoff = new Date(now.getTime() - 90 * DAY_MS);
 
+  const progress = phaseLogger(ctx, "downsample-history");
+  progress("start", {
+    hourlyCutoff: hourlyCutoff.toISOString(),
+    dailyCutoff: dailyCutoff.toISOString(),
+  });
   const counts = await ctx.db.transaction(async (tx) => {
+    progress("tier-start", { from: "hourly", to: "daily" });
     const hourlyMoved = await moveTier(
       tx,
       "hourly",
@@ -33,6 +40,12 @@ export const downsampleHistory: JobFn = async (ctx) => {
       "day",
       hourlyCutoff,
     );
+    progress("tier-complete", {
+      from: "hourly",
+      to: "daily",
+      moved: hourlyMoved,
+    });
+    progress("tier-start", { from: "daily", to: "weekly" });
     const dailyMoved = await moveTier(
       tx,
       "daily",
@@ -40,6 +53,12 @@ export const downsampleHistory: JobFn = async (ctx) => {
       "week",
       dailyCutoff,
     );
+    progress("tier-complete", {
+      from: "daily",
+      to: "weekly",
+      moved: dailyMoved,
+    });
+    progress("prune-start");
     const pruned = await countAndDelete(
       tx,
       sql`SELECT count(*)::int AS n FROM job_runs
@@ -49,6 +68,7 @@ export const downsampleHistory: JobFn = async (ctx) => {
     );
     return { hourlyMoved, dailyMoved, prunedJobRuns: pruned };
   });
+  progress("write-complete", { ...counts });
 
   return {
     rowsProcessed:

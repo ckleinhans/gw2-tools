@@ -57,6 +57,7 @@ export const syncRecipes: JobFn = async (ctx) => {
   const missingIds: number[] = [];
 
   const progress = new ProgressReporter(ctx, "sync-recipes", allIds.length);
+  progress.start({ knownItems: knownItems.size });
   await pipelined(
     chunk(allIds, FETCH_BATCH),
     (batch) => ctx.api.recipes(batch),

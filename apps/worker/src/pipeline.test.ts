@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { JobContext } from "./context.js";
-import { pipelined, ProgressReporter } from "./jobs/pipeline.js";
+import { phaseLogger, pipelined, ProgressReporter } from "./jobs/pipeline.js";
 import { fakeContext } from "./test-utils.js";
 
 describe("pipelined", () => {
@@ -129,5 +129,69 @@ describe("ProgressReporter", () => {
       percent: 100,
     });
     expect(progress.rowsProcessed).toBe(12_000);
+  });
+
+  it("logs start up front and on a 10s cadence below the row threshold", () => {
+    const logs: {
+      message: string;
+      fields?: Record<string, unknown> | undefined;
+    }[] = [];
+    let nowMs = 1_000;
+    const ctx: JobContext = fakeContext({} as JobContext["db"], {
+      now: () => new Date(nowMs),
+      log: (message, fields) => logs.push({ message, fields }),
+    });
+    const progress = new ProgressReporter(ctx, "sync-prices", 100_000, 5_000);
+    progress.start({ cursor: 0 });
+    expect(logs[0]?.fields).toMatchObject({
+      phase: "start",
+      rowsProcessed: 0,
+      totalRows: 100_000,
+      cursor: 0,
+    });
+    progress.advance(100);
+    expect(logs).toHaveLength(1);
+    nowMs += 10_000;
+    progress.advance(100);
+    expect(logs).toHaveLength(2);
+    expect(logs[1]?.fields).toMatchObject({
+      rowsProcessed: 200,
+      elapsedMs: 10_000,
+    });
+  });
+
+  it("phaseLogger emits job/phase/elapsed lines", () => {
+    const logs: {
+      message: string;
+      fields?: Record<string, unknown> | undefined;
+    }[] = [];
+    let nowMs = 5_000;
+    const ctx: JobContext = fakeContext({} as JobContext["db"], {
+      now: () => new Date(nowMs),
+      log: (message, fields) => logs.push({ message, fields }),
+    });
+    const progress = phaseLogger(ctx, "compute-all");
+    progress("snapshot-load-start", { scope: "all" });
+    nowMs += 3_000;
+    progress("write-complete");
+    expect(logs).toEqual([
+      {
+        message: "job compute-all progress",
+        fields: {
+          job: "compute-all",
+          phase: "snapshot-load-start",
+          elapsedMs: 0,
+          scope: "all",
+        },
+      },
+      {
+        message: "job compute-all progress",
+        fields: {
+          job: "compute-all",
+          phase: "write-complete",
+          elapsedMs: 3_000,
+        },
+      },
+    ]);
   });
 });

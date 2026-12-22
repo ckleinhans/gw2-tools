@@ -10,6 +10,7 @@ import {
 import { asc, eq, inArray, sql } from "drizzle-orm";
 
 import { chunk, sample, type JobFn } from "../context.js";
+import { phaseLogger } from "./pipeline.js";
 import type { WikiAskEntry } from "../wiki/client.js";
 import {
   parseContainerDrops,
@@ -76,16 +77,60 @@ function normalizeName(name: string): string {
 
 export const syncWiki: JobFn = async (ctx, options) => {
   const minCounts = options.wikiMinCounts ?? WIKI_DEFAULT_MIN_COUNTS;
+  const startedMs = ctx.now().getTime();
+  const elapsedMs = () => Math.max(0, ctx.now().getTime() - startedMs);
+  // Progress logs: this is a weekly multi-minute job, so log each
+  // phase and throttle page progress to every 10 pages or 10s —
+  // enough to tell a slow run from a stuck one in docker logs
+  // without a line per request.
+  const progress = phaseLogger(ctx, "sync-wiki");
+  progress("start", { treasuresConfigured: ctx.treasures !== null });
+
+  const fetchDataset = async (
+    dataset: "forge" | "vendor" | "container",
+    query: string,
+  ): Promise<WikiAskEntry[]> => {
+    progress("dataset-start", { dataset, source: "wiki" });
+    const datasetStartedMs = ctx.now().getTime();
+    let lastLoggedPage = 0;
+    let lastLoggedMs = datasetStartedMs;
+    const entries = (await ctx.wiki.askAll(
+      query,
+      ({ pages, rows, pageSize }) => {
+        const nowMs = ctx.now().getTime();
+        if (pages - lastLoggedPage >= 10 || nowMs - lastLoggedMs >= 10_000) {
+          lastLoggedPage = pages;
+          lastLoggedMs = nowMs;
+          progress("dataset-progress", { dataset, pages, rows, pageSize });
+        }
+      },
+    )) as WikiAskEntry[];
+    progress("dataset-fetched", {
+      dataset,
+      entries: entries.length,
+      datasetElapsedMs: Math.max(0, ctx.now().getTime() - datasetStartedMs),
+    });
+    return entries;
+  };
 
   // 1. Fetch + parse everything before touching the DB.
-  const [forgeEntries, vendorEntries, containerEntries] = [
-    await ctx.wiki.askAll(WIKI_QUERIES.forge),
-    await ctx.wiki.askAll(WIKI_QUERIES.vendor),
-    await ctx.wiki.askAll(WIKI_QUERIES.container),
-  ] as WikiAskEntry[][];
+  const forgeEntries = await fetchDataset("forge", WIKI_QUERIES.forge);
+  const vendorEntries = await fetchDataset("vendor", WIKI_QUERIES.vendor);
+  const containerEntries = await fetchDataset(
+    "container",
+    WIKI_QUERIES.container,
+  );
   const forge = parseForgeRecipes(forgeEntries ?? []);
   const vendor = parseVendorOffers(vendorEntries ?? []);
   const container = parseContainerDrops(containerEntries ?? []);
+  progress("parsed", {
+    forge: { rows: forge.rows.length, invalid: forge.invalid.length },
+    vendor: { rows: vendor.rows.length, invalid: vendor.invalid.length },
+    container: {
+      rows: container.rows.length,
+      invalid: container.invalid.length,
+    },
+  });
 
   // 2. Resolve names against the local mirror.
   const [itemRows, currencyRows] = await Promise.all([
@@ -169,6 +214,12 @@ export const syncWiki: JobFn = async (ctx, options) => {
     }
   }
 
+  progress("dataset-resolved", {
+    dataset: "forge",
+    resolved: forgeRows.length,
+    unresolved: unresolved.forge.length,
+  });
+
   const vendorRows: {
     itemId: number;
     vendorName: string | null;
@@ -193,6 +244,12 @@ export const syncWiki: JobFn = async (ctx, options) => {
       quantity: row.quantity,
     });
   }
+
+  progress("dataset-resolved", {
+    dataset: "vendor",
+    resolved: vendorRows.length,
+    unresolved: unresolved.vendor.length,
+  });
 
   const containerRows: {
     containerItemId: number;
@@ -223,6 +280,12 @@ export const syncWiki: JobFn = async (ctx, options) => {
       sampleSize: row.sampleSize,
     });
   }
+
+  progress("dataset-resolved", {
+    dataset: "container",
+    resolved: containerRows.length,
+    unresolved: unresolved.container.length,
+  });
 
   // 2b. gw2treasures primary for forge recipes + container contents.
   // Any failure (or no key) leaves the wiki rows as the fallback.
@@ -260,21 +323,35 @@ export const syncWiki: JobFn = async (ctx, options) => {
     configured: ctx.treasures !== null,
   };
   if (ctx.treasures) {
+    progress("treasures-start", { source: "gw2treasures" });
     try {
       const [forgeOutputIds, containerIds] = await Promise.all([
         ctx.treasures.mysticForgeItemIds(),
         ctx.treasures.containerItemIds(),
       ]);
+      progress("treasures-indexes", {
+        forgeOutputs: forgeOutputIds.length,
+        containers: containerIds.length,
+      });
       // Forge: per-output lookups, bounded concurrency.
       const treasuresForge: typeof forgeRows = [];
       const coveredOutputs = new Set<number>();
       const queue = forgeOutputIds.filter((id) => itemIds.has(id));
       let cursor = 0;
+      let forgeLookupsDone = 0;
       await Promise.all(
         Array.from({ length: Math.min(8, queue.length) }, async () => {
           while (cursor < queue.length) {
             const outputId = queue[cursor++]!;
             const recipes = await ctx.treasures!.mysticForgeRecipes(outputId);
+            forgeLookupsDone++;
+            if (forgeLookupsDone % 250 === 0) {
+              progress("treasures-forge-progress", {
+                lookupsDone: forgeLookupsDone,
+                lookupsTotal: queue.length,
+                recipes: treasuresForge.length,
+              });
+            }
             for (const recipe of recipes) {
               if (
                 recipe.ingredients.length === 0 ||
@@ -304,7 +381,14 @@ export const syncWiki: JobFn = async (ctx, options) => {
           }
         }),
       );
+      progress("treasures-forge-fetched", {
+        lookupsDone: forgeLookupsDone,
+        recipes: treasuresForge.length,
+      });
       // Container contents: bulk lookup.
+      progress("treasures-contents-start", {
+        containers: containerIds.length,
+      });
       const bulk = await ctx.treasures.containerContents(
         containerIds.filter((id) => itemIds.has(id)),
       );
@@ -366,10 +450,24 @@ export const syncWiki: JobFn = async (ctx, options) => {
         treasuresDetails.containerContents = treasuresContents.length;
         treasuresDetails.containerFallbackReason = "below minimum";
       }
+      progress("treasures-fetched", {
+        forgeRecipes: treasuresForge.length,
+        containerContents: treasuresContents.length,
+      });
     } catch (error) {
       treasuresDetails.error =
         error instanceof Error ? error.message : String(error);
       treasuresDetails.fallback = "wiki";
+      ctx.log(
+        "job sync-wiki treasures failed, falling back to wiki",
+        {
+          job: "sync-wiki",
+          phase: "treasures-fallback",
+          elapsedMs: elapsedMs(),
+          errorMessage: treasuresDetails.error,
+        },
+        "warn",
+      );
     }
   }
 
@@ -386,6 +484,7 @@ export const syncWiki: JobFn = async (ctx, options) => {
     container: containerRows.length,
     contents: contentRows.length,
   };
+  progress("checks", { fresh, existing });
   for (const dataset of ["forge", "vendor", "container", "contents"] as const) {
     const minimum =
       dataset === "contents" ? minCounts.container : minCounts[dataset];
@@ -405,6 +504,7 @@ export const syncWiki: JobFn = async (ctx, options) => {
   }
 
   // 5. Replace wiki-sourced rows in one transaction.
+  progress("write-start", { fresh });
   const now = ctx.now();
   await ctx.db.transaction(async (tx) => {
     await tx
@@ -465,6 +565,7 @@ export const syncWiki: JobFn = async (ctx, options) => {
       }
     }
   });
+  progress("write-complete", { fresh });
 
   const datasetDetails = (
     parsed: { rows: unknown[]; invalid: unknown[] },
