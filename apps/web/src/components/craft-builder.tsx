@@ -12,7 +12,7 @@ import {
 
 import { EmptyState } from "@/components/empty-state";
 import { FreshnessLine } from "@/components/freshness";
-import { ItemLink } from "@/components/item-link";
+import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
   NoteCallout,
@@ -540,14 +540,26 @@ export function CraftBuilder({
             <div className="rounded-xl border px-3 py-2">
               <dt className="text-xs text-muted-foreground">Currency spent</dt>
               <dd className="mt-0.5 font-medium">
-                {result.result.currencySpent.length === 0
-                  ? "—"
-                  : result.result.currencySpent
-                      .map(
-                        (spent) =>
-                          `${formatCount(Math.round(spent.amount))} ${spent.currencyName ?? spent.currencyId}`,
-                      )
-                      .join(", ")}
+                {result.result.currencySpent.length === 0 ? (
+                  "—"
+                ) : (
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {result.result.currencySpent.map((spent, index) => (
+                      <span
+                        key={index}
+                        className="inline-flex items-center gap-x-1.5"
+                      >
+                        <span className="tabular-nums">
+                          {formatCount(Math.round(spent.amount))}
+                        </span>
+                        <CurrencyLabel
+                          name={spent.currencyName ?? spent.currencyId}
+                          icon={spent.currencyIcon}
+                        />
+                      </span>
+                    ))}
+                  </span>
+                )}
               </dd>
             </div>
           </dl>
@@ -653,9 +665,20 @@ export function CraftBuilder({
                 <h3 className="font-medium">Owned items used</h3>
                 <ul className="text-sm text-muted-foreground">
                   {result.result.ownedUsed.map((used) => (
-                    <li key={used.itemId}>
-                      {formatCount(used.quantity)}×{" "}
-                      {used.name ?? `Item ${used.itemId}`} from your account
+                    <li
+                      key={used.itemId}
+                      className="flex flex-wrap items-center gap-x-1.5"
+                    >
+                      <span>{formatCount(used.quantity)}×</span>
+                      <ItemLink
+                        id={used.itemId}
+                        name={used.name ?? `Item ${used.itemId}`}
+                        icon={used.icon}
+                        rarity={used.rarity}
+                        iconSize={18}
+                        className="inline-flex"
+                      />
+                      <span>from your account</span>
                     </li>
                   ))}
                 </ul>
@@ -667,12 +690,24 @@ export function CraftBuilder({
               <h3 className="font-medium">Buy from vendors</h3>
               <ul className="text-sm text-muted-foreground">
                 {result.result.vendorPurchases.map((purchase, index) => (
-                  <li key={index}>
-                    {formatCount(purchase.quantity)}×{" "}
-                    {purchase.name ?? `Item ${purchase.itemId}`} for{" "}
-                    {formatCount(purchase.currencyAmount)}{" "}
-                    {purchase.currencyName ?? purchase.currencyId}
-                    {purchase.vendorName ? ` (${purchase.vendorName})` : ""}
+                  <li
+                    key={index}
+                    className="flex flex-wrap items-center gap-x-1.5"
+                  >
+                    <span>{formatCount(purchase.quantity)}×</span>
+                    <ItemLink
+                      id={purchase.itemId}
+                      name={purchase.name ?? `Item ${purchase.itemId}`}
+                      icon={purchase.icon}
+                      rarity={purchase.rarity}
+                      iconSize={18}
+                      className="inline-flex"
+                    />
+                    <span>
+                      for {formatCount(purchase.currencyAmount)}{" "}
+                      {purchase.currencyName ?? purchase.currencyId}
+                      {purchase.vendorName ? ` (${purchase.vendorName})` : ""}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -684,14 +719,28 @@ export function CraftBuilder({
               <h3 className="font-medium">Craft / forge steps</h3>
               <ul className="text-sm text-muted-foreground">
                 {result.result.crafts.map((step, index) => (
-                  <li key={index}>
-                    {step.method === "forge" ? "Forge" : "Craft"}{" "}
-                    {formatCount(step.batches)}×{" "}
-                    {step.outputName ?? `Item ${step.outputItemId}`} (produces{" "}
-                    {formatCount(step.produced)}
-                    {step.surplus > 0 &&
-                      `, ${formatCount(step.surplus)} surplus`}
-                    )
+                  <li
+                    key={index}
+                    className="flex flex-wrap items-center gap-x-1.5"
+                  >
+                    <span>
+                      {step.method === "forge" ? "Forge" : "Craft"}{" "}
+                      {formatCount(step.batches)}×
+                    </span>
+                    <ItemLink
+                      id={step.outputItemId}
+                      name={step.outputName ?? `Item ${step.outputItemId}`}
+                      icon={step.outputIcon}
+                      rarity={step.outputRarity}
+                      iconSize={18}
+                      className="inline-flex"
+                    />
+                    <span>
+                      (produces {formatCount(step.produced)}
+                      {step.surplus > 0 &&
+                        `, ${formatCount(step.surplus)} surplus`}
+                      )
+                    </span>
                   </li>
                 ))}
               </ul>

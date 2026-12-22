@@ -222,13 +222,24 @@ function DailyCraftingTableRow({ row }: { row: DailyCraftingRow }) {
                 ` · makes ${row.recipe.outputCount}`}
             </span>
             {row.recipe.ingredients.length > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {row.recipe.ingredients
-                  .map(
-                    (ingredient) => `${ingredient.count}× ${ingredient.name}`,
-                  )
-                  .join(", ")}
-              </span>
+              <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+                {row.recipe.ingredients.map((ingredient, index) => (
+                  <li key={index} className="flex min-w-0 items-center gap-1.5">
+                    <span className="tabular-nums">{ingredient.count}×</span>
+                    {ingredient.itemId !== null ? (
+                      <ItemLink
+                        id={ingredient.itemId}
+                        name={ingredient.name}
+                        icon={ingredient.icon}
+                        rarity={ingredient.rarity}
+                        iconSize={18}
+                      />
+                    ) : (
+                      <span>{ingredient.name}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         ) : (

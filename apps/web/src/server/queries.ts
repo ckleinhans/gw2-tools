@@ -432,11 +432,42 @@ async function parseBreakdown(
   const nameRows =
     ingredientIds.length > 0
       ? await db
-          .select({ id: items.id, name: items.name, icon: items.icon })
+          .select({
+            id: items.id,
+            name: items.name,
+            icon: items.icon,
+            rarity: items.rarity,
+          })
           .from(items)
           .where(inArray(items.id, ingredientIds))
       : [];
   const byId = new Map(nameRows.map((row) => [row.id, row]));
+  const currencyIds = [
+    ...new Set([
+      ...data.currencyCosts.map((cost) => cost.currencyId),
+      ...data.ingredients.flatMap((ingredient) =>
+        ingredient.currencyCosts.map((cost) => cost.currencyId),
+      ),
+    ]),
+  ];
+  const currencyRows =
+    currencyIds.length > 0
+      ? await db
+          .select({
+            id: currencies.id,
+            name: currencies.name,
+            icon: currencies.icon,
+          })
+          .from(currencies)
+          .where(inArray(currencies.id, currencyIds))
+      : [];
+  const currencyById = new Map(currencyRows.map((row) => [row.id, row]));
+  const currencyCostDto = (cost: (typeof data.currencyCosts)[number]) => ({
+    currencyId: cost.currencyId,
+    currencyName: currencyById.get(cost.currencyId)?.name ?? null,
+    currencyIcon: currencyById.get(cost.currencyId)?.icon ?? null,
+    amount: rationalDecimal(cost.amount),
+  });
 
   return {
     method: data.method,
@@ -451,24 +482,19 @@ async function parseBreakdown(
     forgeRecipeId: data.forgeRecipeId ?? null,
     vendorName: data.vendorName ?? null,
     reason: data.reason ?? null,
-    currencyCosts: data.currencyCosts.map((cost) => ({
-      currencyId: cost.currencyId,
-      amount: rationalDecimal(cost.amount),
-    })),
+    currencyCosts: data.currencyCosts.map(currencyCostDto),
     ingredients: data.ingredients.map((ingredient) => ({
       itemId: ingredient.itemId,
       name: byId.get(ingredient.itemId)?.name ?? null,
       icon: byId.get(ingredient.itemId)?.icon ?? null,
+      rarity: byId.get(ingredient.itemId)?.rarity ?? null,
       quantity: Number(rationalDecimal(ingredient.quantity)),
       method: ingredient.method,
       totalCostCopper: rationalCopper(ingredient.totalCost),
       recipeId: ingredient.recipeId ?? null,
       forgeRecipeId: ingredient.forgeRecipeId ?? null,
       vendorName: ingredient.vendorName ?? null,
-      currencyCosts: ingredient.currencyCosts.map((cost) => ({
-        currencyId: cost.currencyId,
-        amount: rationalDecimal(cost.amount),
-      })),
+      currencyCosts: ingredient.currencyCosts.map(currencyCostDto),
     })),
     alternatives: data.alternatives.map((alternative) => ({
       method: alternative.method,
@@ -644,13 +670,22 @@ export async function loadRecipes(
   const [itemRows, currencyRows] = await Promise.all([
     itemIds.size > 0
       ? db
-          .select({ id: items.id, name: items.name, icon: items.icon })
+          .select({
+            id: items.id,
+            name: items.name,
+            icon: items.icon,
+            rarity: items.rarity,
+          })
           .from(items)
           .where(inArray(items.id, [...itemIds]))
       : Promise.resolve([]),
     currencyIds.size > 0
       ? db
-          .select({ id: currencies.id, name: currencies.name })
+          .select({
+            id: currencies.id,
+            name: currencies.name,
+            icon: currencies.icon,
+          })
           .from(currencies)
           .where(inArray(currencies.id, [...currencyIds]))
       : Promise.resolve([]),
@@ -667,17 +702,23 @@ export async function loadRecipes(
         row.itemId !== null ? (itemById.get(row.itemId)?.name ?? null) : null,
       itemIcon:
         row.itemId !== null ? (itemById.get(row.itemId)?.icon ?? null) : null,
+      itemRarity:
+        row.itemId !== null ? (itemById.get(row.itemId)?.rarity ?? null) : null,
       currencyId: row.currencyId,
       currencyName:
         row.currencyId !== null
           ? (currencyById.get(row.currencyId)?.name ?? null)
+          : null,
+      currencyIcon:
+        row.currencyId !== null
+          ? (currencyById.get(row.currencyId)?.icon ?? null)
           : null,
       count: row.count,
     });
     ingredientsByRecipe.set(row.recipeId, list);
   }
 
-  const byId = new Map(
+  const byId = new Map<number, Recipe>(
     recipeRows.map((row) => [
       row.id,
       {
@@ -686,12 +727,13 @@ export async function loadRecipes(
         outputItemId: row.outputItemId,
         outputName: itemById.get(row.outputItemId)?.name ?? null,
         outputIcon: itemById.get(row.outputItemId)?.icon ?? null,
+        outputRarity: itemById.get(row.outputItemId)?.rarity ?? null,
         outputCount: row.outputCount,
         minRating: row.minRating,
         disciplines: row.disciplines,
         flags: row.flags,
         ingredients: ingredientsByRecipe.get(row.id) ?? [],
-      } satisfies Recipe,
+      },
     ]),
   );
   return recipeIds
@@ -750,6 +792,7 @@ export async function getVendorOffers(
       vendorName: vendorOffers.vendorName,
       currencyId: vendorOffers.currencyId,
       currencyName: currencies.name,
+      currencyIcon: currencies.icon,
       costAmount: vendorOffers.costAmount,
       quantity: vendorOffers.quantity,
       source: vendorOffers.source,
@@ -797,13 +840,22 @@ export async function getForgeRecipes(
   const [itemRows, currencyRows] = await Promise.all([
     itemIds.size > 0
       ? db
-          .select({ id: items.id, name: items.name, icon: items.icon })
+          .select({
+            id: items.id,
+            name: items.name,
+            icon: items.icon,
+            rarity: items.rarity,
+          })
           .from(items)
           .where(inArray(items.id, [...itemIds]))
       : Promise.resolve([]),
     currencyIds.size > 0
       ? db
-          .select({ id: currencies.id, name: currencies.name })
+          .select({
+            id: currencies.id,
+            name: currencies.name,
+            icon: currencies.icon,
+          })
           .from(currencies)
           .where(inArray(currencies.id, [...currencyIds]))
       : Promise.resolve([]),
@@ -824,10 +876,18 @@ export async function getForgeRecipes(
           row.itemId !== null ? (itemById.get(row.itemId)?.name ?? null) : null,
         itemIcon:
           row.itemId !== null ? (itemById.get(row.itemId)?.icon ?? null) : null,
+        itemRarity:
+          row.itemId !== null
+            ? (itemById.get(row.itemId)?.rarity ?? null)
+            : null,
         currencyId: row.currencyId,
         currencyName:
           row.currencyId !== null
             ? (currencyById.get(row.currencyId)?.name ?? null)
+            : null,
+        currencyIcon:
+          row.currencyId !== null
+            ? (currencyById.get(row.currencyId)?.icon ?? null)
             : null,
         count: row.count,
       })),

@@ -99,7 +99,7 @@ const globalStore = globalThis as typeof globalThis & {
     string,
     { expiresAt: number; context: AccountContext }
   >;
-  __gw2CurrencyNames?: Map<number, string>;
+  __gw2CurrencyInfo?: Map<number, { name: string; icon: string | null }>;
 };
 
 export function defaultAccountDeps(): AccountDeps {
@@ -403,14 +403,15 @@ async function fetchAccountContext(
   let wallet: WalletEntryDto[] | null = null;
   const ownedCurrencies = new Map<string, number>();
   if (walletRaw !== null) {
-    const names = await currencyNames(
+    const info = await currencyInfo(
       client,
       walletRaw.map((entry) => entry.id),
     );
     wallet = walletRaw
       .map((entry) => ({
         currencyId: entry.id,
-        name: names.get(entry.id) ?? `Currency ${entry.id}`,
+        name: info.get(entry.id)?.name ?? `Currency ${entry.id}`,
+        icon: info.get(entry.id)?.icon ?? null,
         slug: CURRENCY_SLUGS.get(entry.id) ?? null,
         value: entry.value,
       }))
@@ -498,23 +499,28 @@ async function fetchAccountContext(
   };
 }
 
-/** Currency display names, cached process-wide (public, static data). */
-async function currencyNames(
+/** Currency display names/icons, cached process-wide (public data). */
+async function currencyInfo(
   client: Gw2ApiClient,
   ids: readonly number[],
-): Promise<Map<number, string>> {
-  globalStore.__gw2CurrencyNames ??= new Map();
-  const names = globalStore.__gw2CurrencyNames;
-  const missing = [...new Set(ids)].filter((id) => !names.has(id));
+): Promise<Map<number, { name: string; icon: string | null }>> {
+  globalStore.__gw2CurrencyInfo ??= new Map();
+  const info = globalStore.__gw2CurrencyInfo;
+  const missing = [...new Set(ids)].filter((id) => !info.has(id));
   if (missing.length > 0) {
     try {
       const { items } = await client.currencies(missing);
-      for (const currency of items) names.set(currency.id, currency.name);
+      for (const currency of items) {
+        info.set(currency.id, {
+          name: currency.name,
+          icon: currency.icon ?? null,
+        });
+      }
     } catch {
-      // Names are cosmetic; fall back to "Currency <id>".
+      // Names/icons are cosmetic; fall back to "Currency <id>".
     }
   }
-  return names;
+  return info;
 }
 
 // --- Turnstile (env-gated bot check on session creation) -------------------

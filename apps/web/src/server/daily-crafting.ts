@@ -54,7 +54,13 @@ export interface DailyCraftingRecipe {
   disciplines: string[];
   minRating: number;
   outputCount: number;
-  ingredients: { name: string; count: number }[];
+  ingredients: {
+    itemId: number | null;
+    name: string;
+    icon: string | null;
+    rarity: string | null;
+    count: number;
+  }[];
 }
 
 export interface DailyCraftingRow {
@@ -256,7 +262,7 @@ async function loadCatalog(
 
   const ingredientsByRecipe = new Map<
     number,
-    { name: string; count: number }[]
+    DailyCraftingRecipe["ingredients"]
   >();
   const chosenRecipeIds = [...recipeByItem.values()].map((row) => row.id);
   if (chosenRecipeIds.length > 0) {
@@ -275,21 +281,36 @@ async function loadCatalog(
           .filter((id): id is number => id !== null),
       ),
     ];
-    const ingredientNames = new Map<number, string>();
+    const ingredientItems = new Map<
+      number,
+      { name: string; icon: string | null; rarity: string | null }
+    >();
     if (ingredientItemIds.length > 0) {
       const rows = await db
-        .select({ id: items.id, name: items.name })
+        .select({
+          id: items.id,
+          name: items.name,
+          icon: items.icon,
+          rarity: items.rarity,
+        })
         .from(items)
         .where(inArray(items.id, ingredientItemIds));
-      for (const row of rows) ingredientNames.set(row.id, row.name);
+      for (const row of rows) ingredientItems.set(row.id, row);
     }
     for (const row of ingredientRows) {
-      const name =
-        row.itemId !== null
-          ? (ingredientNames.get(row.itemId) ?? `Item ${row.itemId}`)
-          : (row.currencyId ?? "Currency");
+      const item =
+        row.itemId !== null ? ingredientItems.get(row.itemId) : undefined;
       const list = ingredientsByRecipe.get(row.recipeId) ?? [];
-      list.push({ name, count: row.count });
+      list.push({
+        itemId: row.itemId,
+        name:
+          row.itemId !== null
+            ? (item?.name ?? `Item ${row.itemId}`)
+            : (row.currencyId ?? "Currency"),
+        icon: item?.icon ?? null,
+        rarity: item?.rarity ?? null,
+        count: row.count,
+      });
       ingredientsByRecipe.set(row.recipeId, list);
     }
   }

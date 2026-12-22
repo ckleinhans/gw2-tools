@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { ToolEmptyState, emptyReason } from "@/components/empty-state";
 import { FreshnessLine } from "@/components/freshness";
-import { ItemLink } from "@/components/item-link";
+import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { RankingsTable } from "@/components/rankings-table";
 import { SearchResults } from "@/components/search-results";
@@ -106,6 +106,27 @@ describe("XSS regression (audit S3 tombstone)", () => {
   it("drops non-ArenaNet icon URLs", () => {
     const html = renderToString(
       <ItemLink id={1} name="Evil" icon="https://evil.example.com/x.png" />,
+    );
+    expect(html).not.toContain("evil.example.com");
+  });
+});
+
+describe("currency label", () => {
+  it("renders the currency icon next to its name, without a link", () => {
+    const html = renderToString(
+      <CurrencyLabel
+        name="Karma"
+        icon="https://render.guildwars2.com/file/karma.png"
+      />,
+    );
+    expect(html).toContain("Karma");
+    expect(html).toContain("render.guildwars2.com");
+    expect(html).not.toContain("<a ");
+  });
+
+  it("drops non-ArenaNet currency icon URLs", () => {
+    const html = renderToString(
+      <CurrencyLabel name="Karma" icon="https://evil.example.com/x.png" />,
     );
     expect(html).not.toContain("evil.example.com");
   });

@@ -95,6 +95,8 @@ export type HistoryRange = "7d" | "30d" | "90d" | "1y" | "all";
 
 export interface CurrencyCost {
   currencyId: string;
+  currencyName?: string | null | undefined;
+  currencyIcon?: string | null | undefined;
   /** Exact amount as a decimal string (rationals can be fractional). */
   amount: string;
 }
@@ -103,6 +105,7 @@ export interface BreakdownIngredient {
   itemId: number;
   name: string | null;
   icon: string | null;
+  rarity?: string | null | undefined;
   /** Quantity per unit of output (can be fractional). */
   quantity: number;
   method: string;
@@ -181,8 +184,10 @@ export interface RecipeIngredient {
   itemId: number | null;
   itemName: string | null;
   itemIcon: string | null;
+  itemRarity?: string | null | undefined;
   currencyId: string | null;
   currencyName: string | null;
+  currencyIcon?: string | null | undefined;
   count: number;
 }
 
@@ -192,6 +197,7 @@ export interface Recipe {
   outputItemId: number;
   outputName: string | null;
   outputIcon: string | null;
+  outputRarity?: string | null | undefined;
   outputCount: number;
   minRating: number;
   disciplines: string[];
@@ -213,6 +219,7 @@ export interface VendorOffer {
   vendorName: string | null;
   currencyId: string | null;
   currencyName: string | null;
+  currencyIcon?: string | null | undefined;
   costAmount: number;
   quantity: number;
   source: string;

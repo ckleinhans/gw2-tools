@@ -205,6 +205,8 @@ export default async function CraftEverythingPage({
                             <ItemLink
                               id={row.bestProfitItemId}
                               name={row.bestProfitItemName}
+                              icon={row.bestProfitItemIcon}
+                              rarity={row.bestProfitItemRarity}
                             />
                             <Money copper={row.bestProfit} signed />
                           </span>
@@ -282,6 +284,7 @@ export default async function CraftEverythingPage({
                             id={row.outputItemId}
                             name={row.outputName}
                             icon={row.outputIcon}
+                            rarity={row.outputRarity}
                           />
                         </TableCell>
                         <TableCell className="text-right tabular-nums">

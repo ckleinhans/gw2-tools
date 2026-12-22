@@ -259,7 +259,13 @@ export async function solveCraftList(
       .from(pricesCurrent)
       .where(inArray(pricesCurrent.itemId, catalogIds)),
     getComputeMetadata(db),
-    db.select({ id: currencies.id, name: currencies.name }).from(currencies),
+    db
+      .select({
+        id: currencies.id,
+        name: currencies.name,
+        icon: currencies.icon,
+      })
+      .from(currencies),
   ]);
   const itemById = new Map(itemRows.map((row) => [row.id, row]));
   const prices = new Map<number, PriceQuote>();
@@ -447,6 +453,14 @@ export async function solveCraftList(
           values.get(purchase.itemId)?.name ??
           itemById.get(purchase.itemId)?.name ??
           null,
+        icon:
+          values.get(purchase.itemId)?.icon ??
+          itemById.get(purchase.itemId)?.icon ??
+          null,
+        rarity:
+          values.get(purchase.itemId)?.rarity ??
+          itemById.get(purchase.itemId)?.rarity ??
+          null,
         currencyName: currencyNameById.get(purchase.currencyId) ?? null,
       }))
       .sort((a, b) => a.itemId - b.itemId),
@@ -457,6 +471,14 @@ export async function solveCraftList(
           values.get(step.outputItemId)?.name ??
           itemById.get(step.outputItemId)?.name ??
           null,
+        outputIcon:
+          values.get(step.outputItemId)?.icon ??
+          itemById.get(step.outputItemId)?.icon ??
+          null,
+        outputRarity:
+          values.get(step.outputItemId)?.rarity ??
+          itemById.get(step.outputItemId)?.rarity ??
+          null,
       }))
       .sort(
         (a, b) => a.outputItemId - b.outputItemId || a.recipeId - b.recipeId,
@@ -465,6 +487,8 @@ export async function solveCraftList(
       .map(([currencyId, amount]) => ({
         currencyId,
         currencyName: currencyNameById.get(currencyId) ?? null,
+        currencyIcon:
+          currencyRows.find((row) => row.id === currencyId)?.icon ?? null,
         amount: rationalToNumber(amount),
       }))
       .sort((a, b) => a.currencyId.localeCompare(b.currencyId)),
