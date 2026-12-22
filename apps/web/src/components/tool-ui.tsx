@@ -36,7 +36,9 @@ export function ToolHeader({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">
+        {title}
+      </h1>
       <p className="max-w-3xl text-muted-foreground">{description}</p>
       <FreshnessLine freshness={freshness} />
       {children}
@@ -45,7 +47,7 @@ export function ToolHeader({
 }
 
 export const selectClassName =
-  "h-9 rounded-md border border-input bg-background px-2 text-sm";
+  "h-11 max-w-full rounded-md border border-input bg-background px-2 text-base sm:h-9 sm:text-sm";
 
 export function FilterField({
   label,
@@ -59,7 +61,7 @@ export function FilterField({
   className?: string;
 }) {
   return (
-    <div className={className}>
+    <div className={cn("min-w-0 max-w-full", className)}>
       <label htmlFor={htmlFor} className="mb-1 block text-sm font-medium">
         {label}
       </label>
@@ -83,10 +85,12 @@ export function FilterForm({
       action={action}
       role="search"
       aria-label={label}
-      className="flex flex-wrap items-end gap-2"
+      className="flex flex-wrap items-end gap-x-2 gap-y-3 sm:gap-2"
     >
       {children}
-      <Button type="submit">Apply</Button>
+      <Button type="submit" className="w-full sm:w-auto">
+        Apply
+      </Button>
     </form>
   );
 }
@@ -101,14 +105,14 @@ export function CheckboxField({
   defaultChecked?: boolean;
 }) {
   return (
-    <label className="flex h-9 items-center gap-2 text-sm">
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 pr-2 text-sm sm:h-9 sm:min-h-0">
       <input type="hidden" name={name} value="false" />
       <input
         type="checkbox"
         name={name}
         value="true"
         defaultChecked={defaultChecked}
-        className="size-4 accent-primary"
+        className="size-5 shrink-0 accent-primary sm:size-4"
       />
       {label}
     </label>
@@ -156,7 +160,7 @@ export function Pagination({
       {totalPages > 1 && (
         <nav
           aria-label={`${noun} pages`}
-          className="flex items-center justify-between"
+          className="flex items-center justify-between gap-2"
         >
           {page > 1 ? (
             <Button asChild variant="outline" size="sm">
@@ -262,7 +266,7 @@ export function DropsDetails({ drops }: { drops: DropDetail[] }) {
   if (drops.length === 0) return null;
   return (
     <details className="group">
-      <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+      <summary className="cursor-pointer py-2.5 text-sm text-muted-foreground hover:text-foreground sm:py-0">
         {drops.length} drop{drops.length === 1 ? "" : "s"}
       </summary>
       <ul className="mt-1 flex flex-col gap-0.5">

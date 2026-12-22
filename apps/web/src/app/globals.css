@@ -100,7 +100,19 @@
   * {
     @apply border-border;
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    /* Wide tables scroll inside their own wrapper; the page itself
+       should never scroll sideways on a phone. */
+    overflow-x: clip;
+  }
+  img,
+  svg,
+  video,
+  canvas {
+    max-width: 100%;
   }
 }

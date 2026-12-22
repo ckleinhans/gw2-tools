@@ -93,7 +93,7 @@ export function ItemLink({
         // flex (not inline-flex) + max-w-full so the link is bounded by
         // its table cell; min-w-0 on the name span lets truncate engage
         // instead of overflowing into neighbouring columns.
-        "flex min-w-0 max-w-full items-center gap-2 font-medium hover:underline",
+        "flex min-h-10 min-w-0 max-w-full items-center gap-2 font-medium hover:underline sm:min-h-0",
         rarityClass(rarity),
         className,
       )}

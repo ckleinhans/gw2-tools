@@ -162,13 +162,21 @@ export function RankingsTable({
                           ? "descending"
                           : undefined
                     }
-                    className={cn(header.column.id !== "name" && "text-right")}
+                    className={cn(
+                      header.column.id !== "name" && "text-right",
+                      // Keep rank + item in view while the price
+                      // columns scroll sideways on narrow screens.
+                      header.column.id === "rank" &&
+                        "sticky left-0 z-10 bg-card",
+                      header.column.id === "name" &&
+                        "sticky left-10 z-10 bg-card shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
+                    )}
                   >
                     <button
                       type="button"
                       onClick={header.column.getToggleSortingHandler()}
                       className={cn(
-                        "inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground",
+                        "inline-flex min-h-10 items-center gap-1 whitespace-nowrap hover:text-foreground sm:min-h-0",
                         header.column.id !== "name" && "flex-row-reverse",
                       )}
                     >
@@ -199,7 +207,9 @@ export function RankingsTable({
                   className={cn(
                     cell.column.id !== "name" &&
                       "whitespace-nowrap text-right tabular-nums",
-                    cell.column.id === "name" && "max-w-0",
+                    cell.column.id === "name" &&
+                      "sticky left-10 z-10 max-w-0 bg-card shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
+                    cell.column.id === "rank" && "sticky left-0 z-10 bg-card",
                   )}
                 >
                   <table.FlexRender cell={cell} />

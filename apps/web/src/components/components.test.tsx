@@ -7,6 +7,15 @@ import { Money } from "@/components/money";
 import { RankingsTable } from "@/components/rankings-table";
 import { Sparkline } from "@/components/sparkline";
 import {
+  CheckboxField,
+  FilterForm,
+  Pagination,
+  selectClassName,
+} from "@/components/tool-ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Table, TableCell, TableRow } from "@/components/ui/table";
+import {
   formatAge,
   formatFractionPercent,
   formatMoney,
@@ -177,5 +186,84 @@ describe("freshness + sparkline", () => {
     const html = renderToString(<Sparkline values={[1, 3, 2, 5]} />);
     expect(html).toContain("<polyline");
     expect(renderToString(<Sparkline values={[null, 5]} />)).toContain("—");
+  });
+});
+
+describe("mobile-friendly layout", () => {
+  it("gives buttons and inputs 40px+ tap targets on small screens", () => {
+    expect(renderToString(<Button>Apply</Button>)).toContain("h-11");
+    expect(renderToString(<Button>Apply</Button>)).toContain("sm:h-9");
+    expect(renderToString(<Button size="sm">Next</Button>)).toContain("h-10");
+    expect(renderToString(<Button size="icon" aria-label="Theme" />)).toContain(
+      "h-11 w-11",
+    );
+    const input = renderToString(<Input aria-label="Search" />);
+    expect(input).toContain("h-11");
+    // 16px text on phones stops iOS Safari zooming in on focus.
+    expect(input).toContain("text-base");
+    expect(input).toContain("sm:text-sm");
+    expect(selectClassName).toContain("h-11");
+    expect(selectClassName).toContain("max-w-full");
+  });
+
+  it("wraps tables in a sideways-scrolling region", () => {
+    const html = renderToString(
+      <Table className="min-w-[48rem]">
+        <tbody>
+          <TableRow>
+            <TableCell>Iron Ingot</TableCell>
+          </TableRow>
+        </tbody>
+      </Table>,
+    );
+    expect(html).toContain("overflow-x-auto");
+    expect(html).toContain("max-w-full");
+    expect(html).toContain("min-w-[48rem]");
+  });
+
+  it("keeps the rankings item column pinned while prices scroll", () => {
+    const html = renderToString(
+      <RankingsTable
+        metricKind="copper"
+        metricLabel="Profit"
+        rows={[
+          {
+            rank: 1,
+            itemId: 1,
+            name: "Iron Ingot",
+            icon: null,
+            rarity: "Basic",
+            metric: 100,
+            buyPrice: 10,
+            sellPrice: 20,
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain("sticky left-0");
+    expect(html).toContain("sticky left-10");
+    // Sort headers are tappable, not just the label text.
+    expect(html).toContain("min-h-10");
+  });
+
+  it("stacks the filter Apply button full-width on phones", () => {
+    const html = renderToString(
+      <FilterForm action="/spread" label="Spread filters">
+        <CheckboxField name="tradable" label="Tradable only" />
+      </FilterForm>,
+    );
+    expect(html).toContain("w-full sm:w-auto");
+    expect(html).toContain("min-h-11");
+    const pages = renderToString(
+      <Pagination
+        basePath="/spread"
+        params={{}}
+        page={2}
+        total={120}
+        pageSize={50}
+        noun="result"
+      />,
+    );
+    expect(pages).toContain("h-10");
   });
 });

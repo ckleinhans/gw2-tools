@@ -18,10 +18,12 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-10 rounded-md px-6",
-        icon: "h-9 w-9",
+        // Taller on touch screens (40px+ tap targets), back to the
+        // original compact heights from the sm breakpoint up.
+        default: "h-11 px-4 py-2 sm:h-9",
+        sm: "h-10 rounded-md px-3 text-xs sm:h-8",
+        lg: "h-11 rounded-md px-6 sm:h-10",
+        icon: "h-11 w-11 sm:h-9 sm:w-9",
       },
     },
     defaultVariants: { variant: "default", size: "default" },
