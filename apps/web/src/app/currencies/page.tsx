@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EmptyState, WikiAttribution } from "@/components/empty-state";
-import { ItemIcon, ItemLink } from "@/components/item-link";
+import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { NoteCallout, ToolHeader } from "@/components/tool-ui";
 import {
@@ -51,15 +51,27 @@ function StepEndpoint({
   label,
   itemId,
   icon,
+  rarity,
+  currencyIcon,
 }: {
   label: string;
   itemId: number | null;
   icon: string | null;
+  rarity?: string | null | undefined;
+  currencyIcon?: string | null | undefined;
 }) {
   if (itemId !== null) {
-    return <ItemLink id={itemId} name={label} icon={icon} iconSize={18} />;
+    return (
+      <ItemLink
+        id={itemId}
+        name={label}
+        icon={icon}
+        rarity={rarity}
+        iconSize={18}
+      />
+    );
   }
-  return <span>{label}</span>;
+  return <CurrencyLabel name={label} icon={currencyIcon} />;
 }
 
 function RouteSteps({ steps }: { steps: CurrencyRouteStep[] }) {
@@ -84,6 +96,8 @@ function RouteSteps({ steps }: { steps: CurrencyRouteStep[] }) {
             label={step.fromLabel}
             itemId={step.fromItemId}
             icon={step.fromItemIcon}
+            rarity={step.fromItemRarity}
+            currencyIcon={step.fromCurrencyIcon}
           />
           <span aria-hidden className="text-muted-foreground">
             →
@@ -99,6 +113,8 @@ function RouteSteps({ steps }: { steps: CurrencyRouteStep[] }) {
                 label={step.toLabel}
                 itemId={step.toItemId}
                 icon={step.toItemIcon}
+                rarity={step.toItemRarity}
+                currencyIcon={step.toCurrencyIcon}
               />
             </>
           )}
@@ -173,7 +189,7 @@ export default async function CurrenciesPage() {
               {formatCount(data.edgeCounts.tradingPost)} Trading Post,{" "}
               {formatCount(data.edgeCounts.merchant)} merchant).
             </p>
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="scrollbar-thin overflow-x-auto rounded-xl border">
               <Table className="min-w-[52rem]">
                 <TableHeader>
                   <TableRow>
@@ -188,10 +204,11 @@ export default async function CurrenciesPage() {
                   {data.currencies.map((row) => (
                     <TableRow key={row.currencyId}>
                       <TableCell className="font-medium">
-                        <span className="flex items-center gap-2">
-                          <ItemIcon icon={row.icon} size={24} />
-                          {row.name}
-                        </span>
+                        <CurrencyLabel
+                          name={row.name}
+                          icon={row.icon}
+                          iconSize={24}
+                        />
                       </TableCell>
                       <TableCell className="text-right">
                         {copperPerUnit(row.copperPerUnit)}

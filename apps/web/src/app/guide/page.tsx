@@ -177,10 +177,14 @@ export default async function GuidePage() {
       <Section id="sources" title="Sources and notices">
         <p>
           Item, recipe, price, and exchange data come from the official Guild
-          Wars 2 API. Vendor offers, deterministic Mystic Forge recipes, and
-          container drop research come from the Guild Wars 2 Wiki. Item icons
-          are hotlinked from ArenaNet&apos;s render CDN; no game assets are
-          bundled with this site.
+          Wars 2 API, which does not cover container contents or Mystic Forge
+          recipes. Those come primarily from gw2treasures, with the Guild Wars 2
+          Wiki as fallback for anything it does not cover; vendor offers and
+          measured drop yields come from the wiki. A contents list only says
+          what can drop, not how often, so it is never turned into an expected
+          value by itself — bag and salvage figures are priced from measured
+          average yields instead. Item icons are hotlinked from ArenaNet&apos;s
+          render CDN; no game assets are bundled with this site.
         </p>
         <WikiAttribution />
         <p>

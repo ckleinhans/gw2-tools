@@ -12,7 +12,7 @@ export function Table({
   ...props
 }: TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="scrollbar-thin w-full max-w-full overflow-x-auto overscroll-x-contain">
+    <div className="scrollbar-thin max-h-[70dvh] w-full max-w-full overflow-auto overscroll-contain">
       <table
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
@@ -25,7 +25,12 @@ export function TableHeader({
   className,
   ...props
 }: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("[&_tr]:border-b", className)} {...props} />;
+  return (
+    <thead
+      className={cn("sticky top-0 z-20 [&_tr]:border-b", className)}
+      {...props}
+    />
+  );
 }
 
 export function TableBody({
@@ -56,7 +61,7 @@ export function TableHead({
   return (
     <th
       className={cn(
-        "h-10 whitespace-nowrap px-2 text-left align-middle font-medium text-muted-foreground sm:h-9 sm:px-3",
+        "sticky top-0 z-20 h-10 whitespace-nowrap bg-card px-2 text-left align-middle font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] sm:h-9 sm:px-3",
         className,
       )}
       {...props}

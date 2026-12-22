@@ -13,9 +13,9 @@ import { safe } from "@/server/safe";
 import { NoteCallout } from "@/components/tool-ui";
 
 export const metadata: Metadata = {
-  title: "Event timers",
+  title: "Events",
   description:
-    "Guild Wars 2 world boss and map meta timers with live countdowns " +
+    "Guild Wars 2 world boss and map meta events with live countdowns " +
     "in your local time (unofficial).",
 };
 
@@ -54,12 +54,12 @@ async function loadRewardItems(): Promise<Record<string, RewardItem>> {
   return byName;
 }
 
-export default async function TimersPage() {
-  const rewardItems = await safe("timers reward items", loadRewardItems, {});
+export default async function EventsPage() {
+  const rewardItems = await safe("events reward items", loadRewardItems, {});
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Event timers</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Events</h1>
         <p className="max-w-3xl text-muted-foreground">
           World bosses and the big map metas run on a fixed clock: the same UTC
           times every day, on every map. This page turns that clock into your
@@ -94,7 +94,7 @@ export default async function TimersPage() {
         <p>
           The schedule is static data checked against the Guild Wars 2 Wiki on{" "}
           {EVENT_SCHEDULE_VERSION}, not a live feed from the game. It only
-          changes when the site is updated, so if ArenaNet ever moves a timer,
+          changes when the site is updated, so if ArenaNet ever moves an event,
           this page will be wrong until someone refreshes it. The &ldquo;on
           now&rdquo; window is a rough guide too: a well-organized map finishes
           early, a struggling one runs long.

@@ -5,7 +5,12 @@ import { notFound, redirect } from "next/navigation";
 import { CopyButton } from "@/components/copy-button";
 import { EmptyState, WikiAttribution } from "@/components/empty-state";
 import { FreshnessLine } from "@/components/freshness";
-import { ItemIcon, ItemLink, rarityClass } from "@/components/item-link";
+import {
+  CurrencyLabel,
+  ItemIcon,
+  ItemLink,
+  rarityClass,
+} from "@/components/item-link";
 import { Money } from "@/components/money";
 import { PriceChart } from "@/components/price-chart";
 import { Sparkline } from "@/components/sparkline";
@@ -123,6 +128,7 @@ function RecipeList({
                   id={recipe.outputItemId}
                   name={recipe.outputName ?? `Item ${recipe.outputItemId}`}
                   icon={recipe.outputIcon}
+                  rarity={recipe.outputRarity}
                 />
                 {recipe.outputCount > 1 && <span>×{recipe.outputCount}</span>}
                 <span aria-hidden>←</span>
@@ -150,12 +156,16 @@ function RecipeList({
                     id={ingredient.itemId}
                     name={ingredient.itemName ?? `Item ${ingredient.itemId}`}
                     icon={ingredient.itemIcon}
+                    rarity={ingredient.itemRarity}
                     iconSize={20}
                   />
                 ) : (
-                  <span>
-                    {ingredient.currencyName ?? ingredient.currencyId}
-                  </span>
+                  <CurrencyLabel
+                    name={
+                      ingredient.currencyName ?? ingredient.currencyId ?? ""
+                    }
+                    icon={ingredient.currencyIcon}
+                  />
                 )}
               </li>
             ))}
@@ -210,6 +220,7 @@ function BreakdownSection({ item }: { item: ItemDetail }) {
                       id={ingredient.itemId}
                       name={ingredient.name ?? `Item ${ingredient.itemId}`}
                       icon={ingredient.icon}
+                      rarity={ingredient.rarity}
                     />
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
@@ -228,12 +239,19 @@ function BreakdownSection({ item }: { item: ItemDetail }) {
           </Table>
         )}
         {breakdown && breakdown.currencyCosts.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            Plus currency:{" "}
-            {breakdown.currencyCosts
-              .map((cost) => `${cost.amount} ${cost.currencyId}`)
-              .join(", ")}
-            {breakdown.vendorName ? ` at ${breakdown.vendorName}` : ""}
+          <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+            <span>Plus currency:</span>
+            {breakdown.currencyCosts.map((cost, index) => (
+              <span key={index} className="inline-flex items-center gap-x-1.5">
+                {index > 0 && <span>,</span>}
+                <span className="tabular-nums">{cost.amount}</span>
+                <CurrencyLabel
+                  name={cost.currencyName ?? cost.currencyId}
+                  icon={cost.currencyIcon}
+                />
+              </span>
+            ))}
+            {breakdown.vendorName && <span>at {breakdown.vendorName}</span>}
           </p>
         )}
         {breakdown && breakdown.alternatives.length > 0 && (
@@ -468,8 +486,13 @@ export default async function ItemPage({
                   <TableRow key={offer.id}>
                     <TableCell>{offer.vendorName ?? "Vendor"}</TableCell>
                     <TableCell className="text-right tabular-nums">
-                      {formatCount(offer.costAmount)}{" "}
-                      {offer.currencyName ?? offer.currencyId ?? ""}
+                      <span className="inline-flex items-center gap-1.5">
+                        {formatCount(offer.costAmount)}
+                        <CurrencyLabel
+                          name={offer.currencyName ?? offer.currencyId ?? ""}
+                          icon={offer.currencyIcon}
+                        />
+                      </span>
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {offer.quantity}
@@ -491,7 +514,7 @@ export default async function ItemPage({
             <ul className="flex flex-col divide-y">
               {forgeRecipes.map((recipe) => (
                 <li key={recipe.id} className="py-3 text-sm">
-                  <span className="font-medium">
+                  <span className={`font-medium ${rarityClass(item.rarity)}`}>
                     {item.name}
                     {recipe.outputCount > 1 ? ` ×${recipe.outputCount}` : ""}
                   </span>{" "}
@@ -507,10 +530,19 @@ export default async function ItemPage({
                             ingredient.itemName ?? `Item ${ingredient.itemId}`
                           }
                           icon={ingredient.itemIcon}
+                          rarity={ingredient.itemRarity}
                           iconSize={20}
+                          className="inline-flex align-text-bottom"
                         />
                       ) : (
-                        (ingredient.currencyName ?? ingredient.currencyId)
+                        <CurrencyLabel
+                          name={
+                            ingredient.currencyName ??
+                            ingredient.currencyId ??
+                            ""
+                          }
+                          icon={ingredient.currencyIcon}
+                        />
                       )}
                     </span>
                   ))}

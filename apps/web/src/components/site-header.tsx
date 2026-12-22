@@ -1,7 +1,7 @@
-import { Coins } from "lucide-react";
 import Link from "next/link";
 
 import { AccountMenu } from "@/components/account-menu";
+import { BrandMark } from "@/components/brand-mark";
 import { NavLinks } from "@/components/nav-links";
 import { SearchBox } from "@/components/search-box";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -17,7 +17,7 @@ export function SiteHeader() {
             href="/"
             className="mr-auto flex min-h-11 shrink-0 items-center gap-2 font-semibold sm:mr-0 sm:min-h-0"
           >
-            <Coins className="size-5 text-coin-gold" aria-hidden />
+            <BrandMark className="size-9 shrink-0" />
             <span>
               GW2 Tools{" "}
               <span className="hidden font-normal text-muted-foreground sm:inline">

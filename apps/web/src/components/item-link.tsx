@@ -80,8 +80,8 @@ export function ItemLink({
 }: {
   id: number;
   name: string;
-  icon?: string | null;
-  rarity?: string | null;
+  icon?: string | null | undefined;
+  rarity?: string | null | undefined;
   iconSize?: number;
   className?: string;
 }) {
@@ -101,5 +101,30 @@ export function ItemLink({
       <ItemIcon icon={icon} size={iconSize} />
       <span className="min-w-0 truncate">{name}</span>
     </Link>
+  );
+}
+
+/**
+ * Currency name with its icon, the currency counterpart of ItemLink.
+ * Currencies have no item page, so this is not a link; it exists so
+ * wallet/exchange/route lists format currencies the same way item
+ * names are formatted instead of as bare text.
+ */
+export function CurrencyLabel({
+  name,
+  icon,
+  iconSize = 18,
+  className,
+}: {
+  name: string;
+  icon?: string | null | undefined;
+  iconSize?: number;
+  className?: string;
+}) {
+  return (
+    <span className={cn("inline-flex min-w-0 items-center gap-1.5", className)}>
+      <ItemIcon icon={icon} size={iconSize} />
+      <span className="min-w-0 truncate">{name}</span>
+    </span>
   );
 }

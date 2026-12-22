@@ -78,6 +78,10 @@ export interface CurrencyRouteStep {
   toItemId: number | null;
   fromItemIcon: string | null;
   toItemIcon: string | null;
+  fromItemRarity?: string | null | undefined;
+  toItemRarity?: string | null | undefined;
+  fromCurrencyIcon?: string | null | undefined;
+  toCurrencyIcon?: string | null | undefined;
   /** The edge's own terms: spend inputAmount, receive outputAmount. */
   inputAmount: number;
   outputAmount: number;
@@ -340,6 +344,13 @@ export async function getCurrencies(db: Db | null): Promise<CurrenciesData> {
   };
   const nodeItemId = (nodeId: string): number | null =>
     nodeId.startsWith("item:") ? Number(nodeId.slice("item:".length)) : null;
+  const currencyIconById = new Map(
+    currencyRows.map((row) => [row.id, row.icon]),
+  );
+  const nodeCurrencyIcon = (nodeId: string): string | null =>
+    nodeId.startsWith("currency:")
+      ? (currencyIconById.get(nodeId.slice("currency:".length)) ?? null)
+      : null;
 
   const rows: CurrencyConversionRow[] = currencyRows.map((row) => {
     const path = paths.get(currencyNodeId(row.id));
@@ -359,6 +370,12 @@ export async function getCurrencies(db: Db | null): Promise<CurrenciesData> {
         fromItemIcon:
           itemById.get(nodeItemId(step.edge.from) ?? -1)?.icon ?? null,
         toItemIcon: itemById.get(nodeItemId(step.edge.to) ?? -1)?.icon ?? null,
+        fromItemRarity:
+          itemById.get(nodeItemId(step.edge.from) ?? -1)?.rarity ?? null,
+        toItemRarity:
+          itemById.get(nodeItemId(step.edge.to) ?? -1)?.rarity ?? null,
+        fromCurrencyIcon: nodeCurrencyIcon(step.edge.from),
+        toCurrencyIcon: nodeCurrencyIcon(step.edge.to),
         inputAmount: rationalToNumber(step.edge.inputAmount),
         outputAmount: rationalToNumber(step.edge.outputAmount),
         amountInPerUnit: rationalToNumber(step.amountInPerUnit),

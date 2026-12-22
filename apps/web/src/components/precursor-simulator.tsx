@@ -321,21 +321,21 @@ export function PrecursorSimulator() {
         <h2 id="sim-percentiles-heading" className="text-xl font-semibold">
           How long a chase can run
         </h2>
-        <div className="overflow-hidden rounded-xl border">
+        <div className="scrollbar-thin max-h-[70dvh] overflow-auto overscroll-contain rounded-xl border">
           <table className="w-full caption-bottom text-sm">
             <caption className="px-3 py-2 text-left font-medium">
               Forges to the first precursor, and what you have spent if it lands
               exactly then
             </caption>
-            <thead>
+            <thead className="sticky top-0 z-20">
               <tr className="border-b">
-                <th className="px-3 py-2 text-left font-medium text-muted-foreground">
+                <th className="sticky top-0 z-20 bg-card px-3 py-2 text-left font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                   Chase
                 </th>
-                <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+                <th className="sticky top-0 z-20 bg-card px-3 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                   Forges
                 </th>
-                <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+                <th className="sticky top-0 z-20 bg-card px-3 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                   Net spend by then
                 </th>
               </tr>

@@ -624,6 +624,8 @@ interface OverviewSqlRow extends Record<string, unknown> {
   best_profit: number | null;
   best_profit_item_id: number | null;
   best_profit_item_name: string | null;
+  best_profit_item_icon: string | null;
+  best_profit_item_rarity: string | null;
 }
 
 interface BandSqlRow extends Record<string, unknown> {
@@ -633,6 +635,7 @@ interface BandSqlRow extends Record<string, unknown> {
   output_item_id: number;
   output_name: string;
   output_icon: string | null;
+  output_rarity: string | null;
   min_rating: number;
   cost_to_craft: number | null;
   profit: number | null;
@@ -687,7 +690,8 @@ export async function getCraftEverything(
         group by d.discipline
       ), best as (
         select distinct on (d.discipline)
-               d.discipline, r.output_item_id, i.name as output_name
+               d.discipline, r.output_item_id, i.name as output_name,
+               i.icon as output_icon, i.rarity as output_rarity
         from recipes r
         cross join lateral jsonb_array_elements_text(r.disciplines)
           as d(discipline)
@@ -696,7 +700,9 @@ export async function getCraftEverything(
         order by d.discipline, c.profit desc nulls last, r.id asc
       )
       select p.*, b.output_item_id as best_profit_item_id,
-             b.output_name as best_profit_item_name
+             b.output_name as best_profit_item_name,
+             b.output_icon as best_profit_item_icon,
+             b.output_rarity as best_profit_item_rarity
       from per_discipline p
       left join best b on b.discipline = p.discipline
       order by p.discipline asc
@@ -705,6 +711,7 @@ export async function getCraftEverything(
       select distinct on (d.discipline, band_start)
              d.discipline, band_start, r.id as recipe_id,
              r.output_item_id, i.name as output_name, i.icon as output_icon,
+             i.rarity as output_rarity,
              r.min_rating,
              c.cost_to_craft::float8 as cost_to_craft,
              c.profit::float8 as profit
@@ -750,6 +757,10 @@ export async function getCraftEverything(
         row.best_profit !== null ? row.best_profit_item_id : null,
       bestProfitItemName:
         row.best_profit !== null ? row.best_profit_item_name : null,
+      bestProfitItemIcon:
+        row.best_profit !== null ? row.best_profit_item_icon : null,
+      bestProfitItemRarity:
+        row.best_profit !== null ? row.best_profit_item_rarity : null,
     })),
     bands: bandResult.rows.map((row): LevelingBandRow => ({
       discipline: row.discipline,
@@ -759,6 +770,7 @@ export async function getCraftEverything(
       outputItemId: row.output_item_id,
       outputName: row.output_name,
       outputIcon: row.output_icon,
+      outputRarity: row.output_rarity,
       minRating: row.min_rating,
       costToCraft: round(row.cost_to_craft),
       profit: round(row.profit),

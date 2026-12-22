@@ -113,7 +113,7 @@ function dropDetails(
   rows: DropInput[],
   contributions: { value: Rational | null }[],
   values: Map<number, ItemValue>,
-  currencyNames: Map<string, string>,
+  currencyInfo: Map<string, { name: string; icon: string | null }>,
 ): DropDetail[] {
   return rows.map((row, index) => ({
     itemId: row.itemId,
@@ -121,10 +121,16 @@ function dropDetails(
       row.itemId !== null ? (values.get(row.itemId)?.name ?? null) : null,
     itemIcon:
       row.itemId !== null ? (values.get(row.itemId)?.icon ?? null) : null,
+    itemRarity:
+      row.itemId !== null ? (values.get(row.itemId)?.rarity ?? null) : null,
     currencyId: row.currencyId,
     currencyName:
       row.currencyId !== null
-        ? (currencyNames.get(row.currencyId) ?? null)
+        ? (currencyInfo.get(row.currencyId)?.name ?? null)
+        : null,
+    currencyIcon:
+      row.currencyId !== null
+        ? (currencyInfo.get(row.currencyId)?.icon ?? null)
         : null,
     averageCount: row.averageCount,
     sampleSize: row.sampleSize,
@@ -132,11 +138,13 @@ function dropDetails(
   }));
 }
 
-async function loadCurrencyNames(db: Db): Promise<Map<string, string>> {
+async function loadCurrencyInfo(
+  db: Db,
+): Promise<Map<string, { name: string; icon: string | null }>> {
   const rows = await db
-    .select({ id: currencies.id, name: currencies.name })
+    .select({ id: currencies.id, name: currencies.name, icon: currencies.icon })
     .from(currencies);
-  return new Map(rows.map((row) => [row.id, row.name]));
+  return new Map(rows.map((row) => [row.id, row]));
 }
 
 function minSample(rows: DropInput[]): number | null {
@@ -170,14 +178,14 @@ export async function listContainers(
       offset: params.offset,
       datasetEmpty: true,
     };
-  const [dropRows, metadata, currencyNames] = await Promise.all([
+  const [dropRows, metadata, currencyInfo] = await Promise.all([
     db
       .select()
       .from(containerDrops)
       .orderBy(asc(containerDrops.containerItemId), asc(containerDrops.id))
       .limit(MAX_DROP_ROWS),
     getComputeMetadata(db),
-    loadCurrencyNames(db),
+    loadCurrencyInfo(db),
   ]);
   const groups = new Map<
     string,
@@ -230,7 +238,7 @@ export async function listContainers(
       profit: incomplete ? null : copperDto(ev.profitVsBuy),
       unpricedDrops: ev.unpriced.length,
       minSampleSize: minSample(group.rows),
-      drops: dropDetails(group.rows, ev.contributions, values, currencyNames),
+      drops: dropDetails(group.rows, ev.contributions, values, currencyInfo),
     });
   }
   const filtered = params.profitableOnly
@@ -282,14 +290,14 @@ export async function listSalvage(
     datasetEmpty: true,
   };
   if (!db) return empty;
-  const [entryRows, metadata, currencyNames] = await Promise.all([
+  const [entryRows, metadata, currencyInfo] = await Promise.all([
     db
       .select()
       .from(salvageEntries)
       .orderBy(asc(salvageEntries.id))
       .limit(MAX_DROP_ROWS),
     getComputeMetadata(db),
-    loadCurrencyNames(db),
+    loadCurrencyInfo(db),
   ]);
   if (entryRows.length === 0) return empty;
 
@@ -416,6 +424,7 @@ export async function listSalvage(
       kitItemId: group.kitItemId,
       kitName: kit?.name ?? null,
       kitIcon: kit?.icon ?? null,
+      kitRarity: kit?.rarity ?? null,
       source: group.source,
       expectedValue: copperDto(expectedValue) ?? 0,
       kitCostPerUse: copperDto(kitCostPerUse),
@@ -425,7 +434,7 @@ export async function listSalvage(
       unpricedDrops: unpriced,
       minSampleSize: minSample(group.rows),
       note,
-      drops: dropDetails(group.rows, contributions, values, currencyNames),
+      drops: dropDetails(group.rows, contributions, values, currencyInfo),
     });
   }
   const filtered = params.profitableOnly
@@ -478,10 +487,10 @@ export async function listForge(
       offset: params.offset,
       datasetEmpty: true,
     };
-  const [recipeRows, metadata, currencyNames] = await Promise.all([
+  const [recipeRows, metadata, currencyInfo] = await Promise.all([
     db.select().from(forgeRecipes).orderBy(asc(forgeRecipes.id)).limit(5_000),
     getComputeMetadata(db),
-    loadCurrencyNames(db),
+    loadCurrencyInfo(db),
   ]);
   if (recipeRows.length === 0) {
     return {
@@ -570,10 +579,18 @@ export async function listForge(
           ingredient.itemId !== null
             ? (values.get(ingredient.itemId)?.icon ?? null)
             : null,
+        itemRarity:
+          ingredient.itemId !== null
+            ? (values.get(ingredient.itemId)?.rarity ?? null)
+            : null,
         currencyId: ingredient.currencyId,
         currencyName:
           ingredient.currencyId !== null
-            ? (currencyNames.get(ingredient.currencyId) ?? null)
+            ? (currencyInfo.get(ingredient.currencyId)?.name ?? null)
+            : null,
+        currencyIcon:
+          ingredient.currencyId !== null
+            ? (currencyInfo.get(ingredient.currencyId)?.icon ?? null)
             : null,
         count: ingredient.count,
       })),
@@ -747,10 +764,13 @@ export async function getExchange(db: Db | null): Promise<ExchangeData> {
     vendorRoutes.push({
       currencyId: offer.currencyId,
       currencyName: currencyNameById.get(offer.currencyId) ?? null,
+      currencyIcon:
+        currencyRows.find((row) => row.id === offer.currencyId)?.icon ?? null,
       vendorName: offer.vendorName,
       itemId: offer.itemId,
       itemName: item.name,
       itemIcon: item.icon,
+      itemRarity: item.rarity,
       costAmount: offer.costAmount,
       quantity: offer.quantity,
       copperPerUnit: perUnit,
@@ -780,24 +800,32 @@ export async function getExchange(db: Db | null): Promise<ExchangeData> {
       : (currencyNameById.get(amount.currencyId ?? "") ??
         amount.currencyId ??
         "currency");
+  const amountDto = (amount: z.infer<typeof exchangeAmountSchema>[number]) => ({
+    label: label(amount),
+    count: amount.count,
+    itemId: amount.kind === "item" ? (amount.itemId ?? null) : null,
+    itemIcon:
+      amount.kind === "item"
+        ? (recipeValues.get(amount.itemId ?? -1)?.icon ?? null)
+        : null,
+    itemRarity:
+      amount.kind === "item"
+        ? (recipeValues.get(amount.itemId ?? -1)?.rarity ?? null)
+        : null,
+    currencyIcon:
+      amount.kind === "currency"
+        ? (currencyRows.find((row) => row.id === amount.currencyId)?.icon ??
+          null)
+        : null,
+  });
   const exchangeRecipeRows: ExchangeRecipeRow[] = parsedRecipes
     .filter((entry) => entry.inputs.success && entry.outputs.success)
     .map((entry) => ({
       id: entry.row.id,
       name: entry.row.name,
       source: entry.row.source,
-      inputs: entry.inputs.success
-        ? entry.inputs.data.map((amount) => ({
-            label: label(amount),
-            count: amount.count,
-          }))
-        : [],
-      outputs: entry.outputs.success
-        ? entry.outputs.data.map((amount) => ({
-            label: label(amount),
-            count: amount.count,
-          }))
-        : [],
+      inputs: entry.inputs.success ? entry.inputs.data.map(amountDto) : [],
+      outputs: entry.outputs.success ? entry.outputs.data.map(amountDto) : [],
     }));
 
   return {

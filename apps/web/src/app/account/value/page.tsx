@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/empty-state";
-import { ItemLink } from "@/components/item-link";
+import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -383,7 +383,9 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
             <TableBody>
               {walletRows.map((entry) => (
                 <TableRow key={entry.currencyId}>
-                  <TableCell className="font-medium">{entry.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <CurrencyLabel name={entry.name} icon={entry.icon} />
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {formatCount(entry.amount)}
                   </TableCell>
