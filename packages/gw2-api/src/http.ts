@@ -116,7 +116,10 @@ export class Gw2HttpClient {
   readonly #random: () => number;
 
   constructor(options: Gw2HttpClientOptions = {}) {
-    this.#baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+    const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
+    let end = baseUrl.length;
+    while (end > 0 && baseUrl[end - 1] === "/") end--;
+    this.#baseUrl = baseUrl.slice(0, end);
     this.#schemaVersion = options.schemaVersion ?? PINNED_SCHEMA_VERSION;
     this.#userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
     this.#fetch = options.fetch ?? globalThis.fetch;

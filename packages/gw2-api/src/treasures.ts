@@ -277,7 +277,10 @@ export class Gw2TreasuresClient {
       );
     }
     this.#apiKey = options.apiKey.trim();
-    this.#baseUrl = (options.baseUrl ?? TREASURES_BASE_URL).replace(/\/+$/, "");
+    const baseUrl = options.baseUrl ?? TREASURES_BASE_URL;
+    let end = baseUrl.length;
+    while (end > 0 && baseUrl[end - 1] === "/") end--;
+    this.#baseUrl = baseUrl.slice(0, end);
     this.#userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
     this.#fetch = options.fetch ?? globalThis.fetch;
     this.#timeoutMs = options.timeoutMs ?? 15_000;
