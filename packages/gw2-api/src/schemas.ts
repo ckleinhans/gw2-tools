@@ -102,14 +102,37 @@ export const recipeSchema = loose({
   output_item_count: id,
   output_upgrade_id: id.optional(),
   time_to_craft_ms: id,
-  // Ingredient shape at the pinned (2022-03-09+) schema version.
+  // Ingredient shape at the pinned (2022-03-09+) schema version. The API
+  // occasionally serves the pre-2022 shape ({item_id, count} plus a
+  // separate guild_ingredients list) despite the pinned `v`, which used
+  // to fail validation for the whole batch; normalize it to the pinned
+  // shape instead. Currency ingredients only exist in the pinned shape,
+  // so a legacy payload cannot invent them.
   ingredients: z.array(
-    loose({
-      type: z.string(),
-      id,
-      count: id,
-    }),
+    z.union([
+      loose({ type: z.string(), id, count: id }),
+      loose({ item_id: id, count: id }).transform((ingredient) => ({
+        ...ingredient,
+        type: "Item",
+        id: ingredient.item_id,
+      })),
+    ]),
   ),
+  guild_ingredients: z.array(loose({ upgrade_id: id, count: id })).optional(),
+}).transform((recipe) => {
+  const { guild_ingredients, ...rest } = recipe;
+  if (!guild_ingredients?.length) return rest;
+  return {
+    ...rest,
+    ingredients: [
+      ...rest.ingredients,
+      ...guild_ingredients.map((ingredient) => ({
+        ...ingredient,
+        type: "GuildUpgrade",
+        id: ingredient.upgrade_id,
+      })),
+    ],
+  };
 });
 
 const priceDetailSchema = loose({
