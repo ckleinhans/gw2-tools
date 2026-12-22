@@ -169,9 +169,9 @@ export function RankingsTable({
                       // Keep rank + item in view while the price
                       // columns scroll sideways on narrow screens.
                       header.column.id === "rank" &&
-                        "sticky left-0 z-10 bg-card",
+                        "sticky left-0 z-30 bg-card",
                       header.column.id === "name" &&
-                        "sticky left-10 z-10 bg-card shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
+                        "sticky left-10 z-30 bg-card shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
                     )}
                   >
                     <button
