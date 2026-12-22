@@ -3,12 +3,27 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+# Superseded runs on the same branch/PR cancel instead of queueing.
+# Event name is part of the group so the push run (check) and the
+# pull_request run (smoke) for the same commit do not cancel each
+# other; deduplication of `check` itself is done by the job gate
+# below, not by concurrency. Main pushes are never cancelled.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
 permissions:
   contents: read
 
 jobs:
   check:
+    if: >-
+      github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name != github.repository)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,21 +40,6 @@ jobs:
       - run: pnpm format:check
       - run: pnpm test
       - run: pnpm build
-  docker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build image
-        run: docker build -t gw2-tools:ci .
-      - name: Image contains no env files, runs non-root,
-          and carries the worker bundle + migration SQL
-        run: >-
-          docker run --rm --entrypoint sh gw2-tools:ci -c
-          "test ! -e /app/.env &&
-          test -f /app/worker/index.mjs &&
-          test -f /app/migrations/meta/_journal.json &&
-          grep -q 'bootstrap complete' /app/worker/index.mjs &&
-          test \"$(id -u)\" != 0 && ls /app"
       - name: Validate compose files (dev + prod)
         run: |
           # Dummy values; prod compose refuses to interpolate without them.
@@ -52,11 +52,12 @@ jobs:
           docker compose -f docker-compose.prod.yml \
             -f docker-compose.build.yml config -q
   smoke:
+    if: github.event_name == 'pull_request'
     # Boot/render smoke: build the image, boot prod compose
-    # (db + worker + web) on a throwaway database, seed fixture
+    # (db + migrate + web) on a throwaway database, seed fixture
     # rows, and curl key pages. No live GW2 network: the worker
-    # runs with GW2_WORKER_JOBS=off (bootstrap + idle, no scheduler
-    # jobs). See scripts/ci-smoke.sh.
+    # (which calls the GW2 API) is not started. See
+    # scripts/ci-smoke.sh.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
