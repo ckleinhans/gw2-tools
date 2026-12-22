@@ -210,6 +210,12 @@ describe("bundled schedule data", () => {
       expect(info, `missing info for ${scheduled.id}`).toBeDefined();
       expect(info?.about.length).toBeGreaterThan(20);
       expect(info?.rewards.length).toBeGreaterThan(0);
+      expect(info?.wiki.length).toBeGreaterThan(0);
+      for (const reward of info?.rewards ?? []) {
+        if (typeof reward !== "string" && reward.item) {
+          expect(reward.text).toContain(reward.item);
+        }
+      }
     }
     expect(Object.keys(EVENT_INFO)).toHaveLength(SCHEDULED_EVENTS.length);
   });

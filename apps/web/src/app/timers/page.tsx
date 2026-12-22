@@ -1,8 +1,15 @@
-import { EVENT_SCHEDULE_VERSION } from "../../../../../packages/core/src/event-schedule-data.js";
+import {
+  EVENT_INFO,
+  EVENT_SCHEDULE_VERSION,
+} from "../../../../../packages/core/src/event-schedule-data.js";
+import { items } from "@gw2-tools/db";
+import { asc, inArray } from "drizzle-orm";
 import type { Metadata } from "next";
 
 import { WikiAttribution } from "@/components/empty-state";
-import { EventTimers } from "@/components/event-timers";
+import { EventTimers, type RewardItem } from "@/components/event-timers";
+import { getDb } from "@/server/db";
+import { safe } from "@/server/safe";
 import { NoteCallout } from "@/components/tool-ui";
 
 export const metadata: Metadata = {
@@ -12,7 +19,43 @@ export const metadata: Metadata = {
     "in your local time (unofficial).",
 };
 
-export default function TimersPage() {
+export const revalidate = 900;
+
+/**
+ * Resolve headline reward items by exact catalog name so they render
+ * with the standard icon/rarity/link formatting. Missing catalog rows
+ * (fresh database) just leave those rewards as plain text.
+ */
+async function loadRewardItems(): Promise<Record<string, RewardItem>> {
+  const db = getDb();
+  if (!db) return {};
+  const names = [
+    ...new Set(
+      Object.values(EVENT_INFO).flatMap((info) =>
+        info.rewards.flatMap((reward) =>
+          typeof reward === "string" || !reward.item ? [] : [reward.item],
+        ),
+      ),
+    ),
+  ];
+  if (names.length === 0) return {};
+  const rows = await db
+    .select({
+      id: items.id,
+      name: items.name,
+      icon: items.icon,
+      rarity: items.rarity,
+    })
+    .from(items)
+    .where(inArray(items.name, names))
+    .orderBy(asc(items.id));
+  const byName: Record<string, RewardItem> = {};
+  for (const row of rows) byName[row.name] ??= row;
+  return byName;
+}
+
+export default async function TimersPage() {
+  const rewardItems = await safe("timers reward items", loadRewardItems, {});
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -45,7 +88,7 @@ export default function TimersPage() {
         </p>
       </div>
 
-      <EventTimers />
+      <EventTimers rewardItems={rewardItems} />
 
       <NoteCallout title="About this schedule">
         <p>

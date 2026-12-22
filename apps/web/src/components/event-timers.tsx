@@ -13,6 +13,7 @@ import {
 } from "../../../../packages/core/src/event-timers.js";
 import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 
+import { ItemLink } from "@/components/item-link";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -67,7 +68,50 @@ function serverClockSnapshot(): null {
   return null;
 }
 
-function EventDetails({ eventId }: { eventId: string }) {
+export interface RewardItem {
+  id: number;
+  name: string;
+  icon: string | null;
+  rarity: string | null;
+}
+
+/** Reward text with its headline item in standard item formatting. */
+function RewardText({
+  reward,
+  rewardItems,
+}: {
+  reward: string | { text: string; item?: string };
+  rewardItems: Readonly<Record<string, RewardItem>>;
+}) {
+  if (typeof reward === "string" || !reward.item) {
+    return <>{typeof reward === "string" ? reward : reward.text}</>;
+  }
+  const item = rewardItems[reward.item];
+  const at = reward.text.indexOf(reward.item);
+  if (!item || at < 0) return <>{reward.text}</>;
+  return (
+    <>
+      {reward.text.slice(0, at)}
+      <ItemLink
+        id={item.id}
+        name={item.name}
+        icon={item.icon}
+        rarity={item.rarity}
+        iconSize={18}
+        className="inline-flex align-text-bottom"
+      />
+      {reward.text.slice(at + reward.item.length)}
+    </>
+  );
+}
+
+function EventDetails({
+  eventId,
+  rewardItems,
+}: {
+  eventId: string;
+  rewardItems: Readonly<Record<string, RewardItem>>;
+}) {
   const info = EVENT_INFO[eventId];
   if (!info) return null;
   return (
@@ -77,11 +121,23 @@ function EventDetails({ eventId }: { eventId: string }) {
         <p className="font-medium">Expected rewards</p>
         <ul className="list-disc pl-5 text-muted-foreground">
           {info.rewards.map((reward) => (
-            <li key={reward}>{reward}</li>
+            <li key={typeof reward === "string" ? reward : reward.text}>
+              <RewardText reward={reward} rewardItems={rewardItems} />
+            </li>
           ))}
         </ul>
       </div>
       {info.tip ? <p className="text-muted-foreground">{info.tip}</p> : null}
+      <p>
+        <a
+          href={`https://wiki.guildwars2.com/wiki/${encodeURIComponent(info.wiki.replaceAll(" ", "_"))}`}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium underline-offset-4 hover:underline"
+        >
+          {info.wiki} on the Guild Wars 2 Wiki
+        </a>
+      </p>
     </div>
   );
 }
@@ -103,15 +159,21 @@ function EventNameButton({
       aria-expanded={expanded}
       title="Show event info and expected rewards"
       onClick={() => onToggle(toggleKey)}
-      className="inline-flex items-baseline gap-1 text-left font-medium hover:underline"
+      className="group inline-flex items-baseline gap-1 text-left font-medium"
     >
-      <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
-      {name}
+      <span aria-hidden="true" className="no-underline">
+        {expanded ? "▾" : "▸"}
+      </span>
+      <span className="group-hover:underline">{name}</span>
     </button>
   );
 }
 
-export function EventTimers() {
+export function EventTimers({
+  rewardItems = {},
+}: {
+  rewardItems?: Readonly<Record<string, RewardItem>>;
+}) {
   // Expansion is keyed per listing instance, not per event: the same
   // event appears in "Up next" and again in its category table, and
   // expanding one copy must not expand the other.
@@ -216,7 +278,10 @@ export function EventTimers() {
                     </span>
                   </div>
                   {expandedKey === toggleKey ? (
-                    <EventDetails eventId={occurrence.event.id} />
+                    <EventDetails
+                      eventId={occurrence.event.id}
+                      rewardItems={rewardItems}
+                    />
                   ) : null}
                 </li>
               );
@@ -280,7 +345,10 @@ export function EventTimers() {
                       {expandedKey === toggleKey ? (
                         <TableRow>
                           <TableCell colSpan={5}>
-                            <EventDetails eventId={occurrence.event.id} />
+                            <EventDetails
+                              eventId={occurrence.event.id}
+                              rewardItems={rewardItems}
+                            />
                           </TableCell>
                         </TableRow>
                       ) : null}
