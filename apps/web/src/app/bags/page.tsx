@@ -155,7 +155,7 @@ export default async function BagsPage({
               </TableHeader>
               <TableBody>
                 {page.rows.map((row) => (
-                  <TableRow key={`${row.containerItemId}-${row.source}`}>
+                  <TableRow key={row.containerItemId}>
                     <TableCell className={stickyNameCellClassName}>
                       <ItemLink
                         id={row.containerItemId}
@@ -164,11 +164,19 @@ export default async function BagsPage({
                         rarity={row.rarity}
                       />
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        source: {row.source}
+                        sources: {row.source} · {row.confidence} confidence
+                        {row.stale ? " · stale yields" : ""}
                       </p>
                     </TableCell>
                     <TableCell className={listCellClassName}>
                       <DropsDetails drops={row.drops} />
+                      {row.missingYieldContents > 0 && (
+                        <Badge variant="warning" className="mt-1">
+                          {row.missingYieldContents} known content
+                          {row.missingYieldContents === 1 ? "" : "s"} without
+                          yield data — EV partial
+                        </Badge>
+                      )}
                       {row.unpricedDrops > 0 && (
                         <Badge variant="warning" className="mt-1">
                           {row.unpricedDrops} unpriced drop
@@ -208,9 +216,12 @@ export default async function BagsPage({
           <NoteCallout title="Drop rates are estimates">
             <p>
               Drop rates come from players opening lots of bags and writing down
-              what fell out. Small samples (see the min sample column) mean
-              shakier numbers. And remember, one opening almost never gives you
-              the average. That is the whole point of an average.
+              what fell out. When several sources describe the same drop, the
+              table resolves them to one yield instead of adding them together,
+              and each row names its sources and confidence. Small samples (see
+              the min sample column) mean shakier numbers. And remember, one
+              opening almost never gives you the average. That is the whole
+              point of an average.
             </p>
           </NoteCallout>
         </>

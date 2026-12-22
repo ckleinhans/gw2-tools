@@ -151,6 +151,14 @@ export interface DropDetail {
   /** Expected count per opening/salvage. */
   averageCount: number;
   sampleSize: number | null;
+  /** Winning yield source for this drop. */
+  source: string;
+  /** Every source that described this drop. */
+  sources: string[];
+  confidence: "high" | "medium" | "low" | "unknown";
+  /** Winning yield was measured more than a year ago. */
+  stale: boolean;
+  observedAt: string | null;
   /** Expected copper contribution; null when the drop is unpriced. */
   valueCopper: number | null;
 }
@@ -160,7 +168,16 @@ export interface ContainerRow {
   name: string;
   icon: string | null;
   rarity: string | null;
+  /** Joined yield sources, e.g. "curated-2026, wiki". */
   source: string;
+  sources: string[];
+  /** Weakest confidence among the resolved drops. */
+  confidence: "high" | "medium" | "low" | "unknown";
+  stale: boolean;
+  /** Chance/Choice contents with no yield: EV is partial. */
+  missingYieldContents: number;
+  /** Yield drops absent from the contents record. */
+  unlistedYieldDrops: number;
   /** Expected gross contents value per opening. */
   expectedValue: number;
   /** Cheapest acquisition cost of the container itself. */
@@ -186,6 +203,9 @@ export interface SalvageRow {
   kitIcon: string | null;
   kitRarity?: string | null | undefined;
   source: string;
+  sources: string[];
+  confidence: "high" | "medium" | "low" | "unknown";
+  stale: boolean;
   /** Expected gross salvage value per salvage. */
   expectedValue: number;
   /** Kit cost per use; null when kit/uses/cost are unknown. */
