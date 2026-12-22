@@ -65,7 +65,6 @@ describe("grouped nav structure", () => {
         "More",
         [
           ["Events", "/events"],
-          ["Treasures", "/treasures"],
           ["Guide", "/guide"],
         ],
       ],
