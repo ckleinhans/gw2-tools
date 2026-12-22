@@ -156,10 +156,8 @@ export default async function CurrenciesPage() {
         title="Currencies"
         description={
           <>
-            Karma, laurels, fractal relics: the pile in your wallet is worth
-            gold, even if you never convert it. Each currency below is priced by
-            the best route we know for turning it into gold, and the route is
-            spelled out so you can judge it yourself.
+            Each currency priced by its best known route to gold, with the route
+            shown.
           </>
         }
         freshness={freshness}

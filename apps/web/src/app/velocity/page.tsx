@@ -128,11 +128,8 @@ export default async function VelocityPageRoute({
         title="Velocity estimates"
         description={
           <>
-            Which items are actually moving? Nobody publishes trading-post
-            sales, so this estimates them from the one signal available: how the
-            total listed quantity changes between hourly snapshots. When sell
-            listings shrink, units probably sold. When buy orders shrink, units
-            probably changed hands the other way.
+            Estimated units moving per day, inferred from listed-quantity
+            changes between hourly snapshots. Not observed sales.
           </>
         }
         freshness={freshness}

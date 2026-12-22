@@ -100,12 +100,8 @@ export default async function SpreadPage({
         title="Trading-post spread"
         description={
           <>
-            Flipping, in one table. The spread is the gap between the highest
-            buy order and the lowest sell listing. Buy at the first, relist at
-            the second, pay 15% in fees, and the profit column is what is left.
-            ROI is that profit compared to what you tied up. Watch the
-            quantities: a fat spread on an item nobody trades is not free money,
-            it is a buy order that never fills.
+            Buy order to sell listing, profit after 15% fees. Check quantities:
+            thin markets may never fill.
           </>
         }
         freshness={freshness}

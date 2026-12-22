@@ -91,12 +91,9 @@ export default async function ForgePage({
         title="Mystic Forge"
         description={
           <>
-            Mystic Forge recipes with a guaranteed output, priced per batch:
-            what the ingredients cost versus what the result sells for after
-            fees. The gambling side of the forge (rarity upgrades, precursor
-            chasing) is not in this table. For that, use the calculator below.
-            It works off player-researched rates, so treat the numbers as
-            educated guesses.
+            Guaranteed-output forge recipes, priced per batch after fees.
+            Gambling recipes are in the calculator below, using researched
+            rates.
           </>
         }
         freshness={freshness}

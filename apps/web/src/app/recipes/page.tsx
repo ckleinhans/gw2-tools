@@ -99,13 +99,9 @@ export default async function RecipesPage({
         title="Recipes"
         description={
           <>
-            Every crafting recipe, with what it costs to make and what you would
-            make selling the result. Costs assume buy orders for ingredients;
-            profit is after the 15% in trading post fees. When an item can be
-            made more than one way, the{" "}
-            <Badge variant="secondary">cheapest route</Badge> badge marks the
-            recipe the profit number is based on. Filter by discipline or
-            rating, or just search.
+            Recipe cost and sale profit after 15% fees, assuming buy-order
+            ingredients. The <Badge variant="secondary">cheapest route</Badge>{" "}
+            badge marks the recipe profit is based on.
           </>
         }
         freshness={freshness}

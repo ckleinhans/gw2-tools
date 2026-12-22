@@ -99,10 +99,8 @@ export default async function SalvagePage({
         title="Salvage expected value"
         description={
           <>
-            Is it worth buying gear just to salvage it? This compares what the
-            materials are worth on average (the expected value, or EV) against
-            the price of the item plus one use of the kit. EV is a long-run
-            average. Any single salvage can come up empty or hit an ecto.
+            Average material value (EV) versus item price plus one kit use.
+            Single salvages vary.
           </>
         }
         freshness={freshness}

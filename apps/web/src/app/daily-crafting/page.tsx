@@ -67,12 +67,8 @@ export default async function DailyCraftingPage() {
         title="Daily crafting"
         description={
           <>
-            A few recipes can only be made once a day, per account, no matter
-            how many characters you have. They are the slow step behind ascended
-            materials, so missing a day means waiting, or paying someone else
-            who did not miss theirs. This page lists them, what the ingredients
-            cost, and, if you connect an account, which ones you have already
-            done today.
+            Once-per-account daily recipes and ingredient costs, with
+            today&apos;s status if an account is connected.
           </>
         }
         freshness={freshness}

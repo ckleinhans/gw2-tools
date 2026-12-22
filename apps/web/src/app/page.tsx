@@ -55,10 +55,8 @@ export default async function HomePage() {
           Guild Wars 2 profit rankings
         </h1>
         <p className="w-full text-muted-foreground">
-          The best money-making options right now, by category: crafting,
-          flipping, salvage, bags, and the Mystic Forge. Prices update as new
-          trading post data comes in. Pick a category to dig in, or use the
-          tools up top. Unofficial fan site, not affiliated with ArenaNet.
+          Top money-making options by category, updated as trading post prices
+          change. Unofficial fan site, not affiliated with ArenaNet.
         </p>
         <FreshnessLine freshness={freshness} />
       </div>

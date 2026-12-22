@@ -23,10 +23,7 @@ export default function AccountPage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight">Account</h1>
         <p className="w-full text-muted-foreground">
-          Optional, but handy. Connect an API key and the site can see your
-          wallet, materials, crafting disciplines, and unlocked recipes. The
-          craft list then subtracts what you already own instead of telling you
-          to buy it again.
+          Optional: connect an API key so craft lists subtract what you own.
         </p>
       </div>
 

@@ -76,11 +76,8 @@ export default async function WizardsVaultPage() {
         title="Wizard's Vault value"
         description={
           <>
-            Astral Acclaim is only worth what you spend it on. This page ranks
-            the current season&apos;s rewards by how much gold each acclaim
-            turns into if you sell the reward on the Trading Post, so the best
-            buys float to the top. No account or API key needed — the reward
-            list is public.
+            Season rewards ranked by gold per Astral Acclaim if sold on the
+            Trading Post.
           </>
         }
         freshness={freshness}
