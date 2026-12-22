@@ -32,7 +32,7 @@
 import { z } from "zod";
 
 import { redactSecrets } from "./errors.js";
-import { DEFAULT_USER_AGENT } from "./http.js";
+import { DEFAULT_USER_AGENT, trimTrailingSlashes } from "./http.js";
 import { defaultSleep, type Sleep } from "./rate-limiter.js";
 
 export const TREASURES_BASE_URL = "https://api.gw2treasures.com";
@@ -277,7 +277,9 @@ export class Gw2TreasuresClient {
       );
     }
     this.#apiKey = options.apiKey.trim();
-    this.#baseUrl = (options.baseUrl ?? TREASURES_BASE_URL).replace(/\/+$/, "");
+    this.#baseUrl = trimTrailingSlashes(
+      options.baseUrl ?? TREASURES_BASE_URL,
+    );
     this.#userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
     this.#fetch = options.fetch ?? globalThis.fetch;
     this.#timeoutMs = options.timeoutMs ?? 15_000;
