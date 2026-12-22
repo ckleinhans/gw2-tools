@@ -207,20 +207,25 @@ async function loadItemPrices(
   }
 }
 
-/** Currency display names from the public endpoint; cosmetic only. */
-async function currencyNames(
+/** Currency display names/icons from the public endpoint; cosmetic. */
+async function currencyInfo(
   deps: AccountValueDeps,
   ids: readonly number[],
-): Promise<Map<number, string>> {
-  const names = new Map<number, string>();
-  if (ids.length === 0) return names;
+): Promise<Map<number, { name: string; icon: string | null }>> {
+  const info = new Map<number, { name: string; icon: string | null }>();
+  if (ids.length === 0) return info;
   try {
     const { items: currencies } = await deps.client.currencies([...ids]);
-    for (const currency of currencies) names.set(currency.id, currency.name);
+    for (const currency of currencies) {
+      info.set(currency.id, {
+        name: currency.name,
+        icon: currency.icon ?? null,
+      });
+    }
   } catch {
     // Fall back to "Currency <id>" below.
   }
-  return names;
+  return info;
 }
 
 export async function getAccountValue(
@@ -335,6 +340,7 @@ export async function getAccountValue(
   let walletEntries: {
     currencyId: number;
     name: string;
+    icon: string | null;
     slug: string | null;
     amount: number;
   }[] = [];
@@ -354,13 +360,14 @@ export async function getAccountValue(
     };
   } else {
     walletSection = { status: "ok", message: null };
-    const names = await currencyNames(
+    const info = await currencyInfo(
       deps,
       walletR.value.map((entry) => entry.id),
     );
     walletEntries = walletR.value.map((entry) => ({
       currencyId: entry.id,
-      name: names.get(entry.id) ?? `Currency ${entry.id}`,
+      name: info.get(entry.id)?.name ?? `Currency ${entry.id}`,
+      icon: info.get(entry.id)?.icon ?? null,
       slug: CURRENCY_SLUGS.get(entry.id) ?? null,
       amount: entry.value,
     }));

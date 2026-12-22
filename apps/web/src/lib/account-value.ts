@@ -105,6 +105,7 @@ export interface HoldingValuation {
 export interface WalletValuationEntry {
   currencyId: number;
   name: string;
+  icon?: string | null | undefined;
   slug: string | null;
   amount: number;
   /** Copper per unit when priced; fractional for cheap currencies. */
@@ -141,6 +142,7 @@ export interface AccountValuationInput {
   wallet: readonly {
     currencyId: number;
     name: string;
+    icon?: string | null | undefined;
     slug: string | null;
     amount: number;
   }[];

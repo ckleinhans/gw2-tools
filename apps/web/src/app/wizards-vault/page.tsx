@@ -128,9 +128,16 @@ export default async function WizardsVaultPage() {
                       <span className="font-semibold tabular-nums">
                         {row.rank}.
                       </span>
-                      <span className="font-medium">
-                        {row.itemName}
-                        {row.itemCount > 1 && <> ×{row.itemCount}</>}
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <ItemLink
+                          id={row.itemId}
+                          name={row.itemName}
+                          icon={row.itemIcon}
+                          rarity={row.itemRarity}
+                          iconSize={18}
+                          className="inline-flex"
+                        />
+                        {row.itemCount > 1 && <>×{row.itemCount}</>}
                       </span>
                       <span className="text-muted-foreground">
                         for {formatCount(row.cost)} acclaim — about{" "}

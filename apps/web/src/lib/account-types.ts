@@ -42,6 +42,7 @@ export interface WalletEntryDto {
   /** Numeric GW2 currency id. */
   currencyId: number;
   name: string;
+  icon?: string | null | undefined;
   /** Internal slug when this currency is solver-valued, else null. */
   slug: string | null;
   value: number;
