@@ -27,6 +27,17 @@ export default function TimersPage() {
           organized map.
         </p>
         <p className="max-w-3xl text-muted-foreground">
+          New to this? A <strong>world boss</strong> is one big open-world fight
+          anyone can walk into. A <strong>meta event</strong> (or
+          &ldquo;meta&rdquo;) is a map-wide chain of events that builds toward a
+          finale, usually with split groups doing different jobs at once. You do
+          not need a party for either: show up, follow the commander tags, and
+          do the mechanics. Rewards are mostly daily, so each boss or meta is
+          worth doing once a day, and expansion maps need that expansion. Click
+          any event name below for what it is and what you can expect to get
+          from it.
+        </p>
+        <p className="max-w-3xl text-muted-foreground">
           A few popular metas are missing on purpose. Dragonfall, Drizzlewood
           Coast, and the Silverwastes advance with each map&apos;s progress
           rather than a global clock, so there is no fixed time to count down

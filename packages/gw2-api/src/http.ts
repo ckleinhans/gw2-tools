@@ -41,6 +41,13 @@ export const DEFAULT_BASE_URL = "https://api.guildwars2.com";
 export const DEFAULT_USER_AGENT =
   "gw2-tools/0.1 (+https://github.com/ckleinhans/gw2-tools)";
 
+/** Strip trailing slashes from a base URL without a regex. */
+export function trimTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end--;
+  return url.slice(0, end);
+}
+
 export interface Gw2HttpClientOptions {
   /** API origin. Default `https://api.guildwars2.com`. */
   baseUrl?: string;
@@ -116,7 +123,7 @@ export class Gw2HttpClient {
   readonly #random: () => number;
 
   constructor(options: Gw2HttpClientOptions = {}) {
-    this.#baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+    this.#baseUrl = trimTrailingSlashes(options.baseUrl ?? DEFAULT_BASE_URL);
     this.#schemaVersion = options.schemaVersion ?? PINNED_SCHEMA_VERSION;
     this.#userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
     this.#fetch = options.fetch ?? globalThis.fetch;
