@@ -167,7 +167,7 @@ export default async function WizardsVaultPage() {
                 </p>
               </NoteCallout>
             )}
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="scrollbar-thin overflow-x-auto rounded-xl border">
               <Table className="min-w-[48rem]">
                 <TableHeader>
                   <TableRow>

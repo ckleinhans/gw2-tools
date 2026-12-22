@@ -7,53 +7,54 @@
  * are owned source in the shadcn style; see components.json.
  */
 :root {
+  /* Light mode: warm parchment page, lighter cream cards, ink text. */
   --radius: 0.625rem;
-  --background: oklch(0.99 0.002 90);
-  --foreground: oklch(0.21 0.01 60);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.01 60);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.01 60);
-  --primary: oklch(0.45 0.11 55);
-  --primary-foreground: oklch(0.99 0.01 90);
-  --secondary: oklch(0.96 0.005 90);
-  --secondary-foreground: oklch(0.3 0.01 60);
-  --muted: oklch(0.96 0.005 90);
-  --muted-foreground: oklch(0.52 0.01 60);
-  --accent: oklch(0.95 0.02 80);
-  --accent-foreground: oklch(0.3 0.03 60);
+  --background: oklch(0.93 0.03 85);
+  --foreground: oklch(0.22 0.02 60);
+  --card: oklch(0.965 0.02 85);
+  --card-foreground: oklch(0.22 0.02 60);
+  --popover: oklch(0.965 0.02 85);
+  --popover-foreground: oklch(0.22 0.02 60);
+  --primary: oklch(0.52 0.21 27);
+  --primary-foreground: oklch(0.99 0.01 85);
+  --secondary: oklch(0.89 0.035 85);
+  --secondary-foreground: oklch(0.28 0.03 60);
+  --muted: oklch(0.9 0.03 85);
+  --muted-foreground: oklch(0.42 0.03 65);
+  --accent: oklch(0.9 0.045 45);
+  --accent-foreground: oklch(0.35 0.12 27);
   --destructive: oklch(0.55 0.2 25);
   --destructive-foreground: oklch(0.99 0.01 90);
-  --border: oklch(0.9 0.005 80);
-  --input: oklch(0.88 0.005 80);
-  --ring: oklch(0.6 0.1 55);
-  --coin-gold: oklch(0.62 0.13 85);
-  --coin-silver: oklch(0.62 0.01 260);
-  --coin-copper: oklch(0.55 0.11 45);
-  --profit: oklch(0.55 0.14 150);
-  --loss: oklch(0.55 0.2 25);
+  --border: oklch(0.82 0.04 80);
+  --input: oklch(0.74 0.045 75);
+  --ring: oklch(0.52 0.21 27);
+  --coin-gold: oklch(0.52 0.13 85);
+  --coin-silver: oklch(0.58 0.01 260);
+  --coin-copper: oklch(0.52 0.11 45);
+  --profit: oklch(0.5 0.14 150);
+  --loss: oklch(0.52 0.2 25);
 }
 
 .dark {
-  --background: oklch(0.16 0.008 60);
-  --foreground: oklch(0.93 0.005 90);
-  --card: oklch(0.2 0.008 60);
-  --card-foreground: oklch(0.93 0.005 90);
-  --popover: oklch(0.2 0.008 60);
-  --popover-foreground: oklch(0.93 0.005 90);
-  --primary: oklch(0.72 0.12 65);
-  --primary-foreground: oklch(0.2 0.03 60);
-  --secondary: oklch(0.26 0.008 60);
-  --secondary-foreground: oklch(0.9 0.005 90);
-  --muted: oklch(0.26 0.008 60);
-  --muted-foreground: oklch(0.68 0.01 80);
-  --accent: oklch(0.28 0.02 65);
-  --accent-foreground: oklch(0.92 0.01 90);
+  --background: oklch(0.15 0 0);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.19 0 0);
+  --card-foreground: oklch(0.95 0 0);
+  --popover: oklch(0.19 0 0);
+  --popover-foreground: oklch(0.95 0 0);
+  --primary: oklch(0.57 0.21 27);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.25 0 0);
+  --secondary-foreground: oklch(0.92 0 0);
+  --muted: oklch(0.25 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --accent: oklch(0.27 0.06 27);
+  --accent-foreground: oklch(0.95 0 0);
   --destructive: oklch(0.65 0.2 25);
   --destructive-foreground: oklch(0.98 0.01 90);
-  --border: oklch(0.3 0.008 60);
-  --input: oklch(0.34 0.008 60);
-  --ring: oklch(0.65 0.1 65);
+  --border: oklch(0.3 0 0);
+  --input: oklch(0.36 0 0);
+  --ring: oklch(0.68 0.2 27);
   --coin-gold: oklch(0.78 0.13 85);
   --coin-silver: oklch(0.78 0.01 260);
   --coin-copper: oklch(0.7 0.11 45);
@@ -102,6 +103,30 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+    /* Themed page scrollbar (the vertical bar beside long tables):
+       thin, charcoal thumb on a transparent track in both themes. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+  html::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  html::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  html::-webkit-scrollbar-thumb {
+    background: var(--input);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  html::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
+    background-clip: padding-box;
+  }
+  html::-webkit-scrollbar-corner {
+    background: transparent;
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
@@ -118,11 +143,11 @@
 }
 
 @layer utilities {
-  /* Thin, theme-colored scrollbar for sideways-scrolling tables:
-     the default chunky bar clashes with the dark card surface. */
+  /* Thin, theme-colored scrollbars for scrolling tables and lists,
+     both axes: the default chunky bar clashes with the card surface. */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
+    scrollbar-color: var(--input) transparent;
   }
   .scrollbar-thin::-webkit-scrollbar {
     height: 6px;
@@ -132,8 +157,11 @@
     background: transparent;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: var(--border);
+    background: var(--input);
     border-radius: 999px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-corner {
+    background: transparent;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     background: var(--muted-foreground);

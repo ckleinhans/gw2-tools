@@ -19,7 +19,13 @@ import {
 } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TableCell, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   formatAge,
   formatFractionPercent,
@@ -306,9 +312,14 @@ describe("mobile-friendly layout", () => {
     expect(selectClassName).toContain("max-w-full");
   });
 
-  it("wraps tables in a sideways-scrolling region", () => {
+  it("wraps tables in a scrolling region with a frozen header row", () => {
     const html = renderToString(
       <Table className="min-w-[48rem]">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Item</TableHead>
+          </TableRow>
+        </TableHeader>
         <tbody>
           <TableRow>
             <TableCell>Iron Ingot</TableCell>
@@ -316,10 +327,12 @@ describe("mobile-friendly layout", () => {
         </tbody>
       </Table>,
     );
-    expect(html).toContain("overflow-x-auto");
+    expect(html).toContain("overflow-auto");
+    expect(html).toContain("max-h-[70dvh]");
     expect(html).toContain("scrollbar-thin");
     expect(html).toContain("max-w-full");
     expect(html).toContain("min-w-[48rem]");
+    expect(html).toContain("sticky top-0");
   });
 
   it("keeps the rankings item column pinned while prices scroll", () => {

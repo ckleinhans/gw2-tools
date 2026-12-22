@@ -100,6 +100,20 @@ check_page() {
   rm -f "$body"
 }
 
+echo "==> Asserting public assets are served"
+# Regression: the runtime image once omitted apps/web/public, so the
+# header logo 404ed in Docker while the favicon (a compiled route) worked.
+brand_headers="$(curl -sS -o /dev/null -D - "${BASE}/brand-mark.png")" || brand_headers=""
+if ! grep -qi '^HTTP/[^ ]* 200' <<<"$brand_headers"; then
+  echo "FAIL /brand-mark.png: not HTTP 200" >&2
+  failures=$((failures + 1))
+elif ! grep -qi '^content-type: image/png' <<<"$brand_headers"; then
+  echo "FAIL /brand-mark.png: content-type is not image/png" >&2
+  failures=$((failures + 1))
+else
+  echo "ok   /brand-mark.png (200, image/png)"
+fi
+
 echo "==> Asserting pages render"
 check_page "/" "Guild Wars 2 profit rankings"
 check_page "/items" "Item search"
