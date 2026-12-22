@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     "in your local time (unofficial).",
 };
 
-export const revalidate = 900;
+export const revalidate = 60;
 
 /**
  * Resolve headline reward items by exact catalog name so they render
