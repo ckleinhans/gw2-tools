@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     "What to buy first with Astral Acclaim: every Wizard's Vault reward " +
     "ranked by Trading Post value per acclaim (unofficial).",
 };
-export const revalidate = 900;
+export const revalidate = 60;
 
 const EMPTY_VAULT: WizardsVaultData = {
   season: null,

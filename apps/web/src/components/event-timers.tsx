@@ -1,0 +1,391 @@
+"use client";
+
+import {
+  EVENT_CATEGORY_ORDER,
+  EVENT_INFO,
+  SCHEDULED_EVENTS,
+} from "../../../../packages/core/src/event-schedule-data.js";
+import {
+  formatCountdown,
+  groupByCategory,
+  upcomingEvents,
+  type EventOccurrence,
+} from "../../../../packages/core/src/event-timers.js";
+import {
+  Fragment,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+
+import { ItemLink } from "@/components/item-link";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+/**
+ * Live countdowns for the fixed UTC event schedule, shown in the
+ * reader's own timezone. The schedule itself is static data from
+ * packages/core; only "now" comes from the browser clock.
+ *
+ * The server snapshot is null, so the server render and the first
+ * client render agree (a plain list of what's covered, no times).
+ * After hydration the browser clock takes over and ticks once a
+ * second. Rendering a server-computed countdown instead would
+ * hydrate with a different value than the browser computes, which
+ * React rightly complains about.
+ */
+
+// Shared one-second clock. The snapshot is cached and only moves when
+// the interval fires, so getSnapshot stays stable between ticks.
+let clockSnapshotMs = 0;
+
+function subscribeToClock(onTick: () => void): () => void {
+  clockSnapshotMs = Math.floor(Date.now() / 1000) * 1000;
+  const timer = setInterval(() => {
+    clockSnapshotMs = Math.floor(Date.now() / 1000) * 1000;
+    onTick();
+  }, 1000);
+  return () => clearInterval(timer);
+}
+
+function clockSnapshot(): number {
+  if (clockSnapshotMs === 0) {
+    clockSnapshotMs = Math.floor(Date.now() / 1000) * 1000;
+  }
+  return clockSnapshotMs;
+}
+
+function serverClockSnapshot(): null {
+  return null;
+}
+
+export interface RewardItem {
+  id: number;
+  name: string;
+  icon: string | null;
+  rarity: string | null;
+}
+
+/**
+ * Reward text with every named catalog item in standard item
+ * formatting. Items the catalog has no row for (fresh database) stay
+ * plain text, as do wallet currencies and generic loot, which are
+ * never listed as items in the schedule data.
+ */
+function RewardText({
+  reward,
+  rewardItems,
+}: {
+  reward: string | { text: string; items?: readonly string[] };
+  rewardItems: Readonly<Record<string, RewardItem>>;
+}) {
+  if (typeof reward === "string" || !reward.items?.length) {
+    return <>{typeof reward === "string" ? reward : reward.text}</>;
+  }
+  const matches = reward.items
+    .flatMap((name) => {
+      const item = rewardItems[name];
+      const at = reward.text.indexOf(name);
+      return item && at >= 0 ? [{ name, item, at }] : [];
+    })
+    .sort((a, b) => a.at - b.at);
+  if (matches.length === 0) return <>{reward.text}</>;
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  for (const { name, item, at } of matches) {
+    if (at < cursor) continue;
+    parts.push(reward.text.slice(cursor, at));
+    parts.push(
+      <ItemLink
+        key={`${name}-${at}`}
+        id={item.id}
+        name={item.name}
+        icon={item.icon}
+        rarity={item.rarity}
+        iconSize={18}
+        className="inline-flex align-text-bottom"
+      />,
+    );
+    cursor = at + name.length;
+    // Reward text often pluralizes the item ("Jade Shards"); the link
+    // shows the catalog name, so swallow the trailing plural "s"
+    // instead of rendering it as a stray letter after the link.
+    if (reward.text[cursor] === "s") cursor += 1;
+  }
+  parts.push(reward.text.slice(cursor));
+  return <>{parts}</>;
+}
+
+function EventDetails({
+  eventId,
+  rewardItems,
+}: {
+  eventId: string;
+  rewardItems: Readonly<Record<string, RewardItem>>;
+}) {
+  const info = EVENT_INFO[eventId];
+  if (!info) return null;
+  return (
+    <div className="flex flex-col gap-2 py-1 text-sm">
+      <p>{info.about}</p>
+      <div>
+        <p className="font-medium">Expected rewards</p>
+        <ul className="list-disc pl-5 text-muted-foreground">
+          {info.rewards.map((reward) => (
+            <li key={typeof reward === "string" ? reward : reward.text}>
+              <RewardText reward={reward} rewardItems={rewardItems} />
+            </li>
+          ))}
+        </ul>
+      </div>
+      {info.tip ? <p className="text-muted-foreground">{info.tip}</p> : null}
+      <p>
+        <a
+          href={`https://wiki.guildwars2.com/wiki/${encodeURIComponent(info.wiki.replaceAll(" ", "_"))}`}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium underline-offset-4 hover:underline"
+        >
+          {info.wiki} on the Guild Wars 2 Wiki
+        </a>
+      </p>
+    </div>
+  );
+}
+
+function EventNameButton({
+  toggleKey,
+  name,
+  expanded,
+  onToggle,
+}: {
+  toggleKey: string;
+  name: string;
+  expanded: boolean;
+  onToggle: (toggleKey: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      title="Show event info and expected rewards"
+      onClick={() => onToggle(toggleKey)}
+      className="group inline-flex items-baseline gap-1 text-left font-medium"
+    >
+      <span aria-hidden="true" className="no-underline">
+        {expanded ? "▾" : "▸"}
+      </span>
+      <span className="group-hover:underline">{name}</span>
+    </button>
+  );
+}
+
+export function EventTimers({
+  rewardItems = {},
+}: {
+  rewardItems?: Readonly<Record<string, RewardItem>>;
+}) {
+  // Expansion is keyed per listing instance, not per event: the same
+  // event appears in "Up next" and again in its category table, and
+  // expanding one copy must not expand the other.
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const toggle = (toggleKey: string) =>
+    setExpandedKey((current) => (current === toggleKey ? null : toggleKey));
+  const nowMs = useSyncExternalStore(
+    subscribeToClock,
+    clockSnapshot,
+    serverClockSnapshot,
+  );
+  const now = useMemo(() => (nowMs === null ? null : new Date(nowMs)), [nowMs]);
+
+  const occurrences = useMemo(
+    () => (now ? upcomingEvents(SCHEDULED_EVENTS, now) : null),
+    [now],
+  );
+
+  if (!now || !occurrences) {
+    return (
+      <div className="flex flex-col gap-6" aria-busy="true">
+        <p className="text-sm text-muted-foreground">
+          Loading countdowns in your local time…
+        </p>
+        {EVENT_CATEGORY_ORDER.map((category) => (
+          <section key={category} className="flex flex-col gap-2">
+            <h2 className="text-xl font-semibold">{category}</h2>
+            <ul className="text-sm text-muted-foreground">
+              {SCHEDULED_EVENTS.filter((e) => e.category === category).map(
+                (event) => (
+                  <li key={event.id}>
+                    {event.name} · {event.map}
+                  </li>
+                ),
+              )}
+            </ul>
+          </section>
+        ))}
+      </div>
+    );
+  }
+
+  const localTime = new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const utcTime = new Intl.DateTimeFormat(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  });
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const groups = groupByCategory(occurrences, EVENT_CATEGORY_ORDER);
+  const upNext = occurrences.slice(0, 6);
+
+  const countdownCell = (occurrence: EventOccurrence) =>
+    occurrence.status === "in-progress" ? (
+      <span className="inline-flex items-center gap-2">
+        <Badge>On now</Badge>
+        <span className="tabular-nums">
+          ends in {formatCountdown(occurrence.msUntilEnd)}
+        </span>
+      </span>
+    ) : (
+      <span className="tabular-nums">
+        in {formatCountdown(occurrence.msUntilStart)}
+      </span>
+    );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Up next</CardTitle>
+          <CardDescription>
+            Soonest first, in your local time ({timeZone}). Events already
+            running come first, since those are the ones you can still catch.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ul className="flex flex-col gap-2">
+            {upNext.map((occurrence) => {
+              const toggleKey = `up-next:${occurrence.event.id}`;
+              return (
+                <li key={occurrence.event.id} className="flex flex-col">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <EventNameButton
+                      toggleKey={toggleKey}
+                      name={occurrence.event.name}
+                      expanded={expandedKey === toggleKey}
+                      onToggle={toggle}
+                    />
+                    <span className="text-sm text-muted-foreground">
+                      {occurrence.event.map}
+                    </span>
+                    <span className="ml-auto flex items-baseline gap-3 text-sm">
+                      <time dateTime={occurrence.startsAt.toISOString()}>
+                        {localTime.format(occurrence.startsAt)}
+                      </time>
+                      {countdownCell(occurrence)}
+                    </span>
+                  </div>
+                  {expandedKey === toggleKey ? (
+                    <EventDetails
+                      eventId={occurrence.event.id}
+                      rewardItems={rewardItems}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </CardContent>
+      </Card>
+
+      {groups.map(({ category, occurrences: group }) => (
+        <section
+          key={category}
+          aria-labelledby={`timers-${category.replaceAll(" ", "-").toLowerCase()}`}
+          className="flex flex-col gap-3"
+        >
+          <h2
+            id={`timers-${category.replaceAll(" ", "-").toLowerCase()}`}
+            className="text-xl font-semibold"
+          >
+            {category}
+          </h2>
+          <div className="overflow-hidden rounded-xl border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Event</TableHead>
+                  <TableHead>Map</TableHead>
+                  <TableHead>Next start (your time)</TableHead>
+                  <TableHead>UTC</TableHead>
+                  <TableHead className="text-right">Countdown</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {group.map((occurrence) => {
+                  const toggleKey = `category:${category}:${occurrence.event.id}`;
+                  return (
+                    <Fragment key={occurrence.event.id}>
+                      <TableRow>
+                        <TableCell>
+                          <EventNameButton
+                            toggleKey={toggleKey}
+                            name={occurrence.event.name}
+                            expanded={expandedKey === toggleKey}
+                            onToggle={toggle}
+                          />
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {occurrence.event.map}
+                        </TableCell>
+                        <TableCell className="tabular-nums">
+                          <time dateTime={occurrence.startsAt.toISOString()}>
+                            {localTime.format(occurrence.startsAt)}
+                          </time>
+                        </TableCell>
+                        <TableCell className="tabular-nums text-muted-foreground">
+                          {utcTime.format(occurrence.startsAt)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {countdownCell(occurrence)}
+                        </TableCell>
+                      </TableRow>
+                      {expandedKey === toggleKey ? (
+                        <TableRow>
+                          <TableCell colSpan={5}>
+                            <EventDetails
+                              eventId={occurrence.event.id}
+                              rewardItems={rewardItems}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
