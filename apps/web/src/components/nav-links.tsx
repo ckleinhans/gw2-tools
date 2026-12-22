@@ -73,7 +73,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     id: "more",
     label: "More",
     links: [
-      { href: "/timers", label: "Timers" },
+      { href: "/events", label: "Events" },
       { href: "/treasures", label: "Treasures" },
       { href: "/guide", label: "Guide" },
     ],

@@ -64,7 +64,7 @@ describe("grouped nav structure", () => {
       [
         "More",
         [
-          ["Timers", "/timers"],
+          ["Events", "/events"],
           ["Treasures", "/treasures"],
           ["Guide", "/guide"],
         ],
@@ -107,7 +107,7 @@ describe("active nav matching", () => {
     expect(activeNavHref("/velocity")).toBe("/velocity");
     expect(activeNavGroupId("/daily-crafting")).toBe("crafting");
     expect(activeNavGroupId("/wizards-vault")).toBe("profit-tools");
-    expect(activeNavGroupId("/timers")).toBe("more");
+    expect(activeNavGroupId("/events")).toBe("more");
   });
 
   it("prefers the longest match for account value", () => {
@@ -165,7 +165,7 @@ describe("grouped nav rendering", () => {
   });
 
   it("uses a full-width panel on small screens", () => {
-    pathname.current = "/timers";
+    pathname.current = "/events";
     const html = renderToString(<NavLinks />);
     expect(html).toContain("inset-x-0");
     expect(html).toContain("sm:inset-x-auto");
