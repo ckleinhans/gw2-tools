@@ -38,6 +38,7 @@ const SECURITY_HEADERS = [
     value: "camera=(), microphone=(), geolocation=(), payment=()",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
   {
     key: "Strict-Transport-Security",
     value: "max-age=31536000; includeSubDomains",
@@ -76,7 +77,41 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "render.guildwars2.com" }],
   },
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    // Cache policy, mirrored for the CDN edge: hashed build assets are
+    // immutable and cacheable for a year; unhashed brand/icon files get
+    // a day with stale-while-revalidate; anything account-shaped or
+    // personalized is no-store so no cache (browser or CDN) keeps it.
+    // Anonymous API responses set their own public cache-control in
+    // server/api.ts and are deliberately not overridden here.
+    const noStore = [{ key: "Cache-Control", value: "no-store" }];
+    const iconCache = [
+      {
+        key: "Cache-Control",
+        value: "public, max-age=86400, stale-while-revalidate=604800",
+      },
+    ];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      {
+        source: "/_next/static/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      { source: "/favicon.ico", headers: iconCache },
+      { source: "/icon.svg", headers: iconCache },
+      { source: "/icon.png", headers: iconCache },
+      { source: "/apple-icon.png", headers: iconCache },
+      { source: "/brand-mark.png", headers: iconCache },
+      { source: "/account", headers: noStore },
+      { source: "/account/:path*", headers: noStore },
+      { source: "/api/account", headers: noStore },
+      { source: "/api/account/:path*", headers: noStore },
+      { source: "/api/craft", headers: noStore },
+    ];
   },
 };
 
