@@ -4,7 +4,7 @@ export function BrandMark({ className }: { className?: string }) {
     <img
       src="/brand-mark.png"
       alt=""
-      className={className}
+      className={className ? `${className} object-contain` : "object-contain"}
       aria-hidden="true"
     />
   );

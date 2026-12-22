@@ -102,6 +102,30 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+    /* Themed page scrollbar (the vertical bar beside long tables):
+       thin, charcoal thumb on a transparent track in both themes. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+  html::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  html::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  html::-webkit-scrollbar-thumb {
+    background: var(--input);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  html::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
+    background-clip: padding-box;
+  }
+  html::-webkit-scrollbar-corner {
+    background: transparent;
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
@@ -118,11 +142,11 @@
 }
 
 @layer utilities {
-  /* Thin, theme-colored scrollbar for sideways-scrolling tables:
-     the default chunky bar clashes with the dark card surface. */
+  /* Thin, theme-colored scrollbars for scrolling tables and lists,
+     both axes: the default chunky bar clashes with the card surface. */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
+    scrollbar-color: var(--input) transparent;
   }
   .scrollbar-thin::-webkit-scrollbar {
     height: 6px;
@@ -132,8 +156,11 @@
     background: transparent;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: var(--border);
+    background: var(--input);
     border-radius: 999px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-corner {
+    background: transparent;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     background: var(--muted-foreground);

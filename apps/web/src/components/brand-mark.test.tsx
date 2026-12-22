@@ -7,6 +7,6 @@ describe("BrandMark", () => {
   it("renders the shared dragon-coin logo used by the favicon", () => {
     const html = renderToString(<BrandMark className="size-6" />);
     expect(html).toContain('src="/brand-mark.png"');
-    expect(html).toContain('class="size-6"');
+    expect(html).toContain('class="size-6 object-contain"');
   });
 });

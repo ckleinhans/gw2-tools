@@ -75,7 +75,7 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
       </div>
       <div
         ref={parentRef}
-        className="max-h-[70vh] overflow-y-auto"
+        className="scrollbar-thin max-h-[70vh] overflow-y-auto"
         role="list"
         aria-label="Search results"
       >
