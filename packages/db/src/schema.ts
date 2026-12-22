@@ -225,7 +225,11 @@ export const containerDrops = pgTable(
     currencyId: text("currency_id").references(() => currencies.id),
     averageCount: doublePrecision("average_count").notNull(),
     sampleSize: integer("sample_size"),
-    source: text("source").notNull(), // wiki | curated | estimate (yields)
+    source: text("source").notNull(), // wiki | curated label (yields)
+    /** When the yield was measured; null when the source does not say. */
+    observedAt: ts("observed_at"),
+    /** How the yield was measured, when recorded. */
+    method: text("method"),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
   (t) => [index("container_drops_container_idx").on(t.containerItemId)],
@@ -274,6 +278,10 @@ export const salvageEntries = pgTable("salvage_entries", {
   averageCount: doublePrecision("average_count").notNull(),
   sampleSize: integer("sample_size"),
   source: text("source").notNull(),
+  /** When the yield was measured; null when the source does not say. */
+  observedAt: ts("observed_at"),
+  /** How the yield was measured, when recorded. */
+  method: text("method"),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
