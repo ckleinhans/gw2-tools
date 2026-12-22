@@ -80,8 +80,8 @@ export function ItemLink({
 }: {
   id: number;
   name: string;
-  icon?: string | null;
-  rarity?: string | null;
+  icon?: string | null | undefined;
+  rarity?: string | null | undefined;
   iconSize?: number;
   className?: string;
 }) {

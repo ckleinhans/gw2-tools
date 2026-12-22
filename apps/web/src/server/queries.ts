@@ -718,7 +718,7 @@ export async function loadRecipes(
     ingredientsByRecipe.set(row.recipeId, list);
   }
 
-  const byId = new Map(
+  const byId = new Map<number, Recipe>(
     recipeRows.map((row) => [
       row.id,
       {
@@ -733,7 +733,7 @@ export async function loadRecipes(
         disciplines: row.disciplines,
         flags: row.flags,
         ingredients: ingredientsByRecipe.get(row.id) ?? [],
-      } satisfies Recipe,
+      },
     ]),
   );
   return recipeIds
