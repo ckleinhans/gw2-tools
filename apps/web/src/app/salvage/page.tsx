@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { z } from "zod";
 
-import { EmptyState, WikiAttribution } from "@/components/empty-state";
+import { ToolEmptyState, WikiAttribution } from "@/components/empty-state";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
@@ -12,6 +12,8 @@ import {
   NoteCallout,
   Pagination,
   ToolHeader,
+  listCellClassName,
+  nameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
@@ -166,19 +168,14 @@ export default async function SalvagePage({
       </FilterForm>
 
       {page.total === 0 ? (
-        <EmptyState
-          title={
-            page.datasetEmpty
-              ? "No salvage data yet"
-              : "No salvage groups match"
-          }
-        >
-          {freshness.status === "unavailable"
-            ? "Can't reach the database right now. Try again in a bit."
-            : page.datasetEmpty
-              ? "This fills in once salvage yield research is imported; see the data-gap note above."
-              : "Try widening the rarity or profit filters."}
-        </EmptyState>
+        <ToolEmptyState
+          freshnessStatus={freshness.status}
+          datasetEmpty={page.datasetEmpty}
+          noDataTitle="No salvage data yet"
+          noDataMessage="This fills in once salvage yield research is imported; see the data-gap note above. Until then there is nothing to value, which is a data gap, not a filter problem."
+          noMatchTitle="No salvage groups match"
+          noMatchMessage="Try widening the rarity or profit filters, or clear the search."
+        />
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border">
@@ -201,7 +198,7 @@ export default async function SalvagePage({
                   <TableRow
                     key={`${row.itemId ?? row.itemType}-${row.kitItemId}-${index}`}
                   >
-                    <TableCell className="max-w-0">
+                    <TableCell className={nameCellClassName}>
                       {row.itemId !== null && row.itemName ? (
                         <ItemLink
                           id={row.itemId}
@@ -224,7 +221,7 @@ export default async function SalvagePage({
                         </p>
                       )}
                     </TableCell>
-                    <TableCell className="max-w-0">
+                    <TableCell className={nameCellClassName}>
                       {row.kitItemId !== null && row.kitName ? (
                         <ItemLink
                           id={row.kitItemId}
@@ -235,7 +232,7 @@ export default async function SalvagePage({
                         <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={listCellClassName}>
                       <DropsDetails drops={row.drops} />
                       {row.unpricedDrops > 0 && (
                         <Badge variant="warning" className="mt-1">

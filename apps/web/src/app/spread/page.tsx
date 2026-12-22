@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { z } from "zod";
 
-import { EmptyState } from "@/components/empty-state";
+import { ToolEmptyState } from "@/components/empty-state";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
@@ -12,6 +12,7 @@ import {
   Pagination,
   PercentCell,
   ToolHeader,
+  nameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Input } from "@/components/ui/input";
@@ -88,7 +89,7 @@ export default async function SpreadPage({
           limit: PAGE_SIZE,
           offset,
         }),
-      { rows: [], total: 0, limit: PAGE_SIZE, offset },
+      { rows: [], total: 0, limit: PAGE_SIZE, offset, datasetEmpty: true },
     ),
     safe("freshness", () => getFreshness(db), UNAVAILABLE_FRESHNESS),
   ]);
@@ -176,15 +177,18 @@ export default async function SpreadPage({
       </FilterForm>
 
       {page.total === 0 ? (
-        <EmptyState
-          title={freshness.status !== "ok" ? "No prices yet" : "No items match"}
-        >
-          {freshness.status === "unavailable"
-            ? "Can't reach the database right now. Try again in a bit."
-            : freshness.status === "empty"
-              ? "No prices in yet, so no spreads to show."
-              : "Try lowering the profit, ROI, or quantity filters."}
-        </EmptyState>
+        <ToolEmptyState
+          freshnessStatus={freshness.status}
+          datasetEmpty={page.datasetEmpty}
+          noDataTitle="No prices yet"
+          noDataMessage="No tradable item has both a buy order and a sell listing yet, so there are no spreads to show. Rows appear once trading-post prices are recorded."
+          noMatchTitle="No items match"
+          noMatchMessage={
+            params.profitable
+              ? "Nothing is profitable under these filters right now. Uncheck \u201cProfitable only\u201d to see every spread, or lower the profit, ROI, or quantity filters."
+              : "Try lowering the profit, ROI, or quantity filters, or clear the search."
+          }
+        />
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border">
@@ -205,7 +209,7 @@ export default async function SpreadPage({
               <TableBody>
                 {page.rows.map((row) => (
                   <TableRow key={row.itemId}>
-                    <TableCell className="max-w-0">
+                    <TableCell className={nameCellClassName}>
                       <ItemLink
                         id={row.itemId}
                         name={row.name}

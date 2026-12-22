@@ -10,6 +10,7 @@ import {
   FilterForm,
   NoteCallout,
   ToolHeader,
+  nameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
@@ -197,7 +198,7 @@ export default async function CraftEverythingPage({
                       <TableCell className="text-right tabular-nums">
                         {formatCount(row.profitableCount)}
                       </TableCell>
-                      <TableCell className="max-w-0">
+                      <TableCell className={nameCellClassName}>
                         {row.bestProfitItemId !== null &&
                         row.bestProfitItemName ? (
                           <span className="flex flex-wrap items-center gap-2">
@@ -276,7 +277,7 @@ export default async function CraftEverythingPage({
                         <TableCell className="text-right tabular-nums">
                           {row.bandStart}–{row.bandEnd}
                         </TableCell>
-                        <TableCell className="max-w-0">
+                        <TableCell className={nameCellClassName}>
                           <ItemLink
                             id={row.outputItemId}
                             name={row.outputName}

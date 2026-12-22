@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { nameCellClassName } from "@/components/tool-ui";
 import {
   formatAge,
   formatCount,
@@ -204,7 +205,7 @@ function BreakdownSection({ item }: { item: ItemDetail }) {
             <TableBody>
               {breakdown.ingredients.map((ingredient) => (
                 <TableRow key={ingredient.itemId}>
-                  <TableCell className="max-w-0">
+                  <TableCell className={nameCellClassName}>
                     <ItemLink
                       id={ingredient.itemId}
                       name={ingredient.name ?? `Item ${ingredient.itemId}`}

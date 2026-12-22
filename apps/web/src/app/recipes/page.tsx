@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { z } from "zod";
 
-import { EmptyState } from "@/components/empty-state";
+import { ToolEmptyState } from "@/components/empty-state";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
@@ -12,6 +12,8 @@ import {
   Pagination,
   PercentCell,
   ToolHeader,
+  listCellClassName,
+  nameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
@@ -86,7 +88,7 @@ export default async function RecipesPage({
           limit: PAGE_SIZE,
           offset,
         }),
-      { rows: [], total: 0, limit: PAGE_SIZE, offset },
+      { rows: [], total: 0, limit: PAGE_SIZE, offset, datasetEmpty: true },
     ),
     safe("freshness", () => getFreshness(db), UNAVAILABLE_FRESHNESS),
   ]);
@@ -188,17 +190,18 @@ export default async function RecipesPage({
       </FilterForm>
 
       {page.total === 0 ? (
-        <EmptyState
-          title={
-            freshness.status !== "ok" ? "No recipes yet" : "No recipes match"
+        <ToolEmptyState
+          freshnessStatus={freshness.status}
+          datasetEmpty={page.datasetEmpty}
+          noDataTitle="No recipes yet"
+          noDataMessage="No crafting recipes have loaded yet. They appear once the recipe catalog is in; costs and profit fill in after prices are recorded and crunched."
+          noMatchTitle="No recipes match"
+          noMatchMessage={
+            params.cheapest
+              ? "No cheapest-route recipes match. If costs have not been crunched yet, uncheck \u201cCheapest route only\u201d to browse every recipe; otherwise widen the discipline, rating, or profit filters."
+              : "Try widening the discipline, rating, or profit filters, or clear the search."
           }
-        >
-          {freshness.status === "unavailable"
-            ? "Can't reach the database right now. Try again in a bit."
-            : freshness.status === "empty"
-              ? "No recipes loaded yet."
-              : "Try widening the discipline, rating, or profit filters."}
-        </EmptyState>
+        />
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border">
@@ -217,7 +220,7 @@ export default async function RecipesPage({
               <TableBody>
                 {page.rows.map((row) => (
                   <TableRow key={row.recipeId}>
-                    <TableCell className="max-w-0">
+                    <TableCell className={nameCellClassName}>
                       <div className="flex flex-wrap items-center gap-2">
                         <ItemLink
                           id={row.outputItemId}
@@ -253,7 +256,7 @@ export default async function RecipesPage({
                         · {row.minRating}
                       </span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={listCellClassName}>
                       <IngredientsList ingredients={row.ingredients} />
                     </TableCell>
                     <TableCell className="text-right">

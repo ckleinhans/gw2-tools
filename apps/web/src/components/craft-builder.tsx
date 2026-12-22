@@ -14,7 +14,11 @@ import { EmptyState } from "@/components/empty-state";
 import { FreshnessLine } from "@/components/freshness";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import { NoteCallout, selectClassName } from "@/components/tool-ui";
+import {
+  NoteCallout,
+  selectClassName,
+  nameCellClassName,
+} from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -357,7 +361,7 @@ export function CraftBuilder({
                 <TableBody>
                   {entries.map((entry) => (
                     <TableRow key={entry.itemId}>
-                      <TableCell className="max-w-0">
+                      <TableCell className={nameCellClassName}>
                         <ItemLink
                           id={entry.itemId}
                           name={entry.name}
@@ -561,7 +565,7 @@ export function CraftBuilder({
               <TableBody>
                 {result.result.targets.map((target) => (
                   <TableRow key={target.itemId}>
-                    <TableCell className="max-w-0">
+                    <TableCell className={nameCellClassName}>
                       {target.name ? (
                         <ItemLink
                           id={target.itemId}
@@ -614,7 +618,7 @@ export function CraftBuilder({
                   <TableBody>
                     {result.result.shoppingList.map((entry) => (
                       <TableRow key={entry.itemId}>
-                        <TableCell className="max-w-0">
+                        <TableCell className={nameCellClassName}>
                           {entry.name ? (
                             <ItemLink
                               id={entry.itemId}

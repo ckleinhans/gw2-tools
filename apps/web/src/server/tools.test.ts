@@ -1,4 +1,4 @@
-import { computedCosts, type Db } from "@gw2-tools/db";
+import { computedCosts, priceHistory, type Db } from "@gw2-tools/db";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -6,7 +6,12 @@ import { POST as craft } from "@/app/api/craft/route";
 import { GET as batch } from "@/app/api/items/batch/route";
 import { GET as tool } from "@/app/api/tools/[tool]/route";
 import { solveCraftList } from "@/server/tools-craft";
-import { listRecipes } from "@/server/tools-market";
+import { searchItems } from "@/server/queries";
+import {
+  deltaEmptyReason,
+  listDelta,
+  listRecipes,
+} from "@/server/tools-market";
 import { freshEmptyDb, freshSeededDb } from "@/test-utils";
 
 let currentDb: Db | null = null;
@@ -31,6 +36,46 @@ async function toolData(path: string) {
 describe("tool API routes (pglite fixture)", () => {
   beforeAll(async () => {
     currentDb = await freshSeededDb();
+  });
+
+  it("item landing puts priced tradable items before unpriced and non-tradable", async () => {
+    // Fixture: Copper Ore is tradable but unpriced and alphabetically
+    // first among the priced rows; the script relic is non-tradable.
+    // The old alphabetical landing led with rows whose buy/sell
+    // columns were empty.
+    const landing = await searchItems(currentDb, {
+      q: "",
+      limit: 50,
+      offset: 0,
+      sort: "relevance",
+    });
+    const names = landing.results.map((row) => row.name);
+    expect(names.indexOf("Iron Ingot")).toBeLessThan(
+      names.indexOf("Copper Ore"),
+    );
+    expect(names.indexOf("Copper Ore")).toBeLessThan(
+      names.findIndex((name) => name.includes("Relic")),
+    );
+    expect(landing.results[0]?.sellPrice).not.toBeNull();
+    // Explicit sorts are honored even with an empty query (the old
+    // code silently fell back to alphabetical on the landing page).
+    const bySell = await searchItems(currentDb, {
+      q: "",
+      limit: 50,
+      offset: 0,
+      sort: "sell-price",
+    });
+    expect(bySell.results[0]?.name).toBe("Test Salvage Kit");
+    const byName = await searchItems(currentDb, {
+      q: "",
+      limit: 50,
+      offset: 0,
+      sort: "name",
+    });
+    const byNameNames = byName.results.map((row) => row.name);
+    expect(byNameNames.indexOf("Copper Ore")).toBeLessThan(
+      byNameNames.indexOf("Iron Ingot"),
+    );
   });
 
   it("recipes filters by discipline and marks the cheapest route", async () => {
@@ -61,9 +106,14 @@ describe("tool API routes (pglite fixture)", () => {
       .set({ recipeId: null, costToCraft: null, profit: null })
       .where(eq(computedCosts.itemId, 19683));
     const base = { q: "", sort: "profit" as const, limit: 50, offset: 0 };
-    expect((await listRecipes(db, { ...base, cheapestOnly: true })).total).toBe(
-      0,
-    );
+    const cheapestOnly = await listRecipes(db, {
+      ...base,
+      cheapestOnly: true,
+    });
+    expect(cheapestOnly.total).toBe(0);
+    // Recipes exist, so this empty page is a default-filter/compute
+    // state, not a missing dataset; the empty state must say so.
+    expect(cheapestOnly.datasetEmpty).toBe(false);
     const all = await listRecipes(db, { ...base, cheapestOnly: false });
     expect(all.total).toBe(1);
     expect(all.rows[0]).toMatchObject({
@@ -133,6 +183,94 @@ describe("tool API routes (pglite fixture)", () => {
     });
     expect(ingot.percent).toBeCloseTo(25, 10);
     expect(ingot.combo).toBeGreaterThan(0);
+  });
+
+  it("delta falls back to the oldest bucket while history is young", async () => {
+    // Young database: only hourly buckets exist (daily buckets appear
+    // after hourly ones age past a week), so no 7d reference exists.
+    // The old query returned zero rows for the first week-plus.
+    const db = await freshSeededDb();
+    await db.delete(priceHistory);
+    const now = new Date();
+    await db.insert(priceHistory).values({
+      itemId: 19683,
+      resolution: "hourly",
+      bucketStart: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+      buyPrice: 350,
+      sellPrice: 450,
+      buyQuantity: 800,
+      sellQuantity: 600,
+    });
+    const page = await listDelta(db, {
+      q: "",
+      window: "7d",
+      direction: "all",
+      sort: "percent-desc",
+      limit: 50,
+      offset: 0,
+      now,
+    });
+    expect(page.fallbackReference).toBe(true);
+    expect(page.datasetEmpty).toBe(false);
+    expect(page.history.oldestBucketAt).not.toBeNull();
+    const ingot = page.rows.find((row) => row.itemId === 19683);
+    expect(ingot).toMatchObject({
+      currentSellPrice: 500,
+      referenceSellPrice: 450,
+      absolute: 50,
+    });
+  });
+
+  it("delta explains itself when history is under an hour old", async () => {
+    const db = await freshSeededDb();
+    await db.delete(priceHistory);
+    const now = new Date();
+    await db.insert(priceHistory).values({
+      itemId: 19683,
+      resolution: "hourly",
+      bucketStart: new Date(now.getTime() - 10 * 60 * 1000),
+      buyPrice: 390,
+      sellPrice: 490,
+      buyQuantity: 850,
+      sellQuantity: 650,
+    });
+    const page = await listDelta(db, {
+      q: "",
+      window: "7d",
+      direction: "all",
+      sort: "percent-desc",
+      limit: 50,
+      offset: 0,
+      now,
+    });
+    expect(page.total).toBe(0);
+    expect(deltaEmptyReason(page.history, now)).toBe("history-too-young");
+    expect(
+      deltaEmptyReason(
+        { oldestBucketAt: null, newestBucketAt: null, pricedItemCount: 0 },
+        now,
+      ),
+    ).toBe("no-history");
+    expect(
+      deltaEmptyReason(
+        {
+          oldestBucketAt: new Date(now.getTime() - 86_400_000).toISOString(),
+          newestBucketAt: now.toISOString(),
+          pricedItemCount: 0,
+        },
+        now,
+      ),
+    ).toBe("no-current-prices");
+    expect(
+      deltaEmptyReason(
+        {
+          oldestBucketAt: new Date(now.getTime() - 86_400_000).toISOString(),
+          newestBucketAt: now.toISOString(),
+          pricedItemCount: 10,
+        },
+        now,
+      ),
+    ).toBe("no-match");
   });
 
   it("bags EV values item and currency drops", async () => {
@@ -391,8 +529,12 @@ describe("tool API routes (empty / unconfigured database)", () => {
       const { response, body } = await toolData(`/api/tools/${name}`);
       expect(response.status, name).toBe(200);
       expect(body.data.total, name).toBe(0);
+      expect(body.data.datasetEmpty, name).toBe(true);
       expect(body.freshness.status).toBe("empty");
     }
+    const delta = await toolData("/api/tools/delta");
+    expect(delta.body.data.history.oldestBucketAt).toBeNull();
+    expect(delta.body.data.fallbackReference).toBe(false);
     const salvage = await toolData("/api/tools/salvage");
     expect(salvage.body.data.datasetEmpty).toBe(true);
     const exchange = await toolData("/api/tools/exchange");

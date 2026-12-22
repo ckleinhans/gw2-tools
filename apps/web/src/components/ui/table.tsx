@@ -12,7 +12,7 @@ export function Table({
   ...props
 }: TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full max-w-full overflow-x-auto overscroll-x-contain">
+    <div className="scrollbar-thin w-full max-w-full overflow-x-auto overscroll-x-contain">
       <table
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}

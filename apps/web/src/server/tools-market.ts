@@ -3,6 +3,8 @@ import { sql } from "drizzle-orm";
 
 import type {
   CraftEverythingData,
+  DeltaHistorySummary,
+  DeltaPage,
   DeltaRow,
   DeltaWindow,
   DisciplineOverview,
@@ -82,7 +84,7 @@ export async function listRecipes(
   params: RecipeParams,
 ): Promise<ToolPage<RecipeRow>> {
   const { limit, offset } = params;
-  if (!db) return { rows: [], total: 0, limit, offset };
+  if (!db) return { rows: [], total: 0, limit, offset, datasetEmpty: true };
   const clauses = [nameMatch(params.q)];
   if (params.discipline) {
     clauses.push(
@@ -109,7 +111,7 @@ export async function listRecipes(
             ? sql`c.cost_to_craft asc nulls last, r.id asc`
             : sql`c.profit desc nulls last, r.id asc`;
 
-  const [rowsResult, countResult] = await Promise.all([
+  const [rowsResult, countResult, datasetResult] = await Promise.all([
     db.execute<RecipeSqlRow>(sql`
       select r.id as recipe_id, r.type, r.output_item_id, r.output_count,
              r.min_rating, r.disciplines, r.flags,
@@ -132,6 +134,14 @@ export async function listRecipes(
       join items i on i.id = r.output_item_id
       left join computed_costs c on c.item_id = i.id
       where ${where}
+    `),
+    // Unfiltered dataset size, so an empty page can tell "no recipes
+    // loaded" apart from "filters (or the cheapest-route default,
+    // before compute runs) matched nothing".
+    db.execute<{ total: number }>(sql`
+      select count(*)::int as total
+      from recipes r
+      join items i on i.id = r.output_item_id
     `),
   ]);
 
@@ -172,6 +182,7 @@ export async function listRecipes(
     total: countResult.rows[0]?.total ?? 0,
     limit,
     offset,
+    datasetEmpty: (datasetResult.rows[0]?.total ?? 0) === 0,
   };
 }
 
@@ -214,7 +225,7 @@ export async function listSpread(
   params: SpreadParams,
 ): Promise<ToolPage<SpreadRow>> {
   const { limit, offset } = params;
-  if (!db) return { rows: [], total: 0, limit, offset };
+  if (!db) return { rows: [], total: 0, limit, offset, datasetEmpty: true };
   const clauses = [nameMatch(params.q)];
   if (params.profitableOnly) clauses.push(sql`s.profit > 0`);
   if (params.minProfit !== undefined) {
@@ -261,7 +272,7 @@ export async function listSpread(
       from derived
     )
   `;
-  const [rowsResult, countResult] = await Promise.all([
+  const [rowsResult, countResult, datasetResult] = await Promise.all([
     db.execute<SpreadSqlRow>(sql`
       ${base}
       select s.item_id, s.name, s.icon, s.rarity,
@@ -286,6 +297,12 @@ export async function listSpread(
       from s
       join items i on i.id = s.item_id
       where ${where}
+    `),
+    // Priced tradable items before filters: distinguishes "no prices
+    // yet" from "nothing profitable under these filters".
+    db.execute<{ total: number }>(sql`
+      ${base}
+      select count(*)::int as total from s
     `),
   ]);
 
@@ -315,6 +332,7 @@ export async function listSpread(
     total: countResult.rows[0]?.total ?? 0,
     limit,
     offset,
+    datasetEmpty: (datasetResult.rows[0]?.total ?? 0) === 0,
   };
 }
 
@@ -354,22 +372,123 @@ interface DeltaSqlRow extends Record<string, unknown> {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * Why a delta page is empty, so the UI can say the true reason instead
+ * of a bare table or a generic "no matches":
+ * - no-history: no price buckets recorded at all yet;
+ * - history-too-young: buckets exist but the oldest is under an hour
+ *   old, so there is nothing meaningful to compare against yet;
+ * - no-current-prices: history exists but nothing is currently priced;
+ * - no-match: data exists, the filters excluded everything.
+ */
+export type DeltaEmptyReason =
+  "no-history" | "history-too-young" | "no-current-prices" | "no-match";
+
+export function deltaEmptyReason(
+  history: DeltaHistorySummary,
+  now: Date = new Date(),
+): DeltaEmptyReason {
+  if (history.oldestBucketAt === null) return "no-history";
+  if (now.getTime() - new Date(history.oldestBucketAt).getTime() < HOUR_MS) {
+    return "history-too-young";
+  }
+  if (history.pricedItemCount === 0) return "no-current-prices";
+  return "no-match";
+}
+
+interface DeltaSummarySqlRow extends Record<string, unknown> {
+  oldest_bucket_at: string | Date | null;
+  newest_bucket_at: string | Date | null;
+  priced_item_count: number;
+  preferred_reference_exists: boolean;
+}
 
 export async function listDelta(
   db: Db | null,
   params: DeltaParams,
-): Promise<ToolPage<DeltaRow>> {
+): Promise<DeltaPage> {
   const { limit, offset } = params;
-  if (!db) return { rows: [], total: 0, limit, offset };
+  const emptyHistory: DeltaHistorySummary = {
+    oldestBucketAt: null,
+    newestBucketAt: null,
+    pricedItemCount: 0,
+  };
+  if (!db) {
+    return {
+      rows: [],
+      total: 0,
+      limit,
+      offset,
+      datasetEmpty: true,
+      history: emptyHistory,
+      fallbackReference: false,
+    };
+  }
   const now = params.now ?? new Date();
   const windowDays =
     params.window === "1d" ? 1 : params.window === "7d" ? 7 : 30;
   const resolution = params.window === "1d" ? "hourly" : "daily";
-  // Reference: latest bucket at/before (now - window), looking back one
-  // more window so a young/sparse history still yields a reference.
-  // Same convention as the worker's 7-day front-page delta.
+  // Preferred reference: latest bucket at/before (now - window),
+  // looking back one more window so sparse history still yields a
+  // reference. Same convention as the worker's 7-day front-page delta.
   const target = new Date(now.getTime() - windowDays * DAY_MS);
   const windowStart = new Date(target.getTime() - windowDays * DAY_MS);
+  // A comparison needs a bucket at least this old to mean anything.
+  const fallbackCutoff = new Date(now.getTime() - HOUR_MS);
+
+  const summaryResult = await db.execute<DeltaSummarySqlRow>(sql`
+    select
+      (select min(bucket_start) from price_history
+        where sell_price is not null and sell_price > 0)
+        as oldest_bucket_at,
+      (select max(bucket_start) from price_history
+        where sell_price is not null and sell_price > 0)
+        as newest_bucket_at,
+      (select count(*)::int from items i
+        join prices_current p on p.item_id = i.id
+        where i.tradable and p.sell_price > 0) as priced_item_count,
+      exists (
+        select 1 from price_history
+        where resolution = ${resolution}
+          and sell_price is not null and sell_price > 0
+          and bucket_start <= ${target.toISOString()}::timestamptz
+          and bucket_start >= ${windowStart.toISOString()}::timestamptz
+      ) as preferred_reference_exists
+  `);
+  const summaryRow = summaryResult.rows[0];
+  const history: DeltaHistorySummary = {
+    oldestBucketAt: summaryRow?.oldest_bucket_at
+      ? new Date(summaryRow.oldest_bucket_at).toISOString()
+      : null,
+    newestBucketAt: summaryRow?.newest_bucket_at
+      ? new Date(summaryRow.newest_bucket_at).toISOString()
+      : null,
+    pricedItemCount: summaryRow?.priced_item_count ?? 0,
+  };
+  const oldestBucketAt = history.oldestBucketAt
+    ? new Date(history.oldestBucketAt)
+    : null;
+  // Daily buckets only appear once hourly buckets age past a week, so
+  // a young database has no bucket at the 7d/30d window at all and the
+  // old query returned zero rows for its first week-plus. When no
+  // preferred reference exists, compare against the oldest bucket
+  // available (any resolution, at least an hour old) and say so; the
+  // reference-age column keeps the comparison honest. The fallback
+  // scan is bounded to the first window of recorded history.
+  const fallbackReference =
+    !(summaryRow?.preferred_reference_exists ?? false) &&
+    oldestBucketAt !== null &&
+    oldestBucketAt.getTime() <= fallbackCutoff.getTime();
+  const fallbackEnd = oldestBucketAt
+    ? new Date(
+        Math.min(
+          fallbackCutoff.getTime(),
+          oldestBucketAt.getTime() + windowDays * DAY_MS,
+        ),
+      )
+    : fallbackCutoff;
 
   const clauses = [nameMatch(params.q)];
   if (params.direction === "up") clauses.push(sql`d.percent > 0`);
@@ -397,8 +516,16 @@ export async function listDelta(
             ? sql`lower(d.name) asc, d.item_id asc`
             : sql`d.percent desc, d.item_id asc`;
 
-  const base = sql`
-    with reference as (
+  const reference = fallbackReference
+    ? sql`
+      select distinct on (item_id) item_id, sell_price, bucket_start
+      from price_history
+      where sell_price is not null and sell_price > 0
+        and bucket_start >= ${oldestBucketAt!.toISOString()}::timestamptz
+        and bucket_start <= ${fallbackEnd.toISOString()}::timestamptz
+      order by item_id, bucket_start asc
+    `
+    : sql`
       select distinct on (item_id) item_id, sell_price, bucket_start
       from price_history
       where resolution = ${resolution}
@@ -406,7 +533,9 @@ export async function listDelta(
         and bucket_start <= ${target.toISOString()}::timestamptz
         and bucket_start >= ${windowStart.toISOString()}::timestamptz
       order by item_id, bucket_start desc
-    ), d as (
+    `;
+  const base = sql`
+    with reference as (${reference}), d as (
       select i.id as item_id, i.name, i.icon, i.rarity,
              p.sell_price as current_sell_price,
              p.sell_quantity,
@@ -467,6 +596,9 @@ export async function listDelta(
     total: countResult.rows[0]?.total ?? 0,
     limit,
     offset,
+    datasetEmpty: history.oldestBucketAt === null,
+    history,
+    fallbackReference,
   };
 }
 

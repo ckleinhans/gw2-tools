@@ -1,15 +1,20 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { ToolEmptyState, emptyReason } from "@/components/empty-state";
 import { FreshnessLine } from "@/components/freshness";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { RankingsTable } from "@/components/rankings-table";
+import { SearchResults } from "@/components/search-results";
 import { Sparkline } from "@/components/sparkline";
 import {
   CheckboxField,
   FilterForm,
   Pagination,
+  ToolHeader,
+  listCellClassName,
+  nameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
@@ -23,6 +28,7 @@ import {
   itemHref,
   parseItemSegment,
 } from "@/lib/format";
+import { UNAVAILABLE_FRESHNESS } from "@/lib/types";
 
 describe("money formatting (gold/silver/copper)", () => {
   it("formats plain text with padding rules", () => {
@@ -141,6 +147,100 @@ describe("table overlap regression (long item names)", () => {
   });
 });
 
+describe("item search price cells", () => {
+  it("labels missing prices instead of leaving blank-looking cells", () => {
+    const base = {
+      type: "CraftingMaterial",
+      rarity: "Fine",
+      level: 0,
+      icon: null,
+      buyQuantity: null,
+      sellQuantity: null,
+    };
+    const html = renderToString(
+      <SearchResults
+        results={[
+          {
+            ...base,
+            id: 1,
+            name: "Account Bound Thing",
+            tradable: false,
+            buyPrice: null,
+            sellPrice: null,
+          },
+          {
+            ...base,
+            id: 2,
+            name: "Quiet Material",
+            tradable: true,
+            buyPrice: null,
+            sellPrice: 120,
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain("Not tradable");
+    expect(html).toContain("No buy orders");
+  });
+});
+
+describe("name column + intro width (screenshot regressions)", () => {
+  it("gives name and list cells a real minimum width, never max-w-0", () => {
+    // max-w-0 on an auto-layout table cell lets the column shrink to
+    // the icon plus one character; the minimum is the actual fix.
+    expect(nameCellClassName).toContain("min-w-56");
+    expect(nameCellClassName).toContain("max-w-80");
+    expect(nameCellClassName).not.toContain("max-w-0");
+    expect(listCellClassName).toContain("min-w-48");
+    expect(listCellClassName).not.toContain("max-w-0");
+  });
+
+  it("renders the tool intro at full content width", () => {
+    const html = renderToString(
+      <ToolHeader
+        title="Recipes"
+        description="Intro copy."
+        freshness={UNAVAILABLE_FRESHNESS}
+      />,
+    );
+    expect(html).toContain("w-full text-muted-foreground");
+    expect(html).not.toContain("max-w-3xl");
+  });
+});
+
+describe("tool empty states", () => {
+  it("distinguishes no-data from no-match and unavailable", () => {
+    expect(
+      emptyReason({ freshnessStatus: "unavailable", datasetEmpty: true }),
+    ).toBe("unavailable");
+    // Catalog loaded (freshness ok) but this tool's dataset has not:
+    // the old pages blamed the filters for this.
+    expect(emptyReason({ freshnessStatus: "ok", datasetEmpty: true })).toBe(
+      "no-data",
+    );
+    expect(emptyReason({ freshnessStatus: "empty" })).toBe("no-data");
+    expect(emptyReason({ freshnessStatus: "ok", datasetEmpty: false })).toBe(
+      "no-match",
+    );
+  });
+
+  it("renders the no-data copy with what fills the table", () => {
+    const html = renderToString(
+      <ToolEmptyState
+        freshnessStatus="ok"
+        datasetEmpty
+        noDataTitle="No forge recipes yet"
+        noDataMessage="Rows appear once forge recipes are imported."
+        noMatchTitle="No forge recipes match"
+        noMatchMessage="Clear the filter."
+      />,
+    );
+    expect(html).toContain("No forge recipes yet");
+    expect(html).toContain("Rows appear once forge recipes are imported.");
+    expect(html).not.toContain("Clear the filter.");
+  });
+});
+
 describe("freshness + sparkline", () => {
   it("shows provisional reasons in plain language", () => {
     const html = renderToString(
@@ -217,6 +317,7 @@ describe("mobile-friendly layout", () => {
       </Table>,
     );
     expect(html).toContain("overflow-x-auto");
+    expect(html).toContain("scrollbar-thin");
     expect(html).toContain("max-w-full");
     expect(html).toContain("min-w-[48rem]");
   });
@@ -244,6 +345,33 @@ describe("mobile-friendly layout", () => {
     expect(html).toContain("sticky left-10");
     // Sort headers are tappable, not just the label text.
     expect(html).toContain("min-h-10");
+  });
+
+  it("links to the full tool page instead of expanding in place", () => {
+    const rows = Array.from({ length: 25 }, (_, i) => ({
+      rank: i + 1,
+      itemId: i + 1,
+      name: `Item ${i + 1}`,
+      icon: null,
+      rarity: "Basic",
+      metric: 100 - i,
+      buyPrice: 10,
+      sellPrice: 20,
+    }));
+    const html = renderToString(
+      <RankingsTable
+        metricKind="copper"
+        metricLabel="Profit"
+        rows={rows}
+        href="/recipes"
+        hrefLabel="See all crafting profits"
+      />,
+    );
+    expect(html).toContain('href="/recipes"');
+    expect(html).toContain("See all crafting profits");
+    expect(html).not.toContain("Show all");
+    expect(html).toContain("Item 10");
+    expect(html).not.toContain("Item 11");
   });
 
   it("stacks the filter Apply button full-width on phones", () => {

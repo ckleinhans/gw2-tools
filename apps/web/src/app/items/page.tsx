@@ -80,11 +80,13 @@ export default async function ItemsPage({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight">Items</h1>
-        <p className="max-w-3xl text-muted-foreground">
+        <p className="w-full text-muted-foreground">
           Look up any item in the game. Click through for its price history,
           what it costs to craft, and whether crafting or buying is cheaper. Buy
           order is what buyers are offering; sell listing is the cheapest one
-          for sale right now.
+          for sale right now. Priced tradable items come first; account-bound
+          items have no trading-post price and sit at the end unless you search
+          for them by name.
         </p>
         <FreshnessLine freshness={freshness} />
       </div>
@@ -150,8 +152,10 @@ export default async function ItemsPage({
           {freshness.status === "unavailable"
             ? "Can't reach the database right now. Try again in a bit."
             : freshness.status === "empty"
-              ? "No items loaded yet. They show up once the catalog is in."
-              : "Nothing matched. Try fewer words, or check the spelling."}
+              ? "No items loaded yet. They show up once the item catalog is imported; prices follow once trading-post prices are recorded."
+              : params.tradable
+                ? "Nothing tradable matched. The item may exist but be account-bound: uncheck \u201cTradable only\u201d, try fewer words, or check the spelling."
+                : "Nothing matched. Try fewer words, or check the spelling."}
         </EmptyState>
       ) : (
         <>

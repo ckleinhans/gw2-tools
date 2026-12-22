@@ -5,11 +5,45 @@ import { useRef } from "react";
 
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import { Badge } from "@/components/ui/badge";
 import { formatCount } from "@/lib/format";
 import type { ItemSummary } from "@/lib/types";
 
 const ROW_HEIGHT = 57;
+
+/**
+ * One price cell. A missing price says why in words instead of a bare
+ * dash: non-tradable items can never have trading-post prices, and a
+ * tradable item with no orders or listings is a different thing.
+ */
+function PriceCell({
+  copper,
+  quantity,
+  quantityLabel,
+  tradable,
+  missingLabel,
+}: {
+  copper: number | null;
+  quantity: number | null;
+  quantityLabel: string;
+  tradable: boolean;
+  missingLabel: string;
+}) {
+  if (copper === null) {
+    return (
+      <div className="text-right text-xs text-muted-foreground">
+        {tradable ? missingLabel : "Not tradable"}
+      </div>
+    );
+  }
+  return (
+    <div className="text-right">
+      <Money copper={copper} />
+      <div className="text-xs text-muted-foreground">
+        {quantity !== null ? `${formatCount(quantity)} ${quantityLabel}` : ""}
+      </div>
+    </div>
+  );
+}
 
 /**
  * Virtualized search results (TanStack Virtual): only visible rows
@@ -73,28 +107,21 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
                     {item.type}
                     {item.level > 0 ? ` · Lv ${item.level}` : ""}
                   </span>
-                  {!item.tradable && (
-                    <Badge variant="outline" className="hidden sm:inline-flex">
-                      Not tradable
-                    </Badge>
-                  )}
                 </div>
-                <div className="text-right">
-                  <Money copper={item.buyPrice} />
-                  <div className="text-xs text-muted-foreground">
-                    {item.buyQuantity !== null
-                      ? `${formatCount(item.buyQuantity)} orders`
-                      : ""}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <Money copper={item.sellPrice} />
-                  <div className="text-xs text-muted-foreground">
-                    {item.sellQuantity !== null
-                      ? `${formatCount(item.sellQuantity)} listed`
-                      : ""}
-                  </div>
-                </div>
+                <PriceCell
+                  copper={item.buyPrice}
+                  quantity={item.buyQuantity}
+                  quantityLabel="orders"
+                  tradable={item.tradable}
+                  missingLabel="No buy orders"
+                />
+                <PriceCell
+                  copper={item.sellPrice}
+                  quantity={item.sellQuantity}
+                  quantityLabel="listed"
+                  tradable={item.tradable}
+                  missingLabel="No sell listings"
+                />
               </div>
             );
           })}

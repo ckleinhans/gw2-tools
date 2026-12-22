@@ -16,6 +16,18 @@ import { safe } from "@/server/safe";
 // Anonymous page: ISR-cached, refreshed on the price/compute cadence.
 export const revalidate = 60;
 
+const CATEGORY_LINKS: Record<string, { href: string; label: string }> = {
+  "craft-profit": { href: "/recipes", label: "See all crafting profits" },
+  "craft-roi": { href: "/recipes", label: "See all crafting ROI" },
+  "spread-profit": { href: "/spread", label: "See all spreads" },
+  "spread-roi": { href: "/spread", label: "See all spreads" },
+  "delta-up": { href: "/delta", label: "See all price moves" },
+  "delta-down": { href: "/delta", label: "See all price moves" },
+  "salvage-profit": { href: "/salvage", label: "See all salvage profits" },
+  "container-profit": { href: "/bags", label: "See all bag profits" },
+  "forge-profit": { href: "/forge", label: "See all forge profits" },
+};
+
 const METRIC_LABELS: Record<string, string> = {
   "craft-profit": "Profit",
   "craft-roi": "ROI",
@@ -42,7 +54,7 @@ export default async function HomePage() {
         <h1 className="text-3xl font-bold tracking-tight">
           Guild Wars 2 profit rankings
         </h1>
-        <p className="max-w-2xl text-muted-foreground">
+        <p className="w-full text-muted-foreground">
           The best money-making options right now, by category: crafting,
           flipping, salvage, bags, and the Mystic Forge. Prices update as new
           trading post data comes in. Pick a category to dig in, or use the
@@ -70,6 +82,8 @@ export default async function HomePage() {
                   rows={category.rows}
                   metricKind={category.metricKind}
                   metricLabel={METRIC_LABELS[category.category] ?? "Metric"}
+                  href={CATEGORY_LINKS[category.category]?.href}
+                  hrefLabel={CATEGORY_LINKS[category.category]?.label}
                 />
               </CardContent>
             </Card>
