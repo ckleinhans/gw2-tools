@@ -209,23 +209,23 @@ export function PrecursorCalculator() {
         ))}
       </dl>
 
-      <div className="overflow-hidden rounded-xl border">
+      <div className="scrollbar-thin max-h-[70dvh] overflow-auto overscroll-contain rounded-xl border">
         <table className="w-full caption-bottom text-sm">
           <caption className="px-3 py-2 text-left font-medium">
             Sensitivity: expected net cost per precursor by assumed rate
           </caption>
-          <thead>
+          <thead className="sticky top-0 z-20">
             <tr className="border-b">
-              <th className="px-3 py-2 text-left font-medium text-muted-foreground">
+              <th className="sticky top-0 z-20 bg-card px-3 py-2 text-left font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Assumed chance
               </th>
-              <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+              <th className="sticky top-0 z-20 bg-card px-3 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Expected attempts
               </th>
-              <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+              <th className="sticky top-0 z-20 bg-card px-3 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Expected net cost
               </th>
-              <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+              <th className="sticky top-0 z-20 bg-card px-3 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Expected saving
               </th>
             </tr>

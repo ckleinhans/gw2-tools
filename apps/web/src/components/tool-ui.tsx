@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { FreshnessLine } from "@/components/freshness";
-import { ItemLink } from "@/components/item-link";
+import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { Button } from "@/components/ui/button";
 import {
@@ -262,12 +262,16 @@ export function IngredientsList({
               id={ingredient.itemId}
               name={ingredient.itemName}
               icon={ingredient.itemIcon}
+              rarity={ingredient.itemRarity}
               iconSize={18}
             />
           ) : (
-            <span>
-              {ingredient.currencyName ?? ingredient.currencyId ?? "Unknown"}
-            </span>
+            <CurrencyLabel
+              name={
+                ingredient.currencyName ?? ingredient.currencyId ?? "Unknown"
+              }
+              icon={ingredient.currencyIcon}
+            />
           )}
         </li>
       ))}
@@ -297,10 +301,14 @@ export function DropsDetails({ drops }: { drops: DropDetail[] }) {
                 id={drop.itemId}
                 name={drop.itemName}
                 icon={drop.itemIcon}
+                rarity={drop.itemRarity}
                 iconSize={18}
               />
             ) : (
-              <span>{drop.currencyName ?? drop.currencyId ?? "Unknown"}</span>
+              <CurrencyLabel
+                name={drop.currencyName ?? drop.currencyId ?? "Unknown"}
+                icon={drop.currencyIcon}
+              />
             )}
             <span className="text-muted-foreground">
               (<Money copper={drop.valueCopper} />

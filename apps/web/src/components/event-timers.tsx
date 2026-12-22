@@ -118,7 +118,7 @@ function RewardText({
         icon={item.icon}
         rarity={item.rarity}
         iconSize={18}
-        className="inline-flex align-text-bottom"
+        className="inline-flex min-h-0 max-w-none gap-1 align-middle"
       />,
     );
     cursor = at + name.length;
@@ -256,16 +256,18 @@ export function EventTimers({
   const groups = groupByCategory(occurrences, EVENT_CATEGORY_ORDER);
   const upNext = occurrences.slice(0, 6);
 
-  const countdownCell = (occurrence: EventOccurrence) =>
+  const countdownCell = (occurrence: EventOccurrence, alignEnd = false) =>
     occurrence.status === "in-progress" ? (
-      <span className="inline-flex items-center gap-2">
-        <Badge>On now</Badge>
-        <span className="tabular-nums">
+      <span
+        className={`inline-flex flex-col gap-1 whitespace-nowrap sm:flex-row sm:items-center sm:gap-2 ${alignEnd ? "items-end" : "items-start"}`}
+      >
+        <Badge className="shrink-0 whitespace-nowrap">On now</Badge>
+        <span className="whitespace-nowrap tabular-nums">
           ends in {formatCountdown(occurrence.msUntilEnd)}
         </span>
       </span>
     ) : (
-      <span className="tabular-nums">
+      <span className="whitespace-nowrap tabular-nums">
         in {formatCountdown(occurrence.msUntilStart)}
       </span>
     );
@@ -286,21 +288,29 @@ export function EventTimers({
               const toggleKey = `up-next:${occurrence.event.id}`;
               return (
                 <li key={occurrence.event.id} className="flex flex-col">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <EventNameButton
-                      toggleKey={toggleKey}
-                      name={occurrence.event.name}
-                      expanded={expandedKey === toggleKey}
-                      onToggle={toggle}
-                    />
-                    <span className="text-sm text-muted-foreground">
+                  {/* Two columns on phones: name + map on the left,
+                      time / badge / countdown right-aligned on the
+                      right, so the row uses the full width. */}
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-3">
+                    <span className="min-w-0">
+                      <EventNameButton
+                        toggleKey={toggleKey}
+                        name={occurrence.event.name}
+                        expanded={expandedKey === toggleKey}
+                        onToggle={toggle}
+                      />
+                    </span>
+                    <span className="col-start-1 text-sm text-muted-foreground">
                       {occurrence.event.map}
                     </span>
-                    <span className="ml-auto flex items-baseline gap-3 text-sm">
-                      <time dateTime={occurrence.startsAt.toISOString()}>
+                    <span className="col-start-2 row-span-2 row-start-1 flex flex-col items-end gap-1 justify-self-end text-sm sm:ml-auto sm:flex-row sm:items-baseline sm:gap-3">
+                      <time
+                        className="whitespace-nowrap tabular-nums"
+                        dateTime={occurrence.startsAt.toISOString()}
+                      >
                         {localTime.format(occurrence.startsAt)}
                       </time>
-                      {countdownCell(occurrence)}
+                      {countdownCell(occurrence, true)}
                     </span>
                   </div>
                   {expandedKey === toggleKey ? (
@@ -319,11 +329,11 @@ export function EventTimers({
       {groups.map(({ category, occurrences: group }) => (
         <section
           key={category}
-          aria-labelledby={`timers-${category.replaceAll(" ", "-").toLowerCase()}`}
+          aria-labelledby={`events-${category.replaceAll(" ", "-").toLowerCase()}`}
           className="flex flex-col gap-3"
         >
           <h2
-            id={`timers-${category.replaceAll(" ", "-").toLowerCase()}`}
+            id={`events-${category.replaceAll(" ", "-").toLowerCase()}`}
             className="text-xl font-semibold"
           >
             {category}
@@ -333,44 +343,56 @@ export function EventTimers({
               <TableHeader>
                 <TableRow>
                   <TableHead>Event</TableHead>
-                  <TableHead>Map</TableHead>
-                  <TableHead>Next start (your time)</TableHead>
-                  <TableHead>UTC</TableHead>
+                  <TableHead className="hidden sm:table-cell">Map</TableHead>
+                  <TableHead>
+                    <span className="sm:hidden">Starts</span>
+                    <span className="hidden sm:inline">
+                      Next start (your time)
+                    </span>
+                  </TableHead>
+                  <TableHead className="hidden sm:table-cell">UTC</TableHead>
                   <TableHead className="text-right">Countdown</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {group.map((occurrence) => {
                   const toggleKey = `category:${category}:${occurrence.event.id}`;
+                  const expanded = expandedKey === toggleKey;
                   return (
                     <Fragment key={occurrence.event.id}>
-                      <TableRow>
+                      {/* No separator between an expanded header row and
+                          its detail row; the detail row keeps the
+                          bottom border before the next event. */}
+                      <TableRow className={expanded ? "border-b-0" : undefined}>
                         <TableCell>
                           <EventNameButton
                             toggleKey={toggleKey}
                             name={occurrence.event.name}
-                            expanded={expandedKey === toggleKey}
+                            expanded={expanded}
                             onToggle={toggle}
                           />
+                          <span className="block text-xs text-muted-foreground sm:hidden">
+                            {occurrence.event.map}
+                          </span>
                         </TableCell>
-                        <TableCell className="text-muted-foreground">
+                        <TableCell className="hidden text-muted-foreground sm:table-cell">
                           {occurrence.event.map}
                         </TableCell>
-                        <TableCell className="tabular-nums">
+                        <TableCell className="whitespace-nowrap tabular-nums">
                           <time dateTime={occurrence.startsAt.toISOString()}>
                             {localTime.format(occurrence.startsAt)}
                           </time>
                         </TableCell>
-                        <TableCell className="tabular-nums text-muted-foreground">
+                        <TableCell className="hidden whitespace-nowrap tabular-nums text-muted-foreground sm:table-cell">
                           {utcTime.format(occurrence.startsAt)}
                         </TableCell>
                         <TableCell className="text-right">
-                          {countdownCell(occurrence)}
+                          {countdownCell(occurrence, true)}
                         </TableCell>
                       </TableRow>
-                      {expandedKey === toggleKey ? (
-                        <TableRow>
-                          <TableCell colSpan={5}>
+                      {expanded ? (
+                        <TableRow className="hover:bg-transparent">
+                          <TableCell colSpan={5} className="pt-0">
                             <EventDetails
                               eventId={occurrence.event.id}
                               rewardItems={rewardItems}

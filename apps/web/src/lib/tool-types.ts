@@ -144,8 +144,10 @@ export interface DropDetail {
   itemId: number | null;
   itemName: string | null;
   itemIcon: string | null;
+  itemRarity?: string | null | undefined;
   currencyId: string | null;
   currencyName: string | null;
+  currencyIcon?: string | null | undefined;
   /** Expected count per opening/salvage. */
   averageCount: number;
   sampleSize: number | null;
@@ -182,6 +184,7 @@ export interface SalvageRow {
   kitItemId: number | null;
   kitName: string | null;
   kitIcon: string | null;
+  kitRarity?: string | null | undefined;
   source: string;
   /** Expected gross salvage value per salvage. */
   expectedValue: number;
@@ -242,10 +245,12 @@ export interface CurrencyValueRow {
 export interface VendorRouteRow {
   currencyId: string;
   currencyName: string | null;
+  currencyIcon?: string | null | undefined;
   vendorName: string | null;
   itemId: number;
   itemName: string;
   itemIcon: string | null;
+  itemRarity?: string | null | undefined;
   /** Currency amount paid per purchase. */
   costAmount: number;
   quantity: number;
@@ -254,12 +259,21 @@ export interface VendorRouteRow {
   source: string;
 }
 
+export interface ExchangeRecipeAmount {
+  label: string;
+  count: number;
+  itemId?: number | null | undefined;
+  itemIcon?: string | null | undefined;
+  itemRarity?: string | null | undefined;
+  currencyIcon?: string | null | undefined;
+}
+
 export interface ExchangeRecipeRow {
   id: number;
   name: string;
   source: string;
-  inputs: { label: string; count: number }[];
-  outputs: { label: string; count: number }[];
+  inputs: ExchangeRecipeAmount[];
+  outputs: ExchangeRecipeAmount[];
 }
 
 export interface ExchangeData {
@@ -308,6 +322,8 @@ export interface CraftShoppingEntry {
 export interface CraftVendorPurchase {
   itemId: number;
   name: string | null;
+  icon?: string | null | undefined;
+  rarity?: string | null | undefined;
   quantity: number;
   currencyId: string;
   currencyName: string | null;
@@ -320,6 +336,8 @@ export interface CraftStepDto {
   method: "craft" | "forge";
   outputItemId: number;
   outputName: string | null;
+  outputIcon?: string | null | undefined;
+  outputRarity?: string | null | undefined;
   batches: number;
   produced: number;
   surplus: number;
@@ -341,6 +359,7 @@ export interface CraftResult {
   currencySpent: {
     currencyId: string;
     currencyName: string | null;
+    currencyIcon?: string | null | undefined;
     amount: number;
   }[];
   /** Sum of feasible target costs; null when any target is infeasible. */
@@ -370,6 +389,8 @@ export interface DisciplineOverview {
   bestProfit: number | null;
   bestProfitItemId: number | null;
   bestProfitItemName: string | null;
+  bestProfitItemIcon?: string | null | undefined;
+  bestProfitItemRarity?: string | null | undefined;
 }
 
 export interface LevelingBandRow {
@@ -380,6 +401,7 @@ export interface LevelingBandRow {
   outputItemId: number;
   outputName: string;
   outputIcon: string | null;
+  outputRarity?: string | null | undefined;
   minRating: number;
   costToCraft: number | null;
   profit: number | null;

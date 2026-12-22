@@ -310,10 +310,22 @@ describe("account session creation", () => {
     const { overview } = await response.json();
     expect(overview.accountName).toBe("Example.1234");
     expect(overview.wallet).toEqual([
-      { currencyId: 1, name: "Coin", slug: "coin", value: 123_456 },
-      { currencyId: 2, name: "Karma", slug: "karma", value: 50_000 },
-      { currencyId: 3, name: "Laurel", slug: "laurel", value: 10 },
-      { currencyId: 999, name: "Currency 999", slug: null, value: 5 },
+      { currencyId: 1, name: "Coin", icon: null, slug: "coin", value: 123_456 },
+      {
+        currencyId: 2,
+        name: "Karma",
+        icon: null,
+        slug: "karma",
+        value: 50_000,
+      },
+      { currencyId: 3, name: "Laurel", icon: null, slug: "laurel", value: 10 },
+      {
+        currencyId: 999,
+        name: "Currency 999",
+        icon: null,
+        slug: null,
+        value: 5,
+      },
     ]);
     // materials 250 + bank 13 + shared 1 + character bags 19 = 283,
     // across 3 distinct items (19699, 19683, 35984).

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { CurrencyLabel } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { NoteCallout } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
@@ -275,7 +276,9 @@ export function AccountPanel({
                     .filter((entry) => entry.value > 0)
                     .map((entry) => (
                       <TableRow key={entry.currencyId}>
-                        <TableCell>{entry.name}</TableCell>
+                        <TableCell>
+                          <CurrencyLabel name={entry.name} icon={entry.icon} />
+                        </TableCell>
                         <TableCell className="text-right tabular-nums">
                           {entry.slug === "coin" ? (
                             <Money copper={entry.value} />

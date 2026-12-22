@@ -75,6 +75,12 @@ const nextConfig: NextConfig = {
     // Item icons hotlinked from ArenaNet's render CDN only.
     remotePatterns: [{ protocol: "https", hostname: "render.guildwars2.com" }],
   },
+  async redirects() {
+    return [
+      // The timers page was renamed to Events; keep old links working.
+      { source: "/timers", destination: "/events", permanent: true },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },

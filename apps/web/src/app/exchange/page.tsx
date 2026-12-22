@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { EmptyState, WikiAttribution } from "@/components/empty-state";
 import { GemConverter } from "@/components/gem-converter";
-import { ItemLink } from "@/components/item-link";
+import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
   NoteCallout,
@@ -26,7 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatAge, formatCount, formatDateTime } from "@/lib/format";
-import type { ExchangeData } from "@/lib/tool-types";
+import type { ExchangeData, ExchangeRecipeAmount } from "@/lib/tool-types";
 import { UNAVAILABLE_FRESHNESS } from "@/lib/types";
 import { getDb } from "@/server/db";
 import { getFreshness } from "@/server/queries";
@@ -58,6 +58,31 @@ function copperPerUnit(value: number | null) {
     return <span className="tabular-nums">{value.toFixed(4)}c</span>;
   }
   return <Money copper={Math.round(value)} />;
+}
+
+function AmountList({ amounts }: { amounts: ExchangeRecipeAmount[] }) {
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {amounts.map((amount, index) => (
+        <li key={index} className="flex min-w-0 items-center gap-1.5">
+          <span className="tabular-nums text-muted-foreground">
+            {formatCount(amount.count)}×
+          </span>
+          {amount.itemId != null ? (
+            <ItemLink
+              id={amount.itemId}
+              name={amount.label}
+              icon={amount.itemIcon}
+              rarity={amount.itemRarity}
+              iconSize={18}
+            />
+          ) : (
+            <CurrencyLabel name={amount.label} icon={amount.currencyIcon} />
+          )}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export default async function ExchangePage() {
@@ -150,7 +175,9 @@ export default async function ExchangePage() {
               <TableBody>
                 {data.currencies.map((row) => (
                   <TableRow key={row.currencyId}>
-                    <TableCell className="font-medium">{row.name}</TableCell>
+                    <TableCell className="font-medium">
+                      <CurrencyLabel name={row.name} icon={row.icon} />
+                    </TableCell>
                     <TableCell className="text-right">
                       {copperPerUnit(row.copperPerUnit)}
                     </TableCell>
@@ -209,7 +236,12 @@ export default async function ExchangePage() {
               <TableBody>
                 {data.vendorRoutes.map((row, index) => (
                   <TableRow key={`${row.currencyId}-${row.itemId}-${index}`}>
-                    <TableCell>{row.currencyName ?? row.currencyId}</TableCell>
+                    <TableCell>
+                      <CurrencyLabel
+                        name={row.currencyName ?? row.currencyId}
+                        icon={row.currencyIcon}
+                      />
+                    </TableCell>
                     <TableCell className="text-muted-foreground">
                       {row.vendorName ?? "—"}
                     </TableCell>
@@ -218,6 +250,7 @@ export default async function ExchangePage() {
                         id={row.itemId}
                         name={row.itemName}
                         icon={row.itemIcon}
+                        rarity={row.itemRarity}
                       />
                       {row.quantity > 1 && (
                         <span className="text-muted-foreground">
@@ -279,14 +312,10 @@ export default async function ExchangePage() {
                   <TableRow key={row.id}>
                     <TableCell className="font-medium">{row.name}</TableCell>
                     <TableCell>
-                      {row.inputs
-                        .map((input) => `${input.count}× ${input.label}`)
-                        .join(", ")}
+                      <AmountList amounts={row.inputs} />
                     </TableCell>
                     <TableCell>
-                      {row.outputs
-                        .map((output) => `${output.count}× ${output.label}`)
-                        .join(", ")}
+                      <AmountList amounts={row.outputs} />
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {row.source}

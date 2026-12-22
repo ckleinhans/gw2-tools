@@ -227,6 +227,7 @@ export default async function SalvagePage({
                           id={row.kitItemId}
                           name={row.kitName}
                           icon={row.kitIcon}
+                          rarity={row.kitRarity}
                         />
                       ) : (
                         <span className="text-muted-foreground">—</span>
