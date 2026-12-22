@@ -123,9 +123,7 @@ export class Gw2HttpClient {
   readonly #random: () => number;
 
   constructor(options: Gw2HttpClientOptions = {}) {
-    this.#baseUrl = trimTrailingSlashes(
-      options.baseUrl ?? DEFAULT_BASE_URL,
-    );
+    this.#baseUrl = trimTrailingSlashes(options.baseUrl ?? DEFAULT_BASE_URL);
     this.#schemaVersion = options.schemaVersion ?? PINNED_SCHEMA_VERSION;
     this.#userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
     this.#fetch = options.fetch ?? globalThis.fetch;
