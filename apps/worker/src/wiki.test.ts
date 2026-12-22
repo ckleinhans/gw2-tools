@@ -4,6 +4,7 @@ import {
   forgeIngredients,
   forgeRecipes,
   items,
+  salvageEntries,
   vendorOffers,
 } from "@gw2-tools/db";
 import { describe, expect, it } from "vitest";
@@ -363,8 +364,35 @@ describe("sync-wiki", () => {
       costAmount: 100,
       source: "curated",
     });
+    // Curated yield rows must survive wiki sync untouched.
+    await db.insert(containerDrops).values({
+      containerItemId: 12,
+      dropItemId: 13,
+      averageCount: 0.5,
+      sampleSize: 2000,
+      source: "curated-2026",
+      observedAt: new Date("2026-07-01T00:00:00.000Z"),
+    });
+    await db.insert(salvageEntries).values({
+      itemType: "Armor",
+      rarity: "Rare",
+      resultItemId: 13,
+      averageCount: 0.9,
+      sampleSize: 1000,
+      source: "curated-2026",
+    });
     await syncWiki(wikiContext(db), { wikiMinCounts: TEST_MIN });
     expect(await db.select().from(vendorOffers)).toHaveLength(3);
+    const drops = await db.select().from(containerDrops);
+    expect(drops.filter((row) => row.source === "curated-2026")).toHaveLength(
+      1,
+    );
+    expect(
+      drops
+        .filter((row) => row.source === "wiki")
+        .every((row) => row.method?.includes("GFDL")),
+    ).toBe(true);
+    expect(await db.select().from(salvageEntries)).toHaveLength(1);
 
     const empty = fakeContext(db, { wiki: fakeWiki({}) });
     await expect(syncWiki(empty, { wikiMinCounts: TEST_MIN })).rejects.toThrow(

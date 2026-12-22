@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { createDb } from "@gw2-tools/db";
 import { runBootstrap } from "@gw2-tools/db/bootstrap";
 import { Gw2ApiClient } from "@gw2-tools/gw2-api";
@@ -16,6 +18,7 @@ import { errorFields, logEvent, type Logger } from "./log.js";
 import { PgAdvisoryLock, runJob } from "./runner.js";
 import { Scheduler } from "./scheduler.js";
 import { WikiSmwClient } from "./wiki/client.js";
+import { importCuratedYields, parseCuratedYieldFile } from "./yields/import.js";
 
 /**
  * Worker CLI:
@@ -29,6 +32,9 @@ import { WikiSmwClient } from "./wiki/client.js";
  *                          (the web tier depends on that).
  *   worker <job> [--full] [--trigger]
  *                          run one job once and exit
+ *   worker import-yields <file> [--dry-run]
+ *                          import an operator-supplied curated yield
+ *                          file (JSON/CSV); replaces that source's rows
  *   worker healthcheck     exit 0 while price ingestion is fresh
  *                          (compose healthcheck; see src/health.ts)
  *   worker list            list jobs
@@ -43,8 +49,11 @@ import { WikiSmwClient } from "./wiki/client.js";
  */
 
 export interface ParsedArgs {
-  action: "daemon" | "run" | "list" | "help" | "healthcheck";
+  action: "daemon" | "run" | "list" | "help" | "healthcheck" | "import-yields";
   job?: string;
+  /** Curated yield file path (import-yields only). */
+  file?: string;
+  dryRun?: boolean;
   options: JobOptions;
 }
 
@@ -56,6 +65,16 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   }
   if (first === "list") return { action: "list", options: {} };
   if (first === "healthcheck") return { action: "healthcheck", options: {} };
+  if (first === "import-yields") {
+    const [file, ...flags] = rest;
+    if (!file) throw new Error("import-yields needs a file path (see --help)");
+    let dryRun = false;
+    for (const flag of flags) {
+      if (flag === "--dry-run") dryRun = true;
+      else throw new Error(`unknown flag ${flag} (see --help)`);
+    }
+    return { action: "import-yields", file, dryRun, options: {} };
+  }
   const options: JobOptions = {};
   for (const flag of rest) {
     if (flag === "--full") options.full = true;
@@ -73,6 +92,8 @@ export function usage(jobs: readonly JobDefinition[]): string {
     "  worker                          run the scheduler daemon",
     "  worker <job> [--full] [--trigger]",
     "                                  run one job once",
+    "  worker import-yields <file> [--dry-run]",
+    "                                  import curated yields (JSON/CSV)",
     "  worker healthcheck              exit 0 while prices are fresh",
     "  worker list                     list jobs",
     "  worker --help                   this help",
@@ -133,6 +154,39 @@ export async function main(argv: readonly string[]): Promise<number> {
     if (!known.some((job) => job.name === parsed.job)) {
       console.error(`unknown job ${parsed.job}\n\n${usage(known)}`);
       return 2;
+    }
+  }
+
+  if (parsed.action === "import-yields") {
+    const file = parsed.file ?? "";
+    let text: string;
+    try {
+      text = await readFile(file, "utf8");
+    } catch (error) {
+      console.error(
+        `cannot read yield file ${file}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return 2;
+    }
+    let curated;
+    try {
+      curated = parseCuratedYieldFile(text, file);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return 2;
+    }
+    const { db, pool } = createDb();
+    try {
+      const result = await importCuratedYields(db, curated, {
+        dryRun: parsed.dryRun ?? false,
+      });
+      console.log(JSON.stringify(result));
+      return 0;
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return 1;
+    } finally {
+      await pool.end();
     }
   }
 
