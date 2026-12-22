@@ -87,22 +87,22 @@ function EventDetails({ eventId }: { eventId: string }) {
 }
 
 function EventNameButton({
-  eventId,
+  toggleKey,
   name,
   expanded,
   onToggle,
 }: {
-  eventId: string;
+  toggleKey: string;
   name: string;
   expanded: boolean;
-  onToggle: (eventId: string) => void;
+  onToggle: (toggleKey: string) => void;
 }) {
   return (
     <button
       type="button"
       aria-expanded={expanded}
       title="Show event info and expected rewards"
-      onClick={() => onToggle(eventId)}
+      onClick={() => onToggle(toggleKey)}
       className="inline-flex items-baseline gap-1 text-left font-medium hover:underline"
     >
       <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
@@ -112,9 +112,12 @@ function EventNameButton({
 }
 
 export function EventTimers() {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const toggle = (eventId: string) =>
-    setExpandedId((current) => (current === eventId ? null : eventId));
+  // Expansion is keyed per listing instance, not per event: the same
+  // event appears in "Up next" and again in its category table, and
+  // expanding one copy must not expand the other.
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const toggle = (toggleKey: string) =>
+    setExpandedKey((current) => (current === toggleKey ? null : toggleKey));
   const nowMs = useSyncExternalStore(
     subscribeToClock,
     clockSnapshot,
@@ -191,30 +194,33 @@ export function EventTimers() {
         </CardHeader>
         <CardContent>
           <ul className="flex flex-col gap-2">
-            {upNext.map((occurrence) => (
-              <li key={occurrence.event.id} className="flex flex-col">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <EventNameButton
-                    eventId={occurrence.event.id}
-                    name={occurrence.event.name}
-                    expanded={expandedId === occurrence.event.id}
-                    onToggle={toggle}
-                  />
-                  <span className="text-sm text-muted-foreground">
-                    {occurrence.event.map}
-                  </span>
-                  <span className="ml-auto flex items-baseline gap-3 text-sm">
-                    <time dateTime={occurrence.startsAt.toISOString()}>
-                      {localTime.format(occurrence.startsAt)}
-                    </time>
-                    {countdownCell(occurrence)}
-                  </span>
-                </div>
-                {expandedId === occurrence.event.id ? (
-                  <EventDetails eventId={occurrence.event.id} />
-                ) : null}
-              </li>
-            ))}
+            {upNext.map((occurrence) => {
+              const toggleKey = `up-next:${occurrence.event.id}`;
+              return (
+                <li key={occurrence.event.id} className="flex flex-col">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <EventNameButton
+                      toggleKey={toggleKey}
+                      name={occurrence.event.name}
+                      expanded={expandedKey === toggleKey}
+                      onToggle={toggle}
+                    />
+                    <span className="text-sm text-muted-foreground">
+                      {occurrence.event.map}
+                    </span>
+                    <span className="ml-auto flex items-baseline gap-3 text-sm">
+                      <time dateTime={occurrence.startsAt.toISOString()}>
+                        {localTime.format(occurrence.startsAt)}
+                      </time>
+                      {countdownCell(occurrence)}
+                    </span>
+                  </div>
+                  {expandedKey === toggleKey ? (
+                    <EventDetails eventId={occurrence.event.id} />
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         </CardContent>
       </Card>
@@ -243,41 +249,44 @@ export function EventTimers() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {group.map((occurrence) => (
-                  <Fragment key={occurrence.event.id}>
-                    <TableRow>
-                      <TableCell>
-                        <EventNameButton
-                          eventId={occurrence.event.id}
-                          name={occurrence.event.name}
-                          expanded={expandedId === occurrence.event.id}
-                          onToggle={toggle}
-                        />
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {occurrence.event.map}
-                      </TableCell>
-                      <TableCell className="tabular-nums">
-                        <time dateTime={occurrence.startsAt.toISOString()}>
-                          {localTime.format(occurrence.startsAt)}
-                        </time>
-                      </TableCell>
-                      <TableCell className="tabular-nums text-muted-foreground">
-                        {utcTime.format(occurrence.startsAt)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {countdownCell(occurrence)}
-                      </TableCell>
-                    </TableRow>
-                    {expandedId === occurrence.event.id ? (
+                {group.map((occurrence) => {
+                  const toggleKey = `category:${category}:${occurrence.event.id}`;
+                  return (
+                    <Fragment key={occurrence.event.id}>
                       <TableRow>
-                        <TableCell colSpan={5}>
-                          <EventDetails eventId={occurrence.event.id} />
+                        <TableCell>
+                          <EventNameButton
+                            toggleKey={toggleKey}
+                            name={occurrence.event.name}
+                            expanded={expandedKey === toggleKey}
+                            onToggle={toggle}
+                          />
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {occurrence.event.map}
+                        </TableCell>
+                        <TableCell className="tabular-nums">
+                          <time dateTime={occurrence.startsAt.toISOString()}>
+                            {localTime.format(occurrence.startsAt)}
+                          </time>
+                        </TableCell>
+                        <TableCell className="tabular-nums text-muted-foreground">
+                          {utcTime.format(occurrence.startsAt)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {countdownCell(occurrence)}
                         </TableCell>
                       </TableRow>
-                    ) : null}
-                  </Fragment>
-                ))}
+                      {expandedKey === toggleKey ? (
+                        <TableRow>
+                          <TableCell colSpan={5}>
+                            <EventDetails eventId={occurrence.event.id} />
+                          </TableCell>
+                        </TableRow>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
