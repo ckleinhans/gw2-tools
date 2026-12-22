@@ -168,6 +168,15 @@ function EventDetails({
   );
 }
 
+function EventName({ name, expanded }: { name: string; expanded: boolean }) {
+  return (
+    <span className="inline-flex items-baseline gap-1 font-medium">
+      <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
+      <span className="group-hover:underline">{name}</span>
+    </span>
+  );
+}
+
 function EventNameButton({
   toggleKey,
   name,
@@ -184,13 +193,14 @@ function EventNameButton({
       type="button"
       aria-expanded={expanded}
       title="Show event info and expected rewards"
-      onClick={() => onToggle(toggleKey)}
-      className="group inline-flex items-baseline gap-1 text-left font-medium"
+      onClick={(event) => {
+        // The whole table row is clickable too; don't toggle twice.
+        event.stopPropagation();
+        onToggle(toggleKey);
+      }}
+      className="group rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span aria-hidden="true" className="no-underline">
-        {expanded ? "▾" : "▸"}
-      </span>
-      <span className="group-hover:underline">{name}</span>
+      <EventName name={name} expanded={expanded} />
     </button>
   );
 }
@@ -283,37 +293,57 @@ export function EventTimers({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col divide-y divide-border">
             {upNext.map((occurrence) => {
               const toggleKey = `up-next:${occurrence.event.id}`;
+              const expanded = expandedKey === toggleKey;
               return (
                 <li key={occurrence.event.id} className="flex flex-col">
-                  {/* Two columns on phones: name + map on the left,
-                      time / badge / countdown right-aligned on the
-                      right, so the row uses the full width. */}
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-3">
-                    <span className="min-w-0">
-                      <EventNameButton
-                        toggleKey={toggleKey}
+                  {/* The whole row is one button, so the full row is
+                      the touch/keyboard target. Compact two columns:
+                      name with the map tucked directly under it on
+                      the left; start time and the On now badge on
+                      one line with the countdown under them on the
+                      right. Expanded detail sits outside the button,
+                      so its links never toggle collapse. */}
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    title="Show event info and expected rewards"
+                    onClick={() => toggle(toggleKey)}
+                    className="group -mx-2 grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="flex min-w-0 flex-col leading-tight">
+                      <EventName
                         name={occurrence.event.name}
-                        expanded={expandedKey === toggleKey}
-                        onToggle={toggle}
+                        expanded={expanded}
                       />
+                      <span className="pl-4 text-xs text-muted-foreground">
+                        {occurrence.event.map}
+                      </span>
                     </span>
-                    <span className="col-start-1 text-sm text-muted-foreground">
-                      {occurrence.event.map}
+                    <span className="flex flex-col items-end gap-0.5 justify-self-end text-sm leading-tight">
+                      <span className="inline-flex items-center gap-2">
+                        <time
+                          className="whitespace-nowrap tabular-nums"
+                          dateTime={occurrence.startsAt.toISOString()}
+                        >
+                          {localTime.format(occurrence.startsAt)}
+                        </time>
+                        {occurrence.status === "in-progress" ? (
+                          <Badge className="shrink-0 whitespace-nowrap">
+                            On now
+                          </Badge>
+                        ) : null}
+                      </span>
+                      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                        {occurrence.status === "in-progress"
+                          ? `ends in ${formatCountdown(occurrence.msUntilEnd)}`
+                          : `in ${formatCountdown(occurrence.msUntilStart)}`}
+                      </span>
                     </span>
-                    <span className="col-start-2 row-span-2 row-start-1 flex flex-col items-end gap-1 justify-self-end text-sm sm:ml-auto sm:flex-row sm:items-baseline sm:gap-3">
-                      <time
-                        className="whitespace-nowrap tabular-nums"
-                        dateTime={occurrence.startsAt.toISOString()}
-                      >
-                        {localTime.format(occurrence.startsAt)}
-                      </time>
-                      {countdownCell(occurrence, true)}
-                    </span>
-                  </div>
-                  {expandedKey === toggleKey ? (
+                  </button>
+                  {expanded ? (
                     <EventDetails
                       eventId={occurrence.event.id}
                       rewardItems={rewardItems}
@@ -360,10 +390,18 @@ export function EventTimers({
                   const expanded = expandedKey === toggleKey;
                   return (
                     <Fragment key={occurrence.event.id}>
-                      {/* No separator between an expanded header row and
-                          its detail row; the detail row keeps the
-                          bottom border before the next event. */}
-                      <TableRow className={expanded ? "border-b-0" : undefined}>
+                      {/* Whole row toggles expansion (the name button
+                          covers keyboard use and stops propagation so
+                          it doesn't toggle twice). No separator between
+                          an expanded header row and its detail row; the
+                          detail row keeps the bottom border before the
+                          next event, and clicks on detail links don't
+                          toggle because that row has no handler. */}
+                      <TableRow
+                        onClick={() => toggle(toggleKey)}
+                        title="Show event info and expected rewards"
+                        className={`group cursor-pointer ${expanded ? "border-b-0" : ""}`}
+                      >
                         <TableCell>
                           <EventNameButton
                             toggleKey={toggleKey}
