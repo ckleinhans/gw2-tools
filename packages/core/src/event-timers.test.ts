@@ -211,9 +211,14 @@ describe("bundled schedule data", () => {
       expect(info?.about.length).toBeGreaterThan(20);
       expect(info?.rewards.length).toBeGreaterThan(0);
       expect(info?.wiki.length).toBeGreaterThan(0);
+      // Wiki links go to the specific boss/meta page, never just the
+      // zone or area the event happens in.
+      expect(info?.wiki).not.toBe(scheduled.map);
       for (const reward of info?.rewards ?? []) {
-        if (typeof reward !== "string" && reward.item) {
-          expect(reward.text).toContain(reward.item);
+        if (typeof reward !== "string") {
+          for (const item of reward.items ?? []) {
+            expect(reward.text).toContain(item);
+          }
         }
       }
     }

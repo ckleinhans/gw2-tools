@@ -403,12 +403,13 @@ export const SCHEDULED_EVENTS: readonly ScheduledEvent[] = [
 export interface EventReward {
   text: string;
   /**
-   * Catalog item named in the text, when the reward is a real item.
-   * The web layer resolves it by exact name and renders it with the
-   * same icon/rarity/link formatting as every other page; currencies
-   * and generic loot stay plain text.
+   * Catalog items named in the text, when the reward names real items.
+   * The web layer resolves each by exact name and renders it with the
+   * same icon/rarity/link formatting as every other page; wallet
+   * currencies and generic loot stay plain text. Every named catalog
+   * item in a reward belongs here, not just the headline one.
    */
-  item?: string;
+  items?: readonly string[];
 }
 
 export interface EventInfo {
@@ -426,14 +427,14 @@ const WORLD_BOSS_REWARDS = [
   "Daily bonus chest with rare-or-better gear (once per account, level 40+)",
   {
     text: "Ground chest with Dragonite Ore and gear (once per character per day)",
-    item: "Dragonite Ore",
+    items: ["Dragonite Ore"],
   },
   "Event karma, coin, and experience",
 ] as const;
 
 const HERO_CHOICE: EventReward = {
   text: "Daily Hero's Choice Chest (pick an Amalgamated Gemstone to sell or save for legendaries)",
-  item: "Amalgamated Gemstone",
+  items: ["Amalgamated Gemstone"],
 };
 
 export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
@@ -505,11 +506,11 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     rewards: [
       {
         text: "Exotic Dragon Chest: rare gear, Dragonite Ore, and crafting materials",
-        item: "Dragonite Ore",
+        items: ["Dragonite Ore"],
       },
       {
         text: "Small chance at Tequatl's Hoard (ascended weapon) or Sunless weapon skins",
-        item: "Tequatl's Hoard",
+        items: ["Tequatl's Hoard"],
       },
       "One of the better gold-per-run world bosses",
     ],
@@ -523,7 +524,7 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       "Great Jungle Wurm chest: rare gear and materials",
       {
         text: "Small chance at Pile of Regurgitated Armor (ascended armor piece)",
-        item: "Pile of Regurgitated Armor",
+        items: ["Pile of Regurgitated Armor"],
       },
     ],
     tip: "Do not just show up: find an organized run in LFG and get your assigned head and role.",
@@ -545,20 +546,23 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     rewards: [
       {
         text: "One Mystic Coin per day (used in legendary crafting and Mystic Forge recipes)",
-        item: "Mystic Coin",
+        items: ["Mystic Coin"],
       },
       "Event rewards and experience",
     ],
     tip: "The map rotates; check the event notification in game for which map it is on.",
   },
   "verdant-brink-night-bosses": {
-    wiki: "Verdant Brink",
+    wiki: "Night and the Enemy",
     about:
       "At night the Mordrem attack Verdant Brink's rally points; defend them, then hunt the canopy bosses that spawn above the jungle.",
     rewards: [
       HERO_CHOICE,
       "Airship Parts (map currency for Bladed armor and other rewards)",
-      "Crowbar-opened cargo chests with gear and materials",
+      {
+        text: "Pact Crowbar-opened cargo chests with gear and materials",
+        items: ["Pact Crowbar"],
+      },
     ],
     tip: "Requires Heart of Thorns. Participation tier improves rewards, so join for the defense phase, not just the bosses.",
   },
@@ -570,10 +574,13 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       HERO_CHOICE,
       {
         text: "Aurillium (map currency) and Exalted Keys for the vault chests",
-        item: "Exalted Key",
+        items: ["Exalted Key"],
       },
       "Vault chests full of unidentified gear and materials",
-      "Very small chance at the Aurillium infusion from the grand chests",
+      {
+        text: "Very small chance at a Vial of Liquid Aurillium from the grand chests",
+        items: ["Vial of Liquid Aurillium"],
+      },
     ],
     tip: "Requires Heart of Thorns. The four sides must kill within two minutes of each other; follow your lane commander's calls.",
   },
@@ -583,22 +590,31 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       "Four lanes defend the asura lab in Tangled Depths against the Chak Gerent, a giant chak that surfaces in each lane. Break its bar, burn it, repeat.",
     rewards: [
       HERO_CHOICE,
-      "Ley Line Crystals (map currency) and Chak Acid for the wall caches",
-      "Very small chance at the Chak infusion",
+      {
+        text: "Ley Line Crystals (map currency) and Chak Acid for the wall caches",
+        items: ["Chak Acid"],
+      },
+      {
+        text: "Very small chance at a Chak Egg Sac (craftable into the Chak Infusion)",
+        items: ["Chak Egg Sac"],
+      },
     ],
     tip: "Requires Heart of Thorns. Arrive early to reach your lane; Tangled Depths is a maze.",
   },
   "dragons-stand": {
-    wiki: "Dragon's Stand",
+    wiki: "Dragon's Stand (meta event)",
     about:
       "Three lanes push through Dragon's Stand to the Blighting Towers and the Mouth of Mordremoth. A full map-wide campaign that takes most of an hour.",
     rewards: [
       HERO_CHOICE,
       {
         text: "Crystalline Ore from Noxious Pods (needed for Heart of Thorns legendaries)",
-        item: "Crystalline Ore",
+        items: ["Crystalline Ore"],
       },
-      "Pods and chests with gear, materials, and machete loot",
+      {
+        text: "Noxious Pods opened with a Machete, plus chests with gear and materials",
+        items: ["Machete"],
+      },
     ],
     tip: "Requires Heart of Thorns. Join a fresh map at the start; late joiners get poor participation rewards.",
   },
@@ -609,12 +625,15 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     rewards: [
       "Casino Coins for casino rewards",
       "Unidentified gear and materials",
-      "Very small chance at the Confetti infusion from the pinata",
+      {
+        text: "Very small chance at the Festive Confetti Infusion from the pinata",
+        items: ["Festive Confetti Infusion"],
+      },
     ],
     tip: "Requires Path of Fire.",
   },
   "buried-treasure": {
-    wiki: "Buried Treasure",
+    wiki: "The Search for Buried Treasure",
     about:
       "A treasure hunt across Desert Highlands: dig up buried chests with treasure hunting kits while the event is active.",
     rewards: [
@@ -638,7 +657,7 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       HERO_CHOICE,
       {
         text: "Trade Contracts, Elegy Mosaics, and unidentified gear",
-        item: "Elegy Mosaic",
+        items: ["Elegy Mosaic"],
       },
     ],
     tip: "Requires Path of Fire. The three maws are fought by separate groups.",
@@ -651,7 +670,7 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     tip: "Requires Path of Fire.",
   },
   "dry-top-sandstorm": {
-    wiki: "Dry Top",
+    wiki: "Sandstorm!",
     about:
       "A sandstorm sweeps Dry Top, burying chests and waking champions. Hunt buried chests and boss events before it passes.",
     rewards: [
@@ -660,23 +679,23 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     ],
   },
   "saidras-haven": {
-    wiki: "Saidra's Haven",
+    wiki: "White Mantle Control: Saidra's Haven",
     about:
       "White Mantle forces attack Saidra's Haven in Lake Doric; defend the town and its supply lines.",
     rewards: [
-      { text: "Jade Shards (map currency)", item: "Jade Shard" },
+      { text: "Jade Shards (map currency)", items: ["Jade Shard"] },
       "Leather and unidentified gear from the many enemies",
     ],
     tip: "Requires Living World Season 3. A popular leather farm.",
   },
   palawadan: {
-    wiki: "Palawadan",
+    wiki: "Palawadan, Jewel of Istan",
     about:
       "Storm the corsair city of Palawadan in the Domain of Istan: break the gates, kill the champions, and loot the vaults. One of the best gold metas in the game.",
     rewards: [
       {
         text: "Kralkatite Ore (map currency) and Volatile Magic",
-        item: "Kralkatite Ore",
+        items: ["Kralkatite Ore"],
       },
       "Corsair caches and chests full of unidentified gear and materials",
       "Strong raw gold from loot and salvage",
@@ -690,18 +709,24 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     rewards: [
       {
         text: "Branded Mass (map currency) and unidentified gear",
-        item: "Branded Mass",
+        items: ["Branded Mass"],
       },
-      "Very small chance at the Crystal infusion",
+      {
+        text: "Very small chance at the Crystal Infusion",
+        items: ["Crystal Infusion"],
+      },
     ],
     tip: "Requires Living World Season 4.",
   },
   "thunderhead-keep": {
-    wiki: "Thunderhead Keep",
+    wiki: "Thunderhead Keep (meta event)",
     about:
       "Defend Thunderhead Keep in the Thunderhead Peaks against the Branded, then drive them from the mine.",
     rewards: [
-      "Map currency and unidentified gear",
+      {
+        text: "Branded Mass (map currency) and unidentified gear",
+        items: ["Branded Mass"],
+      },
       "Chests with materials after the defense",
     ],
     tip: "Requires Living World Season 4.",
@@ -713,19 +738,25 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     rewards: [
       {
         text: "Eternal Ice Shards (convertible to other map currencies)",
-        item: "Eternal Ice Shard",
+        items: ["Eternal Ice Shard"],
       },
-      "Drakkar's Hoard and reward chests with gear and materials",
+      {
+        text: "Drakkar's Hoard and reward chests with gear and materials",
+        items: ["Drakkar's Hoard"],
+      },
     ],
     tip: "Requires Icebrood Saga. Essence manipulation masteries help with the bonus chests.",
   },
   "metal-legion-concert": {
-    wiki: "Metal Legion Concert",
+    wiki: "A Concert for the Ages",
     about:
       "A charr metal concert in Grothmar Valley, complete with crowd events and a finale. Mostly a fun, low-pressure meta.",
     rewards: [
       "Concert rewards, gear, and materials",
-      "Grothmar Valley map currency",
+      {
+        text: "Hatched Chili (Grothmar Valley map currency)",
+        items: ["Hatched Chili"],
+      },
     ],
     tip: "Requires Icebrood Saga.",
   },
@@ -735,11 +766,14 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       "A public instanced battle against the dragon champions in the Eye of the North: split into two groups, kill both, then finish them together.",
     rewards: [
       {
-        text: "Eternal Ice Shards and Memories of Aurene",
-        item: "Eternal Ice Shard",
+        text: "Eternal Ice Shards and Memory of Aurene",
+        items: ["Eternal Ice Shard", "Memory of Aurene"],
       },
       "Reward chests with gear and materials",
-      "Very small chance at the Pristine Dragon's Eye infusion",
+      {
+        text: "Very small chance at the Pristine Dragon's Eye infusion",
+        items: ["Pristine Dragon's Eye"],
+      },
     ],
     tip: "Requires Icebrood Saga. Enter the public instance from the Eye of the North portal.",
   },
@@ -749,7 +783,10 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       "Aetherblades assault Seitung Province; defend the docks and drive off their airship.",
     rewards: [
       HERO_CHOICE,
-      "Writs of Seitung Province and Imperial Favor (map currencies)",
+      {
+        text: "Writ of Seitung Province and Imperial Favor (map currencies)",
+        items: ["Writ of Seitung Province"],
+      },
       "Unidentified gear and materials",
     ],
     tip: "Requires End of Dragons.",
@@ -760,18 +797,24 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       "The power grid of New Kaineng City fails; restore power across the city districts and defend the engineers.",
     rewards: [
       HERO_CHOICE,
-      "Writs of New Kaineng City and Imperial Favor",
+      {
+        text: "Writ of New Kaineng City and Imperial Favor",
+        items: ["Writ of New Kaineng City"],
+      },
       "Unidentified gear and materials",
     ],
     tip: "Requires End of Dragons.",
   },
   "gang-war": {
-    wiki: "Gang War",
+    wiki: "The Gang War of Echovald",
     about:
       "The Jade Brotherhood and the Speakers fight for the Echovald Wilds; pick off gang champions across the forest.",
     rewards: [
       HERO_CHOICE,
-      "Writs of Echovald Wilds and Imperial Favor",
+      {
+        text: "Writ of Echovald Wilds and Imperial Favor",
+        items: ["Writ of Echovald Wilds"],
+      },
       "Unidentified gear and materials",
     ],
     tip: "Requires End of Dragons.",
@@ -783,9 +826,12 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     rewards: [
       {
         text: "Daily Hero's Choice Chest: pick an Antique Summoning Stone (valuable legendary material) or an Amalgamated Gemstone",
-        item: "Antique Summoning Stone",
+        items: ["Antique Summoning Stone", "Amalgamated Gemstone"],
       },
-      "Writs of Dragon's End, Imperial Favor, and bonus chests from contributor stacks",
+      {
+        text: "Writ of Dragon's End, Imperial Favor, and bonus chests from contributor stacks",
+        items: ["Writ of Dragon's End"],
+      },
       "Unidentified gear and materials",
     ],
     tip: "Requires End of Dragons. Arrive early, join an organized squad, and do preparation events for contributor stacks.",
@@ -802,7 +848,7 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     tip: "Requires Secrets of the Obscure.",
   },
   "defense-of-amnytas": {
-    wiki: "Defense of Amnytas",
+    wiki: "The Defense of Amnytas",
     about:
       "Defend the bastions of Amnytas against Nourys and the Kryptis, closing rifts across the floating city.",
     rewards: [

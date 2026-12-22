@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 /**
- * Resolve headline reward items by exact catalog name so they render
+ * Resolve named reward items by exact catalog name so they render
  * with the standard icon/rarity/link formatting. Missing catalog rows
  * (fresh database) just leave those rewards as plain text.
  */
@@ -33,7 +33,7 @@ async function loadRewardItems(): Promise<Record<string, RewardItem>> {
     ...new Set(
       Object.values(EVENT_INFO).flatMap((info) =>
         info.rewards.flatMap((reward) =>
-          typeof reward === "string" || !reward.item ? [] : [reward.item],
+          typeof reward === "string" ? [] : [...(reward.items ?? [])],
         ),
       ),
     ),

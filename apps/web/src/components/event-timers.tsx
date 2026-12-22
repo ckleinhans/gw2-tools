@@ -11,7 +11,13 @@ import {
   upcomingEvents,
   type EventOccurrence,
 } from "../../../../packages/core/src/event-timers.js";
-import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  Fragment,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 import { ItemLink } from "@/components/item-link";
 import { Badge } from "@/components/ui/badge";
@@ -75,34 +81,54 @@ export interface RewardItem {
   rarity: string | null;
 }
 
-/** Reward text with its headline item in standard item formatting. */
+/**
+ * Reward text with every named catalog item in standard item
+ * formatting. Items the catalog has no row for (fresh database) stay
+ * plain text, as do wallet currencies and generic loot, which are
+ * never listed as items in the schedule data.
+ */
 function RewardText({
   reward,
   rewardItems,
 }: {
-  reward: string | { text: string; item?: string };
+  reward: string | { text: string; items?: readonly string[] };
   rewardItems: Readonly<Record<string, RewardItem>>;
 }) {
-  if (typeof reward === "string" || !reward.item) {
+  if (typeof reward === "string" || !reward.items?.length) {
     return <>{typeof reward === "string" ? reward : reward.text}</>;
   }
-  const item = rewardItems[reward.item];
-  const at = reward.text.indexOf(reward.item);
-  if (!item || at < 0) return <>{reward.text}</>;
-  return (
-    <>
-      {reward.text.slice(0, at)}
+  const matches = reward.items
+    .flatMap((name) => {
+      const item = rewardItems[name];
+      const at = reward.text.indexOf(name);
+      return item && at >= 0 ? [{ name, item, at }] : [];
+    })
+    .sort((a, b) => a.at - b.at);
+  if (matches.length === 0) return <>{reward.text}</>;
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  for (const { name, item, at } of matches) {
+    if (at < cursor) continue;
+    parts.push(reward.text.slice(cursor, at));
+    parts.push(
       <ItemLink
+        key={`${name}-${at}`}
         id={item.id}
         name={item.name}
         icon={item.icon}
         rarity={item.rarity}
         iconSize={18}
         className="inline-flex align-text-bottom"
-      />
-      {reward.text.slice(at + reward.item.length)}
-    </>
-  );
+      />,
+    );
+    cursor = at + name.length;
+    // Reward text often pluralizes the item ("Jade Shards"); the link
+    // shows the catalog name, so swallow the trailing plural "s"
+    // instead of rendering it as a stray letter after the link.
+    if (reward.text[cursor] === "s") cursor += 1;
+  }
+  parts.push(reward.text.slice(cursor));
+  return <>{parts}</>;
 }
 
 function EventDetails({
