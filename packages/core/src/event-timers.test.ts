@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   EVENT_CATEGORY_ORDER,
+  EVENT_INFO,
   EVENT_SCHEDULE_VERSION,
   SCHEDULED_EVENTS,
 } from "./event-schedule-data.js";
@@ -201,6 +202,16 @@ describe("bundled schedule data", () => {
     ]);
     expect(byId.get("octovine")?.startsUtc).toContain("01:00");
     expect(byId.get("chak-gerent")?.startsUtc).toContain("00:30");
+  });
+
+  it("has plain-language info and rewards for every event", () => {
+    for (const scheduled of SCHEDULED_EVENTS) {
+      const info = EVENT_INFO[scheduled.id];
+      expect(info, `missing info for ${scheduled.id}`).toBeDefined();
+      expect(info?.about.length).toBeGreaterThan(20);
+      expect(info?.rewards.length).toBeGreaterThan(0);
+    }
+    expect(Object.keys(EVENT_INFO)).toHaveLength(SCHEDULED_EVENTS.length);
   });
 
   it("resolves every bundled event at an arbitrary moment", () => {
