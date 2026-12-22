@@ -392,3 +392,362 @@ export const SCHEDULED_EVENTS: readonly ScheduledEvent[] = [
     durationMinutes: 25,
   },
 ];
+
+/**
+ * Plain-language info shown when an event is expanded on the timers
+ * page: what the fight actually is, what you can expect to walk away
+ * with, and anything worth knowing before you show up. Rewards are
+ * the usual outcomes, not guarantees; rare drops are called out as
+ * chances. Checked against the Guild Wars 2 Wiki (GFDL) 2026-12-21.
+ */
+export interface EventInfo {
+  /** One or two sentences: what happens and how it plays. */
+  about: string;
+  /** Expected drops/resources, most reliable first. */
+  rewards: readonly string[];
+  /** Optional heads-up: coordination, requirements, or timing. */
+  tip?: string;
+}
+
+const WORLD_BOSS_REWARDS = [
+  "Daily bonus chest with rare-or-better gear (once per account, level 40+)",
+  "Ground chest with Dragonite Ore and gear (once per character per day)",
+  "Event karma, coin, and experience",
+] as const;
+
+const HERO_CHOICE =
+  "Daily Hero's Choice Chest (pick an Amalgamated Gemstone to sell or save for legendaries)";
+
+export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
+  "svanir-shaman-chief": {
+    about:
+      "A Sons of Svanir shaman channels a huge ice elemental in the snowfields. A starter world boss: show up, hit the boss, collect the chest.",
+    rewards: WORLD_BOSS_REWARDS,
+  },
+  "fire-elemental": {
+    about:
+      "An Inquest experiment gone wrong: a giant fire elemental erupts in the reactor. One of the first world bosses new players meet.",
+    rewards: WORLD_BOSS_REWARDS,
+  },
+  "great-jungle-wurm": {
+    about:
+      "A massive jungle wurm bursts out of a swamp clearing. Straightforward burn-the-boss fight with smaller wurms to clear.",
+    rewards: WORLD_BOSS_REWARDS,
+  },
+  "shadow-behemoth": {
+    about:
+      "A towering shadow creature rises from the Queensdale swamp, opening portals that spawn adds. The classic first world boss.",
+    rewards: WORLD_BOSS_REWARDS,
+  },
+  "admiral-taidha-covington": {
+    about:
+      "Pirates assault a Lionguard fort; defend the fort, then kill Admiral Taidha Covington herself when she lands.",
+    rewards: WORLD_BOSS_REWARDS,
+  },
+  megadestroyer: {
+    about:
+      "A Destroyer champion of Primordus climbs out of a volcano caldera. Kill it before it destroys the asura gate defenses.",
+    rewards: WORLD_BOSS_REWARDS,
+  },
+  "the-shatterer": {
+    about:
+      "Kralkatorrik's crystal dragon lieutenant lands in the Blazeridge Steppes. Break its defiance bar with crowd control to ground it for bonus damage.",
+    rewards: [...WORLD_BOSS_REWARDS, "Chance at Branded weapon skins"],
+    tip: "Bring crowd-control skills; breaking the bar is the whole mechanic.",
+  },
+  "modniir-ulgoth": {
+    about:
+      "Centaur warlord Ulgoth leads an assault on a Seraph camp. Defend the camp through waves, then kill Ulgoth.",
+    rewards: WORLD_BOSS_REWARDS,
+  },
+  "golem-mark-ii": {
+    about:
+      "An Inquest golem prototype rampages through Mount Maelstrom, shielded by generators you destroy first.",
+    rewards: WORLD_BOSS_REWARDS,
+  },
+  "claw-of-jormag": {
+    about:
+      "Jormag's champion dragon attacks an ice wall in Frostgorge Sound. A longer, multi-phase fight: destroy its shield, then burn the dragon.",
+    rewards: [...WORLD_BOSS_REWARDS, "Chance at Corrupted weapon skins"],
+  },
+  "tequatl-the-sunless": {
+    about:
+      "The undead dragon Tequatl assaults the Splintered Coast. The original hardcore world boss: defend turrets, kill fingers, and burn the dragon in coordinated phases.",
+    rewards: [
+      "Exotic Dragon Chest: rare gear, Dragonite Ore, and crafting materials",
+      "Small chance at Tequatl's Hoard (ascended weapon) or Sunless weapon skins",
+      "One of the better gold-per-run world bosses",
+    ],
+    tip: "Needs an organized map. Arrive 10+ minutes early and join a squad in LFG.",
+  },
+  "triple-trouble": {
+    about:
+      "Three evolved jungle wurm heads must die within a minute of each other, each with its own mechanic and its own squad. The most coordination-heavy world boss.",
+    rewards: [
+      "Great Jungle Wurm chest: rare gear and materials",
+      "Small chance at Pile of Regurgitated Armor (ascended armor piece)",
+    ],
+    tip: "Do not just show up: find an organized run in LFG and get your assigned head and role.",
+  },
+  "karka-queen": {
+    about:
+      "The karka broodmother surfaces on Southsun Cove after the island event chain. Dies fast when a crowd is waiting.",
+    rewards: [
+      "Karka Queen chest: rare gear and materials",
+      "Chance at Karka weapon skins",
+    ],
+    tip: "Arrive early; she can die in a couple of minutes.",
+  },
+  "ley-line-anomaly": {
+    about:
+      "A roaming anomaly of ley-line energy appears on a rotating core map. Chase it down and break its defiance bar repeatedly to kill it.",
+    rewards: [
+      "One Mystic Coin per day (used in legendary crafting and Mystic Forge recipes)",
+      "Event rewards and experience",
+    ],
+    tip: "The map rotates; check the event notification in game for which map it is on.",
+  },
+  "verdant-brink-night-bosses": {
+    about:
+      "At night the Mordrem attack Verdant Brink's rally points; defend them, then hunt the canopy bosses that spawn above the jungle.",
+    rewards: [
+      HERO_CHOICE,
+      "Airship Parts (map currency for Bladed armor and other rewards)",
+      "Crowbar-opened cargo chests with gear and materials",
+    ],
+    tip: "Requires Heart of Thorns. Participation tier improves rewards, so join for the defense phase, not just the bosses.",
+  },
+  octovine: {
+    about:
+      "Four teams assault the Octovine guarding the golden city of Tarir from four sides at once, then loot the city's vaults. The friendliest Heart of Thorns meta and a classic daily.",
+    rewards: [
+      HERO_CHOICE,
+      "Aurillium (map currency) and Exalted Keys for the vault chests",
+      "Vault chests full of unidentified gear and materials",
+      "Very small chance at the Aurillium infusion from the grand chests",
+    ],
+    tip: "Requires Heart of Thorns. The four sides must kill within two minutes of each other; follow your lane commander's calls.",
+  },
+  "chak-gerent": {
+    about:
+      "Four lanes defend the asura lab in Tangled Depths against the Chak Gerent, a giant chak that surfaces in each lane. Break its bar, burn it, repeat.",
+    rewards: [
+      HERO_CHOICE,
+      "Ley Line Crystals (map currency) and Chak Acid for the wall caches",
+      "Very small chance at the Chak infusion",
+    ],
+    tip: "Requires Heart of Thorns. Arrive early to reach your lane; Tangled Depths is a maze.",
+  },
+  "dragons-stand": {
+    about:
+      "Three lanes push through Dragon's Stand to the Blighting Towers and the Mouth of Mordremoth. A full map-wide campaign that takes most of an hour.",
+    rewards: [
+      HERO_CHOICE,
+      "Crystalline Ore from Noxious Pods (needed for Heart of Thorns legendaries)",
+      "Pods and chests with gear, materials, and machete loot",
+    ],
+    tip: "Requires Heart of Thorns. Join a fresh map at the start; late joiners get poor participation rewards.",
+  },
+  "casino-blitz": {
+    about:
+      "Chaotic minigames and choya pinata smashing in the Amnoon casino, ending with a giant legendary pinata.",
+    rewards: [
+      "Casino Coins for casino rewards",
+      "Unidentified gear and materials",
+      "Very small chance at the Confetti infusion from the pinata",
+    ],
+    tip: "Requires Path of Fire.",
+  },
+  "buried-treasure": {
+    about:
+      "A treasure hunt across Desert Highlands: dig up buried chests with treasure hunting kits while the event is active.",
+    rewards: [
+      "Buried chests with gear, materials, and trade contracts",
+      "Map currency and unidentified gear",
+    ],
+    tip: "Requires Path of Fire. Stock up on treasure hunting kits first.",
+  },
+  "path-to-ascension": {
+    about:
+      "Escort the Sunspears through the Elon Riverlands to reclaim their sanctuary from the Forged.",
+    rewards: [HERO_CHOICE, "Trade Contracts and unidentified gear"],
+    tip: "Requires Path of Fire.",
+  },
+  "maws-of-torment": {
+    about:
+      "Destroy the three Maws of Torment in the Desolation, giant branded wurms that spawn waves of branded creatures.",
+    rewards: [
+      HERO_CHOICE,
+      "Trade Contracts, Elegy Mosaics, and unidentified gear",
+    ],
+    tip: "Requires Path of Fire. The three maws are fought by separate groups.",
+  },
+  "serpents-ire": {
+    about:
+      "Awakened serpents attack the Vehtendi Academy in the Domain of Vabbi; defend the academy and kill the serpents.",
+    rewards: [HERO_CHOICE, "Trade Contracts and unidentified gear"],
+    tip: "Requires Path of Fire.",
+  },
+  "dry-top-sandstorm": {
+    about:
+      "A sandstorm sweeps Dry Top, burying chests and waking champions. Hunt buried chests and boss events before it passes.",
+    rewards: [
+      "Geodes (map currency for Ambrite weapons and recipes)",
+      "Buried chests with gear and materials",
+    ],
+  },
+  "saidras-haven": {
+    about:
+      "White Mantle forces attack Saidra's Haven in Lake Doric; defend the town and its supply lines.",
+    rewards: [
+      "Jade Shards (map currency)",
+      "Leather and unidentified gear from the many enemies",
+    ],
+    tip: "Requires Living World Season 3. A popular leather farm.",
+  },
+  palawadan: {
+    about:
+      "Storm the corsair city of Palawadan in the Domain of Istan: break the gates, kill the champions, and loot the vaults. One of the best gold metas in the game.",
+    rewards: [
+      "Kralkatite Ore (map currency) and Volatile Magic",
+      "Corsair caches and chests full of unidentified gear and materials",
+      "Strong raw gold from loot and salvage",
+    ],
+    tip: "Requires Living World Season 4. Join an organized map early for full participation.",
+  },
+  "death-branded-shatterer": {
+    about:
+      "A branded echo of the Shatterer attacks the Jahai Bluffs. Break its defiance bar with crowd control to ground it.",
+    rewards: [
+      "Branded Mass (map currency) and unidentified gear",
+      "Very small chance at the Crystal infusion",
+    ],
+    tip: "Requires Living World Season 4.",
+  },
+  "thunderhead-keep": {
+    about:
+      "Defend Thunderhead Keep in the Thunderhead Peaks against the Branded, then drive them from the mine.",
+    rewards: [
+      "Map currency and unidentified gear",
+      "Chests with materials after the defense",
+    ],
+    tip: "Requires Living World Season 4.",
+  },
+  drakkar: {
+    about:
+      "Jormag's champion Drakkar surfaces in the frozen lake of Bjora Marches. A long fight with essence mechanics and add phases.",
+    rewards: [
+      "Eternal Ice Shards (convertible to other map currencies)",
+      "Drakkar's Hoard and reward chests with gear and materials",
+    ],
+    tip: "Requires Icebrood Saga. Essence manipulation masteries help with the bonus chests.",
+  },
+  "metal-legion-concert": {
+    about:
+      "A charr metal concert in Grothmar Valley, complete with crowd events and a finale. Mostly a fun, low-pressure meta.",
+    rewards: [
+      "Concert rewards, gear, and materials",
+      "Grothmar Valley map currency",
+    ],
+    tip: "Requires Icebrood Saga.",
+  },
+  dragonstorm: {
+    about:
+      "A public instanced battle against the dragon champions in the Eye of the North: split into two groups, kill both, then finish them together.",
+    rewards: [
+      "Eternal Ice Shards and Memories of Aurene",
+      "Reward chests with gear and materials",
+      "Very small chance at the Pristine Dragon's Eye infusion",
+    ],
+    tip: "Requires Icebrood Saga. Enter the public instance from the Eye of the North portal.",
+  },
+  "aetherblade-assault": {
+    about:
+      "Aetherblades assault Seitung Province; defend the docks and drive off their airship.",
+    rewards: [
+      HERO_CHOICE,
+      "Writs of Seitung Province and Imperial Favor (map currencies)",
+      "Unidentified gear and materials",
+    ],
+    tip: "Requires End of Dragons.",
+  },
+  "kaineng-blackout": {
+    about:
+      "The power grid of New Kaineng City fails; restore power across the city districts and defend the engineers.",
+    rewards: [
+      HERO_CHOICE,
+      "Writs of New Kaineng City and Imperial Favor",
+      "Unidentified gear and materials",
+    ],
+    tip: "Requires End of Dragons.",
+  },
+  "gang-war": {
+    about:
+      "The Jade Brotherhood and the Speakers fight for the Echovald Wilds; pick off gang champions across the forest.",
+    rewards: [
+      HERO_CHOICE,
+      "Writs of Echovald Wilds and Imperial Favor",
+      "Unidentified gear and materials",
+    ],
+    tip: "Requires End of Dragons.",
+  },
+  "battle-for-the-jade-sea": {
+    about:
+      "The climax of End of Dragons: escort three teams to Harvest Temple and subdue Soo-Won, mother of the Elder Dragons. Long, organized, and fail-able.",
+    rewards: [
+      "Daily Hero's Choice Chest: pick an Antique Summoning Stone (valuable legendary material) or an Amalgamated Gemstone",
+      "Writs of Dragon's End, Imperial Favor, and bonus chests from contributor stacks",
+      "Unidentified gear and materials",
+    ],
+    tip: "Requires End of Dragons. Arrive early, join an organized squad, and do preparation events for contributor stacks.",
+  },
+  "unlocking-the-wizards-tower": {
+    about:
+      "Fight through the Skywatch Archipelago to unlock the Wizard's Tower from the Kryptis.",
+    rewards: [
+      HERO_CHOICE,
+      "Pinches of Stardust and map currency",
+      "Unidentified gear and materials",
+    ],
+    tip: "Requires Secrets of the Obscure.",
+  },
+  "defense-of-amnytas": {
+    about:
+      "Defend the bastions of Amnytas against Nourys and the Kryptis, closing rifts across the floating city.",
+    rewards: [
+      HERO_CHOICE,
+      "Pinches of Stardust, Astral Coins, and unidentified gear",
+      "Magnificent and small reward chests around the city",
+    ],
+    tip: "Requires Secrets of the Obscure. Participation tier drives rewards, so join from the start.",
+  },
+  "convergence-outer-nayos": {
+    about:
+      "A public instanced Convergence: waves of Kryptis and a boss in Outer Nayos, entered through a portal.",
+    rewards: [
+      "Rift essence (used for legendary armor crafting)",
+      "Reward chests with gear, materials, and map currency",
+    ],
+    tip: "Requires Secrets of the Obscure. Enter the public instance when it opens.",
+  },
+  "of-mists-and-monsters": {
+    about:
+      "Defend the kodan settlements of Janthir Syntri against the titanspawn and their champions.",
+    rewards: [
+      HERO_CHOICE,
+      "Ursus Oblige (map currency) and kodan caches",
+      "Unidentified gear and materials",
+    ],
+    tip: "Requires Janthir Wilds.",
+  },
+  "a-titanic-voyage": {
+    about:
+      "Push into Bava Nisos and confront the titanspawn brood in the depths of Janthir.",
+    rewards: [
+      HERO_CHOICE,
+      "Ursus Oblige and reward caches",
+      "Unidentified gear and materials",
+    ],
+    tip: "Requires Janthir Wilds.",
+  },
+};
