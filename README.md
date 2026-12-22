@@ -47,6 +47,41 @@ All configuration is in `.env`. Generate secrets with
 | `HEARTBEAT_PUSH_URL`                                      | no       | URL the worker pings each cycle (`status=up/down`); unset disables             |
 | `TRUST_PROXY_HEADERS`                                     | no       | Set `true` behind a trusted reverse proxy (default `true` in the prod compose) |
 | `TURNSTILE_SECRET_KEY` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | no       | Cloudflare Turnstile bot check on the account form; set both or neither        |
+| `GW2TREASURES_API_KEY`                                    | no       | gw2treasures forge/container source; wiki fallback when unset                  |
+
+## Curated bag/salvage yields
+
+Bag and salvage expected values combine yield observations from the
+sources available to the deployment: wiki drop-rate research,
+gw2treasures container contents (guaranteed contents with an exact
+quantity count as yields; chance contents only flag that a row may be
+partial), and any curated yield file the operator imports. When
+several sources describe the same drop, they resolve to one canonical
+yield — larger, newer samples win — instead of being added together.
+Rows on the bags and salvage pages name their sources, sample sizes,
+and confidence.
+
+To import curated yields you have the rights to use, write a JSON or
+CSV file and run the worker CLI with the file available to it:
+
+    worker import-yields yields.json --dry-run   # validate + count only
+    worker import-yields yields.json             # replace that source's rows
+
+The JSON shape is `{ "source": "curated-2026", "observedAt":
+"2026-07-01", "method": "manual count", "containerDrops": [...],
+"salvageEntries": [...] }`. Each container drop names a container and
+a drop item or currency, by ID or exact name, with `averageCount` and
+`sampleSize`; each salvage entry names an item or item type/rarity, a
+kit, and a result item. The CSV shape uses one row per observation
+with `kind` (`container` or `salvage`), `source`, snake_case versions
+of the same fields, `average_count`, and `sample_size`. A synthetic
+example lives at `apps/worker/src/fixtures/curated-yields.example.json`
+(its IDs are fake and will be rejected as unknown). Imports validate
+every item/currency against the local catalog, abort without writing
+on any problem, and replace only the named source's rows, so re-running
+an import is idempotent and wiki sync never deletes curated rows.
+Only import data you have permission or a license to use; credit alone
+is not a license.
 
 ## API keys
 
