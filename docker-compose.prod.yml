@@ -17,6 +17,8 @@
 # and wiki.guildwars2.com:443; web -> api.guildwars2.com:443 (account
 # features) and challenges.cloudflare.com:443 (Turnstile verify, only
 # if enabled). Optional worker heartbeat -> the heartbeat URL host.
+# Optional gw2treasures primary source (GW2TREASURES_API_KEY set):
+# web/worker -> api.gw2treasures.com:443.
 
 name: gw2-tools
 
@@ -100,6 +102,10 @@ services:
       # so runtime env is enough — no rebuild needed to enable it.
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+      # Optional gw2treasures application key (server-side only; the
+      # /treasures page reports configured/not and never renders it).
+      # Unset disables the primary source.
+      GW2TREASURES_API_KEY: ${GW2TREASURES_API_KEY:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3210}:3000"
     # Worker healthy = bootstrap (migrations/seed/roles) done and
@@ -143,6 +149,9 @@ services:
       # in .env). Unset disables the heartbeat.
       #
       HEARTBEAT_PUSH_URL: ${HEARTBEAT_PUSH_URL:-}
+      # Optional gw2treasures application key for the container/forge
+      # primary source. Unset disables it; sync-wiki job uses it.
+      GW2TREASURES_API_KEY: ${GW2TREASURES_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

@@ -62,6 +62,25 @@ Endpoints: `build`, `itemIds`/`items`/`itemsPage`,
 Fetch, clock, sleep, and jitter randomness are injectable via constructor
 options, which is how the test suite runs with no live network.
 
+## gw2treasures.com (optional)
+
+`Gw2TreasuresClient` (imported from `@gw2-tools/gw2-api/treasures`,
+primary sources from `@gw2-tools/gw2-api/treasures-crosscheck`) wraps the
+community
+[gw2treasures.com API](https://en.gw2treasures.com/dev/api) for data the
+official API does not carry: container contents
+(`containerContents(ids)`, chunked at 200 IDs per request) and Mystic
+Forge recipes for an item (`mysticForgeRecipes(itemId)`). It needs an
+application API key, read server-side only from `GW2TREASURES_API_KEY`;
+`createTreasuresClientFromEnv()` returns `null` when the variable is
+unset, and the feature is simply off. The key is sent as an
+`Authorization: Bearer` header, never in a URL, and is redacted from
+error messages. Container contents list what can drop
+(`Guaranteed`/`Choice`/`Chance`) with no probabilities, so they
+primary source drop presence only — never price a container from them.
+`treasures-crosscheck.ts` holds the pure comparison against local
+container-drop and forge-recipe data.
+
 ## Smoke check
 
 Optional manual check against the live API (unauthenticated; not run in

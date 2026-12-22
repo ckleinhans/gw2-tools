@@ -72,7 +72,7 @@ export function createJobs(lock: LockProvider): JobDefinition[] {
     {
       name: "sync-wiki",
       description:
-        "Forge recipes, vendor offers, container drops from the GW2 Wiki (GFDL)",
+        "Forge recipes + container contents (gw2treasures primary, wiki fallback), vendor offers + drop yields (wiki)",
       fn: syncWiki,
     },
     {
