@@ -1,4 +1,5 @@
 import { errorFields, logEvent } from "@/server/log";
+import { optOutOfCache } from "@/server/no-cache";
 
 /**
  * Page-level failure isolation: a database error renders the page's
@@ -14,6 +15,8 @@ export async function safe<T>(
     return await fn();
   } catch (error) {
     logEvent("error", "page data failed", { label, ...errorFields(error) });
+    // Never cache an error/empty render (see no-cache.ts).
+    await optOutOfCache();
     return fallback;
   }
 }
