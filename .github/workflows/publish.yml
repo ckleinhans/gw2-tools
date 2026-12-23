@@ -10,8 +10,8 @@ name: Publish image
 #
 # Tags pushed:
 #   latest      main only (what deployments pull by default)
-#   sha-<short> every publish; pin GW2_IMAGE_TAG to one of these
-#               for rollback
+#   sha-<short> every publish; pin the compose image tag to one
+#               of these for rollback
 #   <version>   tag pushes only, e.g. v1.2.3
 #
 # The package inherits the repository's visibility: private while

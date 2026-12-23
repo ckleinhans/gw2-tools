@@ -6,11 +6,11 @@
 #   docker compose -f docker-compose.prod.yml \
 #     -f docker-compose.build.yml up -d --build
 #
-# Set GW2_IMAGE_TAG to something other than latest (e.g. local) so
-# the locally built image never masquerades as the published one, and
-# GIT_SHA to the commit being built so /api/health reports it:
+# Set GIT_SHA to the commit being built so /api/health reports it.
+# The built image takes the prod image name/tag, so it replaces the
+# published latest locally until the next pull:
 #
-#   GW2_IMAGE_TAG=local GIT_SHA=$(git rev-parse HEAD) \
+#   GIT_SHA=$(git rev-parse HEAD) \
 #     docker compose -f docker-compose.prod.yml \
 #       -f docker-compose.build.yml up -d --build
 

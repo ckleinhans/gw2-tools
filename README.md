@@ -20,16 +20,17 @@ The web tier binds `127.0.0.1:3210` (set `WEB_PORT` to change it). Put
 your own reverse proxy in front if you want it reachable from elsewhere.
 First start takes a while: the worker applies database migrations,
 then pulls the item and recipe catalogs and a full cycle of prices
-before the rankings fill in. The web tier starts once the worker is
-healthy (bootstrap done, scheduler up). `GET /api/health` reports
-data freshness and per-job status.
+before the rankings fill in. Until migrations finish the web tier
+serves empty states and `/api/health` reports unavailable; it
+recovers on its own once the database is ready. `GET /api/health`
+reports data freshness and per-job status.
 
 Update by pulling again and restarting:
 
     docker compose pull && docker compose up -d
 
-`GW2_IMAGE_TAG` defaults to `latest`; pin `sha-<short>` to roll back to
-an exact build.
+The compose file pins `latest`; edit the image tag to `sha-<short>` to
+roll back to an exact build.
 
 ## Configuration
 
@@ -42,9 +43,7 @@ All configuration is in `.env`. Generate secrets with
 | `GW2_WEB_PASSWORD`                                        | yes      | Password for the web tier's read-only DB role                                  |
 | `GW2_WORKER_PASSWORD`                                     | yes      | Password for the worker's DB role                                              |
 | `ACCOUNT_SESSION_SECRET`                                  | yes      | Signs the account-session cookie                                               |
-| `POSTGRES_DB` / `POSTGRES_USER`                           | no       | Database name / owner (default `gw2`)                                          |
 | `WEB_PORT`                                                | no       | Host port for the web tier (default `3210`)                                    |
-| `GW2_IMAGE_TAG`                                           | no       | Image tag to run (default `latest`)                                            |
 | `HEARTBEAT_PUSH_URL`                                      | no       | URL the worker pings each cycle (`status=up/down`); unset disables             |
 | `TRUST_PROXY_HEADERS`                                     | no       | Set `true` behind a trusted reverse proxy (default `true` in the prod compose) |
 | `TURNSTILE_SECRET_KEY` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | no       | Cloudflare Turnstile bot check on the account form; set both or neither        |
