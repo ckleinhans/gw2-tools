@@ -23,13 +23,10 @@
 name: gw2-tools
 
 x-image: &image
-  # Published by CI from main: latest tracks main, sha-<short> pins an
-  # exact commit (rollback: set GW2_IMAGE_TAG=sha-<short> in .env).
-  # The image carries its commit in GW2_BUILD_ID, reported by
-  # /api/health, so the stack .env needs no GIT_SHA. While the repo
-  # (and therefore the package) is private, the host needs a
-  # read:packages docker login to pull.
-  image: ghcr.io/ckleinhans/gw2-tools:${GW2_IMAGE_TAG:-latest}
+  # Published by CI from main; latest tracks main. Pin an exact build
+  # by editing the tag to sha-<short>. Hardcoded, not interpolated,
+  # so stack UIs show the image name.
+  image: ghcr.io/ckleinhans/gw2-tools:latest
 
 x-logging: &logging
   logging:

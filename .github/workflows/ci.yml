@@ -66,7 +66,6 @@ jobs:
       GW2_WEB_PASSWORD: ci-smoke-web
       GW2_WORKER_PASSWORD: ci-smoke-worker
       ACCOUNT_SESSION_SECRET: ci-smoke-session-secret-0123456789
-      GW2_IMAGE_TAG: ci
       WEB_PORT: "3210"
     steps:
       - uses: actions/checkout@v4
@@ -75,9 +74,9 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          # Named as the GHCR image prod compose references, with the
-          # ci tag GW2_IMAGE_TAG selects below; load-only, never pushed.
-          tags: ghcr.io/ckleinhans/gw2-tools:ci
+          # Named exactly as prod compose references it, so the smoke
+          # stack runs this build; load-only, never pushed.
+          tags: ghcr.io/ckleinhans/gw2-tools:latest
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max

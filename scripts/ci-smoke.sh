@@ -12,16 +12,15 @@
 # Required env (dummy CI values, set by .github/workflows/ci.yml):
 #   POSTGRES_PASSWORD, GW2_WEB_PASSWORD, GW2_WORKER_PASSWORD,
 #   ACCOUNT_SESSION_SECRET
-# Optional: GW2_IMAGE_TAG (default ci), WEB_PORT (default 3210).
+# Optional: WEB_PORT (default 3210).
 # The image must already exist locally as
-# ghcr.io/ckleinhans/gw2-tools:$GW2_IMAGE_TAG (the workflow builds it
-# with that name/tag and loads it, never pushes); compose is run with
-# --no-build and the tag is not latest, so nothing is pulled.
+# ghcr.io/ckleinhans/gw2-tools:latest (the workflow builds it with
+# that name/tag and loads it, never pushes). Compose runs with
+# --no-build --pull never, so the local build is what boots.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-export GW2_IMAGE_TAG="${GW2_IMAGE_TAG:-ci}"
 export WEB_PORT="${WEB_PORT:-3210}"
 BASE="http://127.0.0.1:${WEB_PORT}"
 COMPOSE=(docker compose -f docker-compose.prod.yml)
@@ -44,7 +43,7 @@ echo "==> Starting worker (bootstrap + idle; waits for healthy)"
 # the startup bootstrap to have completed. Jobs are off so no live
 # GW2 API calls happen in CI.
 export GW2_WORKER_JOBS=off
-"${COMPOSE[@]}" up -d --no-build --wait --wait-timeout 180 worker
+"${COMPOSE[@]}" up -d --no-build --pull never --wait --wait-timeout 180 worker
 
 echo "==> Inserting fixture rows"
 "${COMPOSE[@]}" exec -T db \
@@ -52,7 +51,7 @@ echo "==> Inserting fixture rows"
   < scripts/ci-smoke-fixture.sql
 
 echo "==> Starting web (depends on healthy worker)"
-"${COMPOSE[@]}" up -d --no-build --wait --wait-timeout 180 web
+"${COMPOSE[@]}" up -d --no-build --pull never --wait --wait-timeout 180 web
 
 echo "==> Waiting for /api/health"
 deadline=$((SECONDS + 120))

@@ -28,8 +28,8 @@ Update by pulling again and restarting:
 
     docker compose pull && docker compose up -d
 
-`GW2_IMAGE_TAG` defaults to `latest`; pin `sha-<short>` to roll back to
-an exact build.
+The compose file pins `latest`; edit the image tag to `sha-<short>` to
+roll back to an exact build.
 
 ## Configuration
 
@@ -44,7 +44,6 @@ All configuration is in `.env`. Generate secrets with
 | `ACCOUNT_SESSION_SECRET`                                  | yes      | Signs the account-session cookie                                               |
 | `POSTGRES_DB` / `POSTGRES_USER`                           | no       | Database name / owner (default `gw2`)                                          |
 | `WEB_PORT`                                                | no       | Host port for the web tier (default `3210`)                                    |
-| `GW2_IMAGE_TAG`                                           | no       | Image tag to run (default `latest`)                                            |
 | `HEARTBEAT_PUSH_URL`                                      | no       | URL the worker pings each cycle (`status=up/down`); unset disables             |
 | `TRUST_PROXY_HEADERS`                                     | no       | Set `true` behind a trusted reverse proxy (default `true` in the prod compose) |
 | `TURNSTILE_SECRET_KEY` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | no       | Cloudflare Turnstile bot check on the account form; set both or neither        |
