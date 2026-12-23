@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   estimatedGain,
+  nearTopQuantity,
   planLeveling,
   type LevelingRecipe,
 } from "./crafting-leveling";
@@ -48,6 +49,30 @@ describe("estimatedGain", () => {
     expect(estimatedGain(recipe({ outputRarity: "Rare" }), 0)).toBeCloseTo(
       1.4 * 3.25,
     );
+    // Exotic discovery is +100%, not +125%: 1.85 * 2 at min rating.
+    expect(
+      estimatedGain(
+        recipe({ outputRarity: "Exotic", minRating: 400 }),
+        400,
+        true,
+      ),
+    ).toBeCloseTo(1.85 * 2);
+  });
+
+  it("sums order-book quantity within 5% of the top price", () => {
+    const buys = [
+      { unitPrice: 1000, quantity: 2 },
+      { unitPrice: 960, quantity: 3 },
+      { unitPrice: 900, quantity: 50 },
+    ];
+    expect(nearTopQuantity(buys, "buy")).toBe(5);
+    const sells = [
+      { unitPrice: 1000, quantity: 4 },
+      { unitPrice: 1040, quantity: 6 },
+      { unitPrice: 1200, quantity: 90 },
+    ];
+    expect(nearTopQuantity(sells, "sell")).toBe(10);
+    expect(nearTopQuantity([], "buy")).toBe(0);
   });
 });
 
@@ -404,5 +429,165 @@ describe("planLeveling", () => {
       icon: "https://render.guildwars2.com/file/boots.png",
       rarity: "Masterwork",
     });
+  });
+
+  it("caps resale by near-top depth, else proxies from aggregate", () => {
+    const base = recipe({
+      recipeId: 1,
+      discoverable: true,
+      ingredients: [{ itemId: 2, name: "Ore", count: 1, buyPrice: 100 }],
+      outputBuyPrice: 100,
+      outputBuyQuantity: 1000,
+    });
+    const withDepth = planLeveling([{ ...base, outputBuyNearTopQuantity: 3 }], {
+      mode: "cheap",
+      startRating: 0,
+      targetRating: 25,
+    });
+    expect(withDepth.totalCrafts).toBeGreaterThan(3);
+    expect(withDepth.totalResaleCredit).toBe(Math.floor(3 * 100 * 0.85));
+    // No depth: creditable quantity proxies at 10% of aggregate
+    // orders, so 20 aggregate orders credit at most 2 units even
+    // though the plan produced more.
+    const proxied = planLeveling([{ ...base, outputBuyQuantity: 20 }], {
+      mode: "cheap",
+      startRating: 0,
+      targetRating: 25,
+    });
+    expect(proxied.totalCrafts).toBeGreaterThan(2);
+    expect(proxied.totalResaleCredit).toBe(Math.floor(2 * 100 * 0.85));
+    // No quantity data at all: credited value is haircut in half.
+    const unknown = planLeveling([{ ...base, outputBuyQuantity: null }], {
+      mode: "cheap",
+      startRating: 0,
+      targetRating: 25,
+    });
+    expect(unknown.totalResaleCredit).toBe(
+      Math.floor(unknown.totalCrafts * 100 * 0.85 * 0.5),
+    );
+  });
+
+  it("prices bulk ingredient buys beyond sell depth higher", () => {
+    const catalog = [
+      recipe({
+        recipeId: 1,
+        discoverable: true,
+        ingredients: [
+          {
+            itemId: 2,
+            name: "Ore",
+            count: 10,
+            buyPrice: 100,
+            sellQuantity: 1000,
+            sellNearTopQuantity: 15,
+          },
+        ],
+      }),
+    ];
+    const plan = planLeveling(catalog, {
+      mode: "cheap",
+      startRating: 0,
+      targetRating: 10,
+    });
+    const bought = plan.totalCrafts * 10;
+    expect(bought).toBeGreaterThan(15);
+    // First 15 units at list, the rest at +25%.
+    expect(plan.shoppingList[0]?.cost).toBe(
+      Math.round(15 * 100 + (bought - 15) * 125),
+    );
+    // Vendor supply is not depth-capped.
+    const vendor = planLeveling(
+      [
+        recipe({
+          recipeId: 1,
+          discoverable: true,
+          ingredients: [
+            {
+              itemId: 2,
+              name: "Ore",
+              count: 10,
+              buyPrice: 100,
+              vendorPrice: 90,
+              sellQuantity: 10,
+              sellNearTopQuantity: 1,
+            },
+          ],
+        }),
+      ],
+      { mode: "cheap", startRating: 0, targetRating: 10 },
+    );
+    expect(vendor.shoppingList[0]?.cost).toBe(vendor.totalCrafts * 10 * 90);
+  });
+
+  it("splits subtotals at 400 and by material tier", () => {
+    const catalog: LevelingRecipe[] = [];
+    let id = 1;
+    for (let band = 0; band < 500; band += 25) {
+      catalog.push(
+        recipe({
+          recipeId: id++,
+          minRating: band,
+          discoverable: true,
+          outputRarity: band >= 400 ? "Exotic" : "Fine",
+          ingredients: [
+            { itemId: 100 + band, name: "Parts", count: 1, buyPrice: 100 },
+          ],
+          outputBuyPrice: 50,
+          outputBuyQuantity: 1000,
+        }),
+      );
+    }
+    const plan = planLeveling(catalog, {
+      mode: "fast",
+      startRating: 0,
+      targetRating: 500,
+    });
+    expect(plan.segments.map((x) => [x.fromRating, x.toRating])).toEqual([
+      [0, 400],
+      [400, 500],
+    ]);
+    expect(plan.tiers.map((x) => x.fromRating)).toEqual([
+      0, 75, 150, 225, 300, 400,
+    ]);
+    for (const parts of [plan.segments, plan.tiers]) {
+      expect(parts.reduce((sum, x) => sum + x.crafts, 0)).toBe(
+        plan.totalCrafts,
+      );
+      expect(parts.reduce((sum, x) => sum + x.grossCost, 0)).toBe(
+        plan.totalGrossCost,
+      );
+      expect(parts.reduce((sum, x) => sum + x.resaleCredit, 0)).toBe(
+        plan.totalResaleCredit,
+      );
+      expect(parts.reduce((sum, x) => sum + x.netCost, 0)).toBe(
+        plan.totalNetCost,
+      );
+    }
+    // No split when the plan does not cross 400.
+    const partial = planLeveling(catalog, {
+      mode: "fast",
+      startRating: 400,
+      targetRating: 500,
+    });
+    expect(partial.segments).toHaveLength(1);
+  });
+
+  it("never levels on upgrade components like agony infusions", () => {
+    const infusion = recipe({
+      recipeId: 9,
+      type: "UpgradeComponent",
+      minRating: 0,
+      discoverable: true,
+      ingredients: [{ itemId: 2, name: "Ore", count: 1, buyPrice: 1 }],
+      outputBuyPrice: 100_000,
+      outputBuyQuantity: 1000,
+    });
+    const normal = recipe({ recipeId: 1, discoverable: true });
+    const plan = planLeveling([infusion, normal], {
+      mode: "fast",
+      startRating: 0,
+      targetRating: 25,
+    });
+    expect(plan.steps.every((step) => step.recipe.recipeId !== 9)).toBe(true);
   });
 });

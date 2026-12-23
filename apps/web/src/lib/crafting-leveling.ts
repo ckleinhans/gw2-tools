@@ -7,17 +7,27 @@
  * "Crafting experience"): gain in rating points is approximately
  * multiplier * (1 - (rating - minRating) / span), with refinement
  * 0.3/25, parts 0.6/25, finished items 1.4/40, exotic equipment
- * 1.85/250. Bonuses are additive: discovery +125% (documented range
- * 100-150%), masterwork output +100%, rare output +225%.
+ * 1.85/250. Bonuses are additive: discovery +125%, except exotic
+ * equipment at +100% (the lower end of the documented 100-150%
+ * range; exotic discoveries are the 400-500 climb, and +125%
+ * understated its craft count against published guides),
+ * masterwork output +100%, rare output +225%.
  *
  * Pricing basis is the same in both modes, matching how community
  * guides quote an initial cost: ingredients at the lowest sell
  * listing (instant buy; vendor coin price when that is cheaper),
  * resale credited at the highest buy order after the 15% Trading
- * Post fees. Two liquidity guards keep that honest at volume:
- * resale credit for a craft is capped at 90% of its ingredient
- * cost, and credit for an item stops once the plan has produced
- * more of it than there are buy orders. A recipe whose output
+ * Post fees. Liquidity guards keep that honest at volume: resale
+ * credit for a craft is capped at 90% of its ingredient cost, and
+ * credit for an item is capped by buy-order depth near the top
+ * price when that depth is known. The synced catalog only stores
+ * aggregate buy quantity, which includes orders far below the top
+ * price, so without depth data creditable quantity is proxied at
+ * 10% of aggregate orders (at least one unit) and the optimizer
+ * scores resale at half value. Symmetrically, buying more of an
+ * ingredient than sell-listing depth near the lowest price (same
+ * 10% proxy) prices the excess 25% higher instead of assuming
+ * unlimited supply at the lowest listing. A recipe whose output
  * happens to resell above ingredient cost therefore never looks
  * like free, infinite progress.
  *
@@ -82,6 +92,10 @@ export interface LevelingRecipe {
     buyOrderPrice?: number | null | undefined;
     /** Vendor coin price per unit, when a vendor sells it. */
     vendorPrice?: number | null | undefined;
+    /** Aggregate sell-listing quantity, for bulk-buy liquidity. */
+    sellQuantity?: number | null | undefined;
+    /** Sell quantity within 5% of the lowest listing, if known. */
+    sellNearTopQuantity?: number | null | undefined;
   }[];
   /** Coin-currency ingredient cost in copper, if any. */
   extraCostCopper?: number | undefined;
@@ -93,6 +107,8 @@ export interface LevelingRecipe {
   outputBuyPrice?: number | null | undefined;
   /** Number of buy orders for the output, for liquidity capping. */
   outputBuyQuantity?: number | null | undefined;
+  /** Buy quantity within 5% of the top buy order, if known. */
+  outputBuyNearTopQuantity?: number | null | undefined;
 }
 
 export interface LevelingStep {
@@ -112,6 +128,15 @@ export interface LevelingStep {
   missing: { itemId: number; name: string; count: number; cost: number }[];
 }
 
+export interface LevelingSegment {
+  fromRating: number;
+  toRating: number;
+  crafts: number;
+  grossCost: number;
+  resaleCredit: number;
+  netCost: number;
+}
+
 export interface LevelingPlan {
   steps: LevelingStep[];
   /** Initial cost: everything on the shopping list. */
@@ -123,6 +148,14 @@ export interface LevelingPlan {
   totalCrafts: number;
   /** Rating the plan actually reaches (may fall short of target). */
   reachedRating: number;
+  /**
+   * Subtotals split at 400 (the exotic tier) when the plan crosses
+   * it, so one 0-500 guide still shows 0-400 and 400-500 costs.
+   * Steps are attributed by the rating band they start in.
+   */
+  segments: LevelingSegment[];
+  /** Per-material-tier subtotals, same attribution. */
+  tiers: LevelingSegment[];
   shoppingList: {
     itemId: number;
     name: string;
@@ -150,6 +183,10 @@ const REFINEMENT = new Set([
 const EXCLUDED_CANDIDATE_TYPES = new Set([
   "Backpack",
   "Bulk",
+  // Agony infusions and similar upgrades are fractal gearing, not
+  // leveling steps; their resale arbitrage otherwise dominates
+  // Artificer plans.
+  "UpgradeComponent",
   "GuildConsumable",
   "GuildConsumableWvw",
   "GuildDecoration",
@@ -188,7 +225,7 @@ export function estimatedGain(
   const span = spanOf(recipe);
   if (over >= span) return 0;
   let bonus = 0;
-  if (discovery) bonus += 1.25;
+  if (discovery) bonus += recipe.outputRarity === "Exotic" ? 1 : 1.25;
   if (recipe.outputRarity === "Masterwork") bonus += 1;
   if (recipe.outputRarity === "Rare") bonus += 2.25;
   return multiplier * (1 - over / span) * (1 + bonus);
@@ -202,6 +239,52 @@ function decayFactor(recipe: LevelingRecipe, rating: number): number {
 const MAX_CRAFTS = 10_000;
 const MIN_DECAY = 0.25;
 const RESALE_CAP_FRACTION = 0.9;
+/** Share of aggregate orders assumed near the top price. */
+const NEAR_TOP_PROXY_FRACTION = 0.1;
+/** Resale value haircut in scoring when depth data is missing. */
+const RESALE_DEPTH_HAIRCUT = 0.5;
+/** Price markup for ingredient units beyond sell depth. */
+const BULK_EXCESS_MARKUP = 1.25;
+
+/**
+ * Quantity available near the top of an order book: buy orders
+ * within 5% of the highest price, or sell listings within 5% of
+ * the lowest. Levels are official API commerce/listings rows.
+ */
+export function nearTopQuantity(
+  levels: readonly { unitPrice: number; quantity: number }[],
+  side: "buy" | "sell",
+): number {
+  const valid = levels.filter((l) => l.unitPrice > 0 && l.quantity > 0);
+  if (valid.length === 0) return 0;
+  const top =
+    side === "buy"
+      ? Math.max(...valid.map((l) => l.unitPrice))
+      : Math.min(...valid.map((l) => l.unitPrice));
+  const inBand =
+    side === "buy"
+      ? (price: number) => price >= top * 0.95
+      : (price: number) => price <= top * 1.05;
+  return valid
+    .filter((l) => inBand(l.unitPrice))
+    .reduce((sum, l) => sum + l.quantity, 0);
+}
+
+/** Creditable resale quantity given depth data or its absence. */
+function creditableQuantity(
+  count: number,
+  totalQuantity: number | null | undefined,
+  nearTop: number | null | undefined,
+): number {
+  if (nearTop !== null && nearTop !== undefined)
+    return Math.min(count, nearTop);
+  if (totalQuantity !== null && totalQuantity !== undefined)
+    return Math.min(
+      count,
+      Math.max(1, Math.floor(totalQuantity * NEAR_TOP_PROXY_FRACTION)),
+    );
+  return count;
+}
 
 interface Econ {
   /** Effective ingredient cost per craft (craft-or-buy per part). */
@@ -250,6 +333,13 @@ export function planLeveling(
   // crafts. Memoized; cycles fall back to the buy price.
   // Cheapest buy price per item, for the shopping list.
   const buyPriceOf = new Map<number, number>();
+  // Sell depth for the cheapest source; null depth = vendor or
+  // unknown, so no bulk markup. Only set when a sell listing is
+  // the cheapest source.
+  const sellDepthOf = new Map<
+    number,
+    { total: number | null; nearTop: number | null }
+  >();
   const nameOf = new Map<number, string>();
   // Display metadata only; never feeds the planner economics.
   const iconOf = new Map<number, string | null | undefined>();
@@ -265,8 +355,19 @@ export function planLeveling(
       if (ing.rarity && !rarityOf.has(ing.itemId))
         rarityOf.set(ing.itemId, ing.rarity);
       const p = buyUnitPrice(ing);
-      if (p !== null && p < (buyPriceOf.get(ing.itemId) ?? Infinity))
+      if (p !== null && p < (buyPriceOf.get(ing.itemId) ?? Infinity)) {
         buyPriceOf.set(ing.itemId, p);
+        sellDepthOf.set(ing.itemId, {
+          total:
+            ing.buyPrice !== null && p === ing.buyPrice
+              ? (ing.sellQuantity ?? null)
+              : null,
+          nearTop:
+            ing.buyPrice !== null && p === ing.buyPrice
+              ? (ing.sellNearTopQuantity ?? null)
+              : null,
+        });
+      }
     }
   }
 
@@ -343,9 +444,21 @@ export function planLeveling(
     let gross = recipe.extraCostCopper ?? 0;
     for (const ing of recipe.ingredients)
       gross += ing.count * (unitCost(ing.itemId, new Set()) ?? 0);
-    const resaleRaw = Math.floor(
+    let resaleRaw = Math.floor(
       (recipe.outputBuyPrice ?? 0) * recipe.outputCount * 0.85,
     );
+    // Without near-top depth, aggregate buy quantity overstates
+    // what sells at the top price; score resale at half value.
+    // With depth, scale down when one craft already exceeds it.
+    if (
+      recipe.outputBuyNearTopQuantity === null ||
+      recipe.outputBuyNearTopQuantity === undefined
+    )
+      resaleRaw = Math.floor(resaleRaw * RESALE_DEPTH_HAIRCUT);
+    else if (recipe.outputBuyNearTopQuantity < recipe.outputCount)
+      resaleRaw = Math.floor(
+        (resaleRaw * recipe.outputBuyNearTopQuantity) / recipe.outputCount,
+      );
     const resale = Math.min(resaleRaw, Math.floor(gross * RESALE_CAP_FRACTION));
     econ.set(recipe.recipeId, { gross, resale, net: gross - resale });
   }
@@ -383,6 +496,7 @@ export function planLeveling(
   };
 
   const discovered = new Set<number>(unlocked);
+  const boughtQuantity = new Map<number, number>();
   const inventory = new Map<number, number>(options.owned ?? []);
   // Crafted outputs still on hand at the end are what gets sold.
   const craftedOnHand = new Map<number, number>();
@@ -502,7 +616,24 @@ export function planLeveling(
         } else {
           const price = buyPriceOf.get(ing.itemId);
           if (price === undefined) return false;
-          const cost = need * price;
+          // Units beyond sell depth near the lowest listing cost
+          // more than that listing; depth is real when known,
+          // else proxied from aggregate sell quantity.
+          const depth = sellDepthOf.get(ing.itemId);
+          const depthQty =
+            depth?.nearTop ??
+            (depth?.total !== null && depth?.total !== undefined
+              ? Math.max(1, Math.floor(depth.total * NEAR_TOP_PROXY_FRACTION))
+              : null);
+          const alreadyBought = boughtQuantity.get(ing.itemId) ?? 0;
+          const atList =
+            depthQty === null
+              ? need
+              : Math.min(need, Math.max(0, depthQty - alreadyBought));
+          const cost = Math.round(
+            atList * price + (need - atList) * price * BULK_EXCESS_MARKUP,
+          );
+          boughtQuantity.set(ing.itemId, alreadyBought + need);
           bought.push({
             itemId: ing.itemId,
             name: ing.name,
@@ -583,8 +714,9 @@ export function planLeveling(
   }
 
   // Resale: leftover crafted outputs, credited at buy order after
-  // fees, capped per item by the number of buy orders and in total
-  // by the liquidity cap on gross cost.
+  // fees, capped per item by buy-order depth near the top price
+  // (proxied from aggregate quantity when depth is unknown) and
+  // in total by the liquidity cap on gross cost.
   const totalGrossCost = [...shopping.values()].reduce((s, r) => s + r.cost, 0);
   const recipeByOutput = new Map<number, LevelingRecipe>();
   for (const r of usable) {
@@ -598,9 +730,20 @@ export function planLeveling(
     if (count <= 0) continue;
     const recipe = recipeByOutput.get(itemId);
     const buyPrice = recipe?.outputBuyPrice ?? 0;
-    const buyQty = recipe?.outputBuyQuantity ?? null;
-    const creditable = buyQty === null ? count : Math.min(count, buyQty);
-    const credit = Math.floor(creditable * buyPrice * 0.85);
+    const creditable = creditableQuantity(
+      count,
+      recipe?.outputBuyQuantity,
+      recipe?.outputBuyNearTopQuantity,
+    );
+    let credit = Math.floor(creditable * buyPrice * 0.85);
+    // No quantity data at all: haircut the credited value.
+    if (
+      (recipe?.outputBuyQuantity === null ||
+        recipe?.outputBuyQuantity === undefined) &&
+      (recipe?.outputBuyNearTopQuantity === null ||
+        recipe?.outputBuyNearTopQuantity === undefined)
+    )
+      credit = Math.floor(credit * RESALE_DEPTH_HAIRCUT);
     if (credit <= 0) continue;
     sellList.push({
       itemId,
@@ -650,8 +793,44 @@ export function planLeveling(
     };
   });
 
+  const subtotal = (from: number, to: number): LevelingSegment => {
+    const inRange = steps.filter(
+      (step) => step.fromRating >= from && step.fromRating < to,
+    );
+    const grossCost = inRange.reduce((sum, step) => sum + step.grossCost, 0);
+    const resaleCredit = inRange.reduce(
+      (sum, step) => sum + step.resaleCredit,
+      0,
+    );
+    return {
+      fromRating: from,
+      toRating: to,
+      crafts: inRange.reduce((sum, step) => sum + step.crafts, 0),
+      grossCost,
+      resaleCredit,
+      netCost: grossCost - resaleCredit,
+    };
+  };
+  const segmentBounds =
+    options.startRating < 400 && options.targetRating > 400
+      ? [options.startRating, 400, options.targetRating]
+      : [options.startRating, options.targetRating];
+  const segments = segmentBounds
+    .slice(0, -1)
+    .map((from, i) => subtotal(from, segmentBounds[i + 1]!));
+  const tierBounds = [0, 75, 150, 225, 300, 400, 500].filter(
+    (b) => b > options.startRating && b < options.targetRating,
+  );
+  const tierEdges = [options.startRating, ...tierBounds, options.targetRating];
+  const tiers = tierEdges
+    .slice(0, -1)
+    .map((from, i) => subtotal(from, tierEdges[i + 1]!))
+    .filter((tier) => tier.crafts > 0);
+
   return {
     steps,
+    segments,
+    tiers,
     totalGrossCost,
     totalResaleCredit,
     totalNetCost: totalGrossCost - totalResaleCredit,

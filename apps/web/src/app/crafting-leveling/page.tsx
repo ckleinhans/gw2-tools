@@ -65,7 +65,7 @@ export default async function CraftingLevelingPage({
     <div className="flex flex-col gap-4">
       <ToolHeader
         title="Crafting leveling"
-        description="Fast or cheap leveling paths per discipline from official recipes and current prices; connect an account to start from your rating and use materials you own."
+        description="Fast or cheap leveling paths per discipline from official recipes and current prices."
         freshness={freshness}
       />
       <form method="get" className="flex flex-wrap items-end gap-3">
@@ -184,6 +184,83 @@ export default async function CraftingLevelingPage({
               </TableRow>
             </TableBody>
           </Table>
+
+          {data.plan.segments.length > 1 && (
+            <section aria-labelledby="segments-heading">
+              <h2 id="segments-heading" className="font-semibold">
+                By segment
+              </h2>
+              <Table className="text-xs sm:text-sm">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Rating</TableHead>
+                    <TableHead className="text-right">Crafts</TableHead>
+                    <TableHead className="text-right">Initial</TableHead>
+                    <TableHead className="text-right">Recovery</TableHead>
+                    <TableHead className="text-right">Final</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.plan.segments.map((segment) => (
+                    <TableRow key={segment.fromRating}>
+                      <TableCell className="whitespace-nowrap">
+                        {segment.fromRating}–{segment.toRating}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {segment.crafts}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Money copper={segment.grossCost} />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        −<Money copper={segment.resaleCredit} />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Money copper={segment.netCost} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <details className="mt-2">
+                <summary className="cursor-pointer text-sm text-muted-foreground">
+                  Per-tier breakdown
+                </summary>
+                <Table className="text-xs sm:text-sm">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Rating</TableHead>
+                      <TableHead className="text-right">Crafts</TableHead>
+                      <TableHead className="text-right">Initial</TableHead>
+                      <TableHead className="text-right">Recovery</TableHead>
+                      <TableHead className="text-right">Final</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.plan.tiers.map((tier) => (
+                      <TableRow key={tier.fromRating}>
+                        <TableCell className="whitespace-nowrap">
+                          {tier.fromRating}–{tier.toRating}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {tier.crafts}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Money copper={tier.grossCost} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          −<Money copper={tier.resaleCredit} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Money copper={tier.netCost} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </details>
+            </section>
+          )}
           <section aria-labelledby="shopping-heading">
             <h2 id="shopping-heading" className="font-semibold">
               Shopping list
@@ -327,12 +404,13 @@ export default async function CraftingLevelingPage({
           item per band. Both modes price ingredients at the lowest sell listing
           (instant buy, or a vendor coin price when that is cheaper) and credit
           resale at the highest buy order after the 15% Trading Post fees,
-          capped so a plan never assumes it can sell unlimited output at that
-          price. Placing buy orders for materials instead will usually make the
-          initial cost lower than shown. Recipe-sheet recipes are only used when
-          a connected account has unlocked them. Crafting boosters will make the
-          real climb faster and cheaper than shown. For a long-standing
-          community guide, see{" "}
+          capped by buy-order depth so a plan never assumes it can sell
+          unlimited output at that price; bulk material buys beyond listing
+          depth are priced higher for the same reason. Placing buy orders for
+          materials instead will usually make the initial cost lower than shown.
+          Recipe-sheet recipes are only used when a connected account has
+          unlocked them. Crafting boosters will make the real climb faster and
+          cheaper than shown. For a long-standing community guide, see{" "}
           <a
             className="underline underline-offset-2"
             href="https://gw2crafts.net/"

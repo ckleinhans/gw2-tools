@@ -160,6 +160,9 @@ export async function getCraftingLeveling(
         rarity: itemRarity.get(ing.itemId) ?? null,
         buyPrice: price.get(ing.itemId)?.sellPrice ?? null,
         buyOrderPrice: price.get(ing.itemId)?.buyPrice ?? null,
+        // Aggregate quantities only; order-book depth near the top
+        // price is not stored, so the planner proxies/haircuts it.
+        sellQuantity: price.get(ing.itemId)?.sellQuantity ?? null,
         vendorPrice: vendorPrice.get(ing.itemId) ?? null,
       });
       ings.set(ing.recipeId, list);
