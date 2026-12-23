@@ -5,6 +5,7 @@ const pathname = vi.hoisted(() => ({ current: "/" as string | null }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname.current,
+  useRouter: () => ({ prefetch: vi.fn() }),
 }));
 
 import {
