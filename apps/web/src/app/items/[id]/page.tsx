@@ -51,6 +51,8 @@ import {
   getVendorOffers,
 } from "@/server/queries";
 import { safe } from "@/server/safe";
+import { velocityForItem } from "@/server/velocity";
+import { formatRate, formatRatio, liquidity } from "@/lib/liquidity";
 
 // Anonymous page: ISR-cached per item, refreshed on the price cadence.
 export const revalidate = 60;
@@ -324,7 +326,7 @@ export default async function ItemPage({
   const canonical = itemHref(item.id, item.name);
   if (`/items/${segment}` !== canonical) redirect(canonical);
 
-  const [recipes, vendorOffers, forgeRecipes] = await Promise.all([
+  const [recipes, vendorOffers, forgeRecipes, velocity] = await Promise.all([
     safe("item-recipes", () => getItemRecipes(db, itemId), {
       producing: [],
       usedIn: [],
@@ -332,7 +334,12 @@ export default async function ItemPage({
     }),
     safe("vendor-offers", () => getVendorOffers(db, itemId), []),
     safe("forge-recipes", () => getForgeRecipes(db, itemId), []),
+    safe("item-velocity", () => velocityForItem(db, itemId), null),
   ]);
+  const liq = liquidity(
+    item.price?.sellQuantity ?? null,
+    item.price?.buyQuantity ?? null,
+  );
   const hasWikiData = vendorOffers.length > 0 || forgeRecipes.length > 0;
   const computed = item.computed;
 
@@ -421,6 +428,65 @@ export default async function ItemPage({
           <Money copper={computed?.profit ?? null} signed />
         </StatCard>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            Liquidity{" "}
+            <Badge variant={liq.thin ? "warning" : "secondary"}>
+              {liq.label}
+            </Badge>
+          </CardTitle>
+          <CardDescription>
+            Supply is units listed for sale, demand is units in buy orders. The
+            game does not publish completed sales, so units/day is estimated
+            from listed-quantity changes over 3 days, not observed sales.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            <StatCard label="Supply (listed)">
+              <span className="tabular-nums">
+                {liq.supply === null ? "—" : formatCount(liq.supply)}
+              </span>
+            </StatCard>
+            <StatCard label="Demand (buy orders)">
+              <span className="tabular-nums">
+                {liq.demand === null ? "—" : formatCount(liq.demand)}
+              </span>
+            </StatCard>
+            <StatCard label="Supply / demand">
+              <span className="tabular-nums">{formatRatio(liq.ratio)}</span>
+            </StatCard>
+            <StatCard label="Est. sold / day">
+              <span className="tabular-nums">
+                {formatRate(velocity?.soldPerDay ?? null)}
+              </span>
+            </StatCard>
+            <StatCard label="Est. bought / day">
+              <span className="tabular-nums">
+                {formatRate(velocity?.boughtPerDay ?? null)}
+              </span>
+            </StatCard>
+            <StatCard
+              label="Velocity confidence"
+              sub={
+                velocity
+                  ? `${Math.round(velocity.spanHours)}h of snapshots`
+                  : "needs more history"
+              }
+            >
+              <span className="capitalize">{velocity?.confidence ?? "—"}</span>
+            </StatCard>
+          </div>
+          {liq.thin && (
+            <p className="mt-3 text-sm text-loss">
+              Thin market: under 10 units on one side. Profit figures may not be
+              realizable at size.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

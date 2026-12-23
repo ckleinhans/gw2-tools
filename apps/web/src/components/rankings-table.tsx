@@ -22,7 +22,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatFractionPercent } from "@/lib/format";
+import { formatCount, formatFractionPercent } from "@/lib/format";
+import { liquidity } from "@/lib/liquidity";
 import type { MetricKind, RankingRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -121,6 +122,34 @@ export function RankingsTable({
           header: "Sell list",
           cell: (info) => <Money copper={info.getValue()} />,
         }),
+        helper.accessor("supply", {
+          header: "Supply",
+          cell: (info) => (
+            <span className="tabular-nums">
+              {info.getValue() === null ? "—" : formatCount(info.getValue()!)}
+            </span>
+          ),
+        }),
+        helper.accessor("demand", {
+          header: "Demand",
+          cell: (info) => {
+            const row = info.row.original;
+            const thin = liquidity(row.supply, row.demand).thin;
+            return (
+              <span className="tabular-nums">
+                {info.getValue() === null ? "—" : formatCount(info.getValue()!)}
+                {thin && (
+                  <span
+                    className="ml-1 text-xs text-loss"
+                    title="Thin market: under 10 on one side"
+                  >
+                    thin
+                  </span>
+                )}
+              </span>
+            );
+          },
+        }),
       ]),
     [metricKind, metricLabel],
   );
@@ -141,12 +170,14 @@ export function RankingsTable({
           and truncates; numeric columns keep their width and never wrap
           or collide. min-w keeps columns usable on narrow screens via
           the wrapper's horizontal scroll. */}
-      <Table className="min-w-[36rem] table-fixed">
+      <Table className="min-w-[44rem] table-fixed">
         <colgroup>
           <col className="w-10" />
           <col />
           <col className="w-28" />
           <col className="w-24" />
+          <col className="w-24" />
+          <col className="w-20" />
           <col className="w-24" />
         </colgroup>
         <TableHeader>

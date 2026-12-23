@@ -160,12 +160,16 @@ describe("table overlap regression (long item names)", () => {
             metric: 220_204,
             buyPrice: 100,
             sellPrice: 550_000,
+            supply: 12,
+            demand: 3,
           },
         ]}
       />,
     );
     expect(html).toContain("table-fixed");
-    expect(html).toContain("min-w-[36rem]");
+    expect(html).toContain("min-w-[44rem]");
+    expect(html).toContain("Supply");
+    expect(html).toContain("thin");
     expect(html).toContain("<colgroup>");
     expect(html).toContain("whitespace-nowrap text-right tabular-nums");
     expect(html).toContain(
@@ -374,6 +378,8 @@ describe("mobile-friendly layout", () => {
             metric: 100,
             buyPrice: 10,
             sellPrice: 20,
+            supply: 500,
+            demand: 250,
           },
         ]}
       />,
@@ -394,6 +400,8 @@ describe("mobile-friendly layout", () => {
       metric: 100 - i,
       buyPrice: 10,
       sellPrice: 20,
+      supply: 500,
+      demand: 250,
     }));
     const html = renderToString(
       <RankingsTable

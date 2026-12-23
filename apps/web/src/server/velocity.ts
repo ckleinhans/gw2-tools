@@ -358,3 +358,51 @@ export async function listVelocity(
     historyLatestAt,
   };
 }
+
+export interface ItemVelocity {
+  soldPerDay: number | null;
+  boughtPerDay: number | null;
+  totalPerDay: number | null;
+  confidence: VelocityConfidence;
+  spanHours: number;
+}
+
+/** Single-item velocity estimate over the last 3 days of hourly buckets. */
+export async function velocityForItem(
+  db: Db | null,
+  itemId: number,
+  now = new Date(),
+): Promise<ItemVelocity | null> {
+  if (!db) return null;
+  const since = new Date(now.getTime() - 3 * 24 * 3_600_000);
+  const rows = await db
+    .select({
+      bucketStart: priceHistory.bucketStart,
+      buyQuantity: priceHistory.buyQuantity,
+      sellQuantity: priceHistory.sellQuantity,
+    })
+    .from(priceHistory)
+    .where(
+      and(
+        eq(priceHistory.resolution, "hourly"),
+        eq(priceHistory.itemId, itemId),
+        gte(priceHistory.bucketStart, since),
+      ),
+    )
+    .orderBy(asc(priceHistory.bucketStart));
+  if (rows.length === 0) return null;
+  const estimate = estimateVelocity(
+    rows.map((row) => ({
+      at: row.bucketStart,
+      buyQuantity: row.buyQuantity,
+      sellQuantity: row.sellQuantity,
+    })),
+  );
+  return {
+    soldPerDay: estimate.soldPerDay,
+    boughtPerDay: estimate.boughtPerDay,
+    totalPerDay: estimate.totalPerDay,
+    confidence: estimate.confidence,
+    spanHours: estimate.spanHours,
+  };
+}
