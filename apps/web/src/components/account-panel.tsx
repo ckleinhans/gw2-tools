@@ -263,7 +263,7 @@ export function AccountPanel({
               Needs the wallet permission.
             </p>
           ) : (
-            <div className="mt-2 overflow-hidden rounded-xl border">
+            <div className="mt-2 overflow-clip rounded-xl border">
               <Table>
                 <TableHeader>
                   <TableRow>

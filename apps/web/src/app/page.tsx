@@ -70,7 +70,7 @@ export default async function HomePage() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {categories.map((category) => (
-            <Card key={category.category} className="overflow-hidden">
+            <Card key={category.category} className="overflow-clip">
               <CardHeader>
                 <CardTitle>{category.title}</CardTitle>
                 <CardDescription>{category.description}</CardDescription>

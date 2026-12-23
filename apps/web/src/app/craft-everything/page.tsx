@@ -11,6 +11,8 @@ import {
   NoteCallout,
   ToolHeader,
   nameCellClassName,
+  stickyFirstCellClassName,
+  stickyFirstHeadClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
@@ -163,11 +165,13 @@ export default async function CraftEverythingPage({
             <h2 id="disciplines-heading" className="text-xl font-semibold">
               Disciplines
             </h2>
-            <div className="overflow-hidden rounded-xl border">
+            <div className="overflow-clip rounded-xl border">
               <Table className="min-w-[52rem]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Discipline</TableHead>
+                    <TableHead className={stickyFirstHeadClassName}>
+                      Discipline
+                    </TableHead>
                     <TableHead className="text-right">Recipes</TableHead>
                     <TableHead className="text-right">Outputs</TableHead>
                     <TableHead className="text-right">Rating range</TableHead>
@@ -180,7 +184,9 @@ export default async function CraftEverythingPage({
                 <TableBody>
                   {data.disciplines.map((row) => (
                     <TableRow key={row.discipline}>
-                      <TableCell className="font-medium">
+                      <TableCell
+                        className={`font-medium ${stickyFirstCellClassName}`}
+                      >
                         {row.discipline}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
@@ -253,11 +259,13 @@ export default async function CraftEverythingPage({
                 after compute prices the catalog.
               </EmptyState>
             ) : (
-              <div className="overflow-hidden rounded-xl border">
+              <div className="overflow-clip rounded-xl border">
                 <Table className="min-w-[52rem]">
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Discipline</TableHead>
+                      <TableHead className={stickyFirstHeadClassName}>
+                        Discipline
+                      </TableHead>
                       <TableHead className="text-right">Band</TableHead>
                       <TableHead>Cheapest recipe output</TableHead>
                       <TableHead className="text-right">Min rating</TableHead>
@@ -270,7 +278,9 @@ export default async function CraftEverythingPage({
                       <TableRow
                         key={`${row.discipline}-${row.bandStart}-${row.recipeId}`}
                       >
-                        <TableCell className="font-medium">
+                        <TableCell
+                          className={`font-medium ${stickyFirstCellClassName}`}
+                        >
                           {row.discipline}
                         </TableCell>
                         <TableCell className="text-right tabular-nums">

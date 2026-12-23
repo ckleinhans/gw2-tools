@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import { EmptyState } from "@/components/empty-state";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import { NoteCallout, ToolHeader } from "@/components/tool-ui";
+import {
+  NoteCallout,
+  ToolHeader,
+  stickyFirstCellClassName,
+  stickyFirstHeadClassName,
+} from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -171,12 +176,18 @@ export default async function WizardsVaultPage() {
                 </p>
               </NoteCallout>
             )}
-            <div className="scrollbar-thin overflow-x-auto rounded-xl border">
+            <div className="overflow-clip rounded-xl border">
               <Table className="min-w-[48rem]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="text-right">Rank</TableHead>
-                    <TableHead>Reward</TableHead>
+                    <TableHead
+                      className={`w-12 text-right ${stickyFirstHeadClassName}`}
+                    >
+                      Rank
+                    </TableHead>
+                    <TableHead className="left-12 z-30 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]">
+                      Reward
+                    </TableHead>
                     <TableHead>Shelf</TableHead>
                     <TableHead className="text-right">Acclaim cost</TableHead>
                     <TableHead className="text-right">TP sell / unit</TableHead>
@@ -189,12 +200,14 @@ export default async function WizardsVaultPage() {
                 <TableBody>
                   {data.rows.map((row) => (
                     <TableRow key={row.id}>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell
+                        className={`w-12 text-right tabular-nums ${stickyFirstCellClassName}`}
+                      >
                         {row.rank ?? (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="max-w-0">
+                      <TableCell className="sticky left-12 z-10 max-w-0 bg-card shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]">
                         <ItemLink
                           id={row.itemId}
                           name={row.itemName}
@@ -276,7 +289,7 @@ export default async function WizardsVaultPage() {
                 drawn from the modes you pick and the expansions you own — but
                 this is the menu they come from, and what each kind pays.
               </p>
-              <div className="overflow-hidden rounded-xl border">
+              <div className="overflow-clip rounded-xl border">
                 <Table>
                   <TableHeader>
                     <TableRow>

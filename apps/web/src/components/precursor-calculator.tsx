@@ -6,6 +6,7 @@ import { Money } from "@/components/money";
 import { NoteCallout, selectClassName } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TableScroll } from "@/components/ui/table-scroll";
 import {
   PRECURSOR_PRESETS,
   SENSITIVITY_PROBABILITIES,
@@ -209,23 +210,23 @@ export function PrecursorCalculator() {
         ))}
       </dl>
 
-      <div className="scrollbar-thin max-h-[70dvh] overflow-auto overscroll-contain rounded-xl border">
+      <TableScroll className="rounded-xl border">
         <table className="w-full caption-bottom text-sm">
           <caption className="px-3 py-2 text-left font-medium">
             Sensitivity: expected net cost per precursor by assumed rate
           </caption>
-          <thead className="sticky top-0 z-20">
+          <thead className="sm:sticky sm:top-0 sm:z-20">
             <tr className="border-b">
-              <th className="sticky top-0 z-20 bg-card px-3 py-2 text-left font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+              <th className="sticky top-[var(--site-header-height)] z-20 transform-gpu bg-card px-3 sm:top-0 py-2 text-left font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Assumed chance
               </th>
-              <th className="sticky top-0 z-20 bg-card px-3 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+              <th className="sticky top-[var(--site-header-height)] z-20 transform-gpu bg-card px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Expected attempts
               </th>
-              <th className="sticky top-0 z-20 bg-card px-3 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+              <th className="sticky top-[var(--site-header-height)] z-20 transform-gpu bg-card px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Expected net cost
               </th>
-              <th className="sticky top-0 z-20 bg-card px-3 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+              <th className="sticky top-[var(--site-header-height)] z-20 transform-gpu bg-card px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Expected saving
               </th>
             </tr>
@@ -252,7 +253,7 @@ export function PrecursorCalculator() {
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <NoteCallout title="Variance is the point">
         <p>

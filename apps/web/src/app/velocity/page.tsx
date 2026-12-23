@@ -12,6 +12,8 @@ import {
   PercentCell,
   ToolHeader,
   selectClassName,
+  stickyFirstCellClassName,
+  stickyFirstHeadClassName,
 } from "@/components/tool-ui";
 import { Input } from "@/components/ui/input";
 import {
@@ -235,11 +237,13 @@ export default async function VelocityPageRoute({
         </EmptyState>
       ) : (
         <>
-          <div className="scrollbar-thin overflow-x-auto rounded-xl border">
+          <div className="overflow-clip rounded-xl border">
             <Table className="min-w-[72rem]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Item</TableHead>
+                  <TableHead className={stickyFirstHeadClassName}>
+                    Item
+                  </TableHead>
                   <TableHead className="text-right">Sold/day est.</TableHead>
                   <TableHead className="text-right">Bought/day est.</TableHead>
                   <TableHead className="text-right">Total/day est.</TableHead>
@@ -255,7 +259,9 @@ export default async function VelocityPageRoute({
               <TableBody>
                 {page.rows.map((row) => (
                   <TableRow key={row.itemId}>
-                    <TableCell className="max-w-0">
+                    <TableCell
+                      className={`max-w-0 ${stickyFirstCellClassName}`}
+                    >
                       <ItemLink
                         id={row.itemId}
                         name={row.name}

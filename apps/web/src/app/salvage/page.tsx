@@ -14,6 +14,8 @@ import {
   ToolHeader,
   listCellClassName,
   nameCellClassName,
+  stickyFirstHeadClassName,
+  stickyNameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
@@ -176,11 +178,13 @@ export default async function SalvagePage({
         />
       ) : (
         <>
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-clip rounded-xl border">
             <Table className="min-w-[72rem]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Salvage target</TableHead>
+                  <TableHead className={stickyFirstHeadClassName}>
+                    Salvage target
+                  </TableHead>
                   <TableHead>Kit</TableHead>
                   <TableHead>Results (expected)</TableHead>
                   <TableHead className="text-right">Gross EV</TableHead>
@@ -196,7 +200,7 @@ export default async function SalvagePage({
                   <TableRow
                     key={`${row.itemId ?? row.itemType}-${row.kitItemId}-${index}`}
                   >
-                    <TableCell className={nameCellClassName}>
+                    <TableCell className={stickyNameCellClassName}>
                       {row.itemId !== null && row.itemName ? (
                         <ItemLink
                           id={row.itemId}

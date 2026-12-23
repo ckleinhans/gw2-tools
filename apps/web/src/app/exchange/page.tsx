@@ -9,6 +9,8 @@ import {
   PercentCell,
   ToolHeader,
   nameCellClassName,
+  stickyFirstCellClassName,
+  stickyFirstHeadClassName,
 } from "@/components/tool-ui";
 import {
   Card,
@@ -159,11 +161,13 @@ export default async function ExchangePage() {
               : "Currency values show up once trading-post prices are in and the compute cycle has valued each currency through its best conversion route. Until then there is nothing to convert with, which is a data gap, not a filter."}
           </EmptyState>
         ) : (
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-clip rounded-xl border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Currency</TableHead>
+                  <TableHead className={stickyFirstHeadClassName}>
+                    Currency
+                  </TableHead>
                   <TableHead className="text-right">Value / unit</TableHead>
                   <TableHead className="text-right">Value / 1,000</TableHead>
                   <TableHead>Best route</TableHead>
@@ -172,7 +176,9 @@ export default async function ExchangePage() {
               <TableBody>
                 {data.currencies.map((row) => (
                   <TableRow key={row.currencyId}>
-                    <TableCell className="font-medium">
+                    <TableCell
+                      className={`font-medium ${stickyFirstCellClassName}`}
+                    >
                       <CurrencyLabel name={row.name} icon={row.icon} />
                     </TableCell>
                     <TableCell className="text-right">
@@ -219,11 +225,13 @@ export default async function ExchangePage() {
               : "No vendor conversion can be valued yet. Routes appear once vendor offers are imported and the items they give have trading-post prices."}
           </EmptyState>
         ) : (
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-clip rounded-xl border">
             <Table className="min-w-[44rem]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Currency</TableHead>
+                  <TableHead className={stickyFirstHeadClassName}>
+                    Currency
+                  </TableHead>
                   <TableHead>Vendor</TableHead>
                   <TableHead>Receive</TableHead>
                   <TableHead className="text-right">Cost</TableHead>
@@ -233,7 +241,7 @@ export default async function ExchangePage() {
               <TableBody>
                 {data.vendorRoutes.map((row, index) => (
                   <TableRow key={`${row.currencyId}-${row.itemId}-${index}`}>
-                    <TableCell>
+                    <TableCell className={stickyFirstCellClassName}>
                       <CurrencyLabel
                         name={row.currencyName ?? row.currencyId}
                         icon={row.currencyIcon}
@@ -294,7 +302,7 @@ export default async function ExchangePage() {
             input/output shape.
           </EmptyState>
         ) : (
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-clip rounded-xl border">
             <Table>
               <TableHeader>
                 <TableRow>

@@ -13,7 +13,8 @@ import {
   PercentCell,
   ToolHeader,
   listCellClassName,
-  nameCellClassName,
+  stickyFirstHeadClassName,
+  stickyNameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
@@ -200,11 +201,13 @@ export default async function RecipesPage({
         />
       ) : (
         <>
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-clip rounded-xl border">
             <Table className="min-w-[64rem]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Output</TableHead>
+                  <TableHead className={stickyFirstHeadClassName}>
+                    Output
+                  </TableHead>
                   <TableHead>Discipline · rating</TableHead>
                   <TableHead>Ingredients</TableHead>
                   <TableHead className="text-right">Craft cost</TableHead>
@@ -216,7 +219,7 @@ export default async function RecipesPage({
               <TableBody>
                 {page.rows.map((row) => (
                   <TableRow key={row.recipeId}>
-                    <TableCell className={nameCellClassName}>
+                    <TableCell className={stickyNameCellClassName}>
                       <div className="flex flex-wrap items-center gap-2">
                         <ItemLink
                           id={row.outputItemId}

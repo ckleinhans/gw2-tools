@@ -4,7 +4,12 @@ import Link from "next/link";
 import { EmptyState, WikiAttribution } from "@/components/empty-state";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import { NoteCallout, ToolHeader } from "@/components/tool-ui";
+import {
+  NoteCallout,
+  ToolHeader,
+  stickyFirstCellClassName,
+  stickyFirstHeadClassName,
+} from "@/components/tool-ui";
 import {
   Table,
   TableBody,
@@ -187,11 +192,13 @@ export default async function CurrenciesPage() {
               {formatCount(data.edgeCounts.tradingPost)} Trading Post,{" "}
               {formatCount(data.edgeCounts.merchant)} merchant).
             </p>
-            <div className="scrollbar-thin overflow-x-auto rounded-xl border">
+            <div className="overflow-clip rounded-xl border">
               <Table className="min-w-[52rem]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Currency</TableHead>
+                    <TableHead className={stickyFirstHeadClassName}>
+                      Currency
+                    </TableHead>
                     <TableHead className="text-right">Value / unit</TableHead>
                     <TableHead className="text-right">Value / 1,000</TableHead>
                     <TableHead>Best route to gold</TableHead>
@@ -201,7 +208,9 @@ export default async function CurrenciesPage() {
                 <TableBody>
                   {data.currencies.map((row) => (
                     <TableRow key={row.currencyId}>
-                      <TableCell className="font-medium">
+                      <TableCell
+                        className={`font-medium ${stickyFirstCellClassName}`}
+                      >
                         <CurrencyLabel
                           name={row.name}
                           icon={row.icon}

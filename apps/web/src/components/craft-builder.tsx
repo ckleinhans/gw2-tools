@@ -349,7 +349,7 @@ export function CraftBuilder({
           </EmptyState>
         ) : (
           <>
-            <div className="overflow-hidden rounded-xl border">
+            <div className="overflow-clip rounded-xl border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -564,7 +564,7 @@ export function CraftBuilder({
             </div>
           </dl>
 
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-clip rounded-xl border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -617,7 +617,7 @@ export function CraftBuilder({
                 <h3 className="font-medium">Buy on the trading post</h3>
                 <CopyTextButton text={shoppingText} label="Copy list" />
               </div>
-              <div className="overflow-hidden rounded-xl border">
+              <div className="overflow-clip rounded-xl border">
                 <Table className="min-w-[36rem]">
                   <TableHeader>
                     <TableRow>

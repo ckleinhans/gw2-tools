@@ -11,7 +11,8 @@ import {
   Pagination,
   PercentCell,
   ToolHeader,
-  nameCellClassName,
+  stickyFirstHeadClassName,
+  stickyNameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Input } from "@/components/ui/input";
@@ -231,11 +232,13 @@ export default async function DeltaPage({
               </p>
             </NoteCallout>
           )}
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-clip rounded-xl border">
             <Table className="min-w-[60rem]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Item</TableHead>
+                  <TableHead className={stickyFirstHeadClassName}>
+                    Item
+                  </TableHead>
                   <TableHead className="text-right">Sell now</TableHead>
                   <TableHead className="text-right">Sell qty</TableHead>
                   <TableHead className="text-right">Reference</TableHead>
@@ -248,7 +251,7 @@ export default async function DeltaPage({
               <TableBody>
                 {page.rows.map((row) => (
                   <TableRow key={row.itemId}>
-                    <TableCell className={nameCellClassName}>
+                    <TableCell className={stickyNameCellClassName}>
                       <ItemLink
                         id={row.itemId}
                         name={row.name}

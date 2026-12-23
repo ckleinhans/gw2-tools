@@ -12,7 +12,8 @@ import {
   Pagination,
   PercentCell,
   ToolHeader,
-  nameCellClassName,
+  stickyFirstHeadClassName,
+  stickyNameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Input } from "@/components/ui/input";
@@ -187,11 +188,13 @@ export default async function SpreadPage({
         />
       ) : (
         <>
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-clip rounded-xl border">
             <Table className="min-w-[64rem]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Item</TableHead>
+                  <TableHead className={stickyFirstHeadClassName}>
+                    Item
+                  </TableHead>
                   <TableHead className="text-right">Buy order</TableHead>
                   <TableHead className="text-right">Buy qty</TableHead>
                   <TableHead className="text-right">Sell list</TableHead>
@@ -205,7 +208,7 @@ export default async function SpreadPage({
               <TableBody>
                 {page.rows.map((row) => (
                   <TableRow key={row.itemId}>
-                    <TableCell className={nameCellClassName}>
+                    <TableCell className={stickyNameCellClassName}>
                       <ItemLink
                         id={row.itemId}
                         name={row.name}

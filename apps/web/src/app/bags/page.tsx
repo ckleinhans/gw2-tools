@@ -13,7 +13,8 @@ import {
   Pagination,
   ToolHeader,
   listCellClassName,
-  nameCellClassName,
+  stickyFirstHeadClassName,
+  stickyNameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
@@ -138,11 +139,13 @@ export default async function BagsPage({
         />
       ) : (
         <>
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-clip rounded-xl border">
             <Table className="min-w-[48rem]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Container</TableHead>
+                  <TableHead className={stickyFirstHeadClassName}>
+                    Container
+                  </TableHead>
                   <TableHead>Contents (expected)</TableHead>
                   <TableHead className="text-right">Expected value</TableHead>
                   <TableHead className="text-right">Container cost</TableHead>
@@ -153,7 +156,7 @@ export default async function BagsPage({
               <TableBody>
                 {page.rows.map((row) => (
                   <TableRow key={`${row.containerItemId}-${row.source}`}>
-                    <TableCell className={nameCellClassName}>
+                    <TableCell className={stickyNameCellClassName}>
                       <ItemLink
                         id={row.containerItemId}
                         name={row.name}

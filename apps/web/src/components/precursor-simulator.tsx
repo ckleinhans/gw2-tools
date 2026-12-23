@@ -14,6 +14,7 @@ import { Money } from "@/components/money";
 import { NoteCallout } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TableScroll } from "@/components/ui/table-scroll";
 import { formatCount } from "@/lib/format";
 
 /**
@@ -321,21 +322,21 @@ export function PrecursorSimulator() {
         <h2 id="sim-percentiles-heading" className="text-xl font-semibold">
           How long a chase can run
         </h2>
-        <div className="scrollbar-thin max-h-[70dvh] overflow-auto overscroll-contain rounded-xl border">
+        <TableScroll className="rounded-xl border">
           <table className="w-full caption-bottom text-sm">
             <caption className="px-3 py-2 text-left font-medium">
               Forges to the first precursor, and what you have spent if it lands
               exactly then
             </caption>
-            <thead className="sticky top-0 z-20">
+            <thead className="sm:sticky sm:top-0 sm:z-20">
               <tr className="border-b">
-                <th className="sticky top-0 z-20 bg-card px-3 py-2 text-left font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+                <th className="sticky top-[var(--site-header-height)] z-20 transform-gpu bg-card px-3 sm:top-0 py-2 text-left font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                   Chase
                 </th>
-                <th className="sticky top-0 z-20 bg-card px-3 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+                <th className="sticky top-[var(--site-header-height)] z-20 transform-gpu bg-card px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                   Forges
                 </th>
-                <th className="sticky top-0 z-20 bg-card px-3 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+                <th className="sticky top-[var(--site-header-height)] z-20 transform-gpu bg-card px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                   Net spend by then
                 </th>
               </tr>
@@ -359,7 +360,7 @@ export function PrecursorSimulator() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className="text-sm text-muted-foreground">
           Half of chases finish by the median, but the unlucky tail is long: one
           chase in ten runs past the 90% line, and there is no forge count where
