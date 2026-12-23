@@ -31,7 +31,7 @@ import { getFreshness } from "@/server/queries";
 import { safe } from "@/server/safe";
 
 export const metadata: Metadata = {
-  title: "Currencies",
+  title: "Wallet",
   description:
     "What each Guild Wars 2 account currency is worth in gold, and the " +
     "best conversion route that gets it there (unofficial).",
@@ -158,7 +158,7 @@ export default async function CurrenciesPage() {
   return (
     <div className="flex flex-col gap-6">
       <ToolHeader
-        title="Currencies"
+        title="Wallet"
         description={
           <>
             Each currency priced by its best known route to gold, with the route

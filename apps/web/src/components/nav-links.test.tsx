@@ -12,6 +12,7 @@ import {
   NAV_GROUPS,
   NAV_ITEMS,
   NAV_LINKS,
+  GuideButton,
   NavLinks,
   activeNavGroupId,
   activeNavHref,
@@ -63,15 +64,14 @@ describe("grouped nav structure", () => {
       ],
       [
         "Currencies",
-        "Coins",
+        "Currencies",
         [
           ["Exchange", "/exchange"],
-          ["Currencies", "/currencies"],
+          ["Wallet", "/wallet"],
           ["Wizard's Vault", "/wizards-vault"],
         ],
       ],
       ["link", "Events", "/events"],
-      ["link", "Guide", "/guide"],
     ]);
   });
 
@@ -90,7 +90,8 @@ describe("grouped nav structure", () => {
       "/exchange",
       "/craft",
       "/craft-everything",
-      "/guide",
+      "/wallet",
+      "/events",
     ]) {
       expect(hrefs).toContain(href);
     }
@@ -110,6 +111,16 @@ describe("active nav matching", () => {
     expect(activeNavGroupId("/daily-crafting")).toBe("crafting");
     expect(activeNavGroupId("/wizards-vault")).toBe("currencies");
     expect(activeNavGroupId("/events")).toBeNull();
+  });
+
+  it("leaves the guide to the header icon button", () => {
+    expect(activeNavHref("/guide")).toBeNull();
+    pathname.current = "/guide";
+    const html = renderToString(<GuideButton />);
+    expect(html).toContain('href="/guide"');
+    expect(html).toContain('aria-label="Guide"');
+    expect(html).toContain('title="Guide"');
+    expect(html).toContain('aria-current="page"');
   });
 
   it("leaves account pages to the header account button", () => {

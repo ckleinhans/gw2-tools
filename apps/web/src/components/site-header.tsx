@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { AccountMenu } from "@/components/account-menu";
 import { BrandMark } from "@/components/brand-mark";
-import { NavLinks } from "@/components/nav-links";
+import { GuideButton, NavLinks } from "@/components/nav-links";
 import { SiteHeaderHeight } from "@/components/site-header-height";
 import { SearchBox } from "@/components/search-box";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -30,6 +30,7 @@ export function SiteHeader() {
             <span>GW2 Tools</span>
           </Link>
           <SearchBox className="order-3 w-full min-w-0 pb-1 sm:order-none sm:ml-auto sm:max-w-xs sm:pb-0" />
+          <GuideButton />
           <AccountMenu />
           <ThemeToggle />
         </div>

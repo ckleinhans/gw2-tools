@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LoaderCircle } from "lucide-react";
+import { BookOpen, ChevronDown, LoaderCircle } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -9,10 +9,11 @@ import { cn } from "@/lib/utils";
 
 /**
  * Primary navigation, grouped by activity: what you are doing in game
- * rather than one long row of tabs. Events and Guide are plain links;
- * there is no catch-all group. Short labels keep all six top-level
- * items on one row at phone widths, full labels return from sm up, and
- * the full name is always the accessible name.
+ * rather than one long row of tabs. Events is a plain link and Guide
+ * lives in the header as an icon button; there is no catch-all group.
+ * Short labels keep all five top-level items on one row at phone
+ * widths, full labels return from sm up, and the full name is always
+ * the accessible name.
  */
 export type NavGroupId =
   "trading-post" | "crafting" | "salvage-loot" | "currencies";
@@ -81,16 +82,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
     group: {
       id: "currencies",
       label: "Currencies",
-      shortLabel: "Coins",
+      shortLabel: "Currencies",
       links: [
         { href: "/exchange", label: "Exchange" },
-        { href: "/currencies", label: "Currencies" },
+        { href: "/wallet", label: "Wallet" },
         { href: "/wizards-vault", label: "Wizard's Vault" },
       ],
     },
   },
   { kind: "link", link: { href: "/events", label: "Events" } },
-  { kind: "link", link: { href: "/guide", label: "Guide" } },
 ];
 
 /** The dropdown groups, in nav order. */
@@ -139,6 +139,27 @@ function PendingSpinner() {
   if (!pending) return null;
   return (
     <LoaderCircle aria-hidden className="size-3.5 shrink-0 animate-spin" />
+  );
+}
+
+/** Guide lives beside Account/theme as an icon button, freeing nav width. */
+export function GuideButton() {
+  const pathname = usePathname();
+  const current = pathname === "/guide";
+  return (
+    <Link
+      href="/guide"
+      prefetch={true}
+      aria-label="Guide"
+      title="Guide"
+      aria-current={current ? "page" : undefined}
+      className={cn(
+        "inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        current ? "bg-accent text-foreground" : "text-muted-foreground",
+      )}
+    >
+      <BookOpen aria-hidden className="size-5" />
+    </Link>
   );
 }
 
@@ -246,7 +267,7 @@ export function NavLinks() {
     links[next]?.focus();
   }
 
-  // Compact on phones so all six items fit one row at 360px without
+  // Compact on phones so all five items fit one row at 360px without
   // scrolling: short labels, 13px text, tight padding. From sm up the
   // full labels and roomier padding return.
   const itemClassName = (active: boolean) =>
