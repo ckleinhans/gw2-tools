@@ -18,10 +18,10 @@ import { seed } from "./seed.js";
  * Every step is idempotent, so it runs on every worker start: a
  * redeploy applies new migrations and re-asserts grants/passwords
  * (rotating a role password is: change it in the stack `.env`, restart
- * the stack). The worker fails fast if bootstrap fails, and the web
- * tier only starts once the worker is healthy (bootstrap done +
- * scheduler up), so nothing serves against an unmigrated schema or
- * with credentials that do not exist yet. Tradeoff, accepted: the
+ * the stack). The worker fails fast if bootstrap fails. The web tier
+ * starts alongside the worker and serves empty states (health 503)
+ * until bootstrap creates the schema and roles, then recovers
+ * without a restart. Tradeoff, accepted: the
  * worker container holds the owner credentials in its environment,
  * though its jobs connect as the least-privilege `gw2_worker` role.
  *
@@ -81,8 +81,7 @@ export async function applyRoles(
     await query(stmt);
   }
 
-  // CONNECT on the current database (name is dynamic: compose may set
-  // POSTGRES_DB), and take the default PUBLIC connect/temp rights away
+  // CONNECT on the current database, and take the default PUBLIC connect/temp rights away
   // so only the owner and the two app roles can reach this database.
   const connect = await query(
     `SELECT format('GRANT CONNECT ON DATABASE %I TO gw2_web, gw2_worker',

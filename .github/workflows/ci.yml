@@ -54,7 +54,7 @@ jobs:
   smoke:
     if: github.event_name == 'pull_request'
     # Boot/render smoke: build the image, boot prod compose
-    # (db + migrate + web) on a throwaway database, seed fixture
+    # (db + worker + web) on a throwaway database, seed fixture
     # rows, and curl key pages. No live GW2 network: the worker
     # (which calls the GW2 API) is not started. See
     # scripts/ci-smoke.sh.

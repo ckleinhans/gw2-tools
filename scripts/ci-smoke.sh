@@ -47,10 +47,10 @@ export GW2_WORKER_JOBS=off
 
 echo "==> Inserting fixture rows"
 "${COMPOSE[@]}" exec -T db \
-  psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-gw2}" -d "${POSTGRES_DB:-gw2}" \
+  psql -v ON_ERROR_STOP=1 -U gw2 -d gw2 \
   < scripts/ci-smoke-fixture.sql
 
-echo "==> Starting web (depends on healthy worker)"
+echo "==> Starting web"
 "${COMPOSE[@]}" up -d --no-build --pull missing --wait --wait-timeout 180 web
 
 echo "==> Waiting for /api/health"

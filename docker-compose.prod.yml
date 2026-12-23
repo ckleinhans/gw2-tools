@@ -1,32 +1,8 @@
-# Production stack.
-# Deploy with this file (saved as compose.yaml) plus a .env built from
-# .env.example -- no repo checkout required: the app image is pulled
-# from GHCR, where CI publishes it from main only
-# (.github/workflows/publish.yml). To build from a checkout instead,
-# layer docker-compose.build.yml on top.
-#
-# Shape: web + worker share one published image; the worker runs the
-# database bootstrap (migrations, seed, roles) at startup before its
-# scheduler, and web only starts once the worker is healthy.
-# Postgres is reachable only inside the stack network. The web port
-# binds to localhost only, so a reverse proxy on the same host is the
-# intended ingress and the app is not directly reachable from other
-# machines. Set WEB_PORT to change the host port.
-#
-# Egress the host firewall must allow: worker -> api.guildwars2.com:443
-# and wiki.guildwars2.com:443; web -> api.guildwars2.com:443 (account
-# features) and challenges.cloudflare.com:443 (Turnstile verify, only
-# if enabled). Optional worker heartbeat -> the heartbeat URL host.
-# Optional gw2treasures primary source (GW2TREASURES_API_KEY set):
-# web/worker -> api.gw2treasures.com:443.
+# Production stack: save as compose.yaml next to a .env (see
+# .env.example). The worker runs migrations/roles at startup; web
+# serves empty states until that finishes. Details in README.
 
 name: gw2-tools
-
-x-image: &image
-  # Published by CI from main; latest tracks main. Pin an exact build
-  # by editing the tag to sha-<short>. Hardcoded, not interpolated,
-  # so stack UIs show the image name.
-  image: ghcr.io/ckleinhans/gw2-tools:latest
 
 x-logging: &logging
   logging:
@@ -36,38 +12,22 @@ x-logging: &logging
       max-file: "3"
 
 x-hardening: &hardening
-  # Image already runs as non-root (USER app). No read-only rootfs:
-  # Next.js writes its ISR cache under .next/cache.
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
   tmpfs: [/tmp]
 
 services:
   db:
-    # Pinned patch tag; major upgrades are a deliberate, tested step
-    # (dump/restore), never a routine pull. Data volume layout is the
-    # Postgres <=17 layout (/var/lib/postgresql/data).
     image: postgres:17.12-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-gw2}
-      # Owner/superuser. The worker uses it at startup to run
-      # migrations and create/repair the least-privilege roles;
-      # web and the worker's jobs run as those roles.
-      # Note: POSTGRES_PASSWORD only takes effect on first init of an
-      # empty volume; changing .env later does not rotate it.
-      POSTGRES_USER: ${POSTGRES_USER:-gw2}
+      POSTGRES_DB: gw2
+      POSTGRES_USER: gw2
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - db-data:/var/lib/postgresql/data
-    # No published port: nothing outside the stack network can reach
-    # Postgres. Admin access is `docker compose exec db psql ...`.
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U $${POSTGRES_USER:-gw2} -d $${POSTGRES_DB:-gw2}",
-        ]
+      test: ["CMD-SHELL", "pg_isready -U gw2 -d gw2"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -77,38 +37,25 @@ services:
       resources:
         limits:
           memory: 1G
-          cpus: "1.0"
     <<: *logging
 
   web:
-    <<: [*image, *hardening, *logging]
+    <<: [*hardening, *logging]
+    # Pin a build by editing the tag to sha-<short>.
+    image: ghcr.io/ckleinhans/gw2-tools:latest
     restart: unless-stopped
     init: true
     environment:
-      # Read-only role only. DATABASE_URL is deliberately NOT set for
-      # web: if the readonly URL were ever missing, the web tier must
-      # fail closed (empty state), not fall back to writer credentials.
-      DATABASE_URL_READONLY: postgresql://gw2_web:${GW2_WEB_PASSWORD:?set GW2_WEB_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
+      DATABASE_URL_READONLY: postgresql://gw2_web:${GW2_WEB_PASSWORD:?set GW2_WEB_PASSWORD in .env}@db:5432/gw2
       ACCOUNT_SESSION_SECRET: ${ACCOUNT_SESSION_SECRET:?set ACCOUNT_SESSION_SECRET in .env}
-      # Safe only if a trusted reverse proxy on this host is the sole
-      # ingress to the localhost-bound port; forwarded client IPs are
-      # then trustworthy for rate limiting. Set false otherwise.
       TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-true}
-      # Optional Turnstile bot check; set both or neither. The site key
-      # is read server-side at request time (account page is dynamic),
-      # so runtime env is enough — no rebuild needed to enable it.
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
-      # Optional gw2treasures application key (server-side only; the
-      # /treasures page reports configured/not and never renders it).
-      # Unset disables the primary source.
       GW2TREASURES_API_KEY: ${GW2TREASURES_API_KEY:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3210}:3000"
-    # Worker healthy = bootstrap (migrations/seed/roles) done and
-    # scheduler up, so web never serves against an unmigrated schema.
     depends_on:
-      worker:
+      db:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
@@ -121,59 +68,36 @@ services:
       resources:
         limits:
           memory: 512M
-          cpus: "1.0"
 
   worker:
-    <<: [*image, *hardening, *logging]
+    <<: [*hardening, *logging]
+    image: ghcr.io/ckleinhans/gw2-tools:latest
     restart: unless-stopped
     init: true
     command: ["node", "worker/index.mjs"]
     environment:
-      # Jobs connect as the writer role (SELECT/INSERT/UPDATE/DELETE
-      # + sequences), not the owner.
-      DATABASE_URL: postgresql://gw2_worker:${GW2_WORKER_PASSWORD:?set GW2_WORKER_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
-      # Owner credentials, used only by the startup bootstrap
-      # (migrations, seed, role creation/repair) before the scheduler
-      # starts; the daemon fails fast if bootstrap fails. Accepted
-      # tradeoff for having no separate one-shot migrate service:
-      # the worker container holds owner credentials in its env.
-      DATABASE_URL_OWNER: postgresql://${POSTGRES_USER:-gw2}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gw2}
+      DATABASE_URL: postgresql://gw2_worker:${GW2_WORKER_PASSWORD:?set GW2_WORKER_PASSWORD in .env}@db:5432/gw2
+      DATABASE_URL_OWNER: postgresql://gw2:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/gw2
       GW2_WEB_PASSWORD: ${GW2_WEB_PASSWORD:?set GW2_WEB_PASSWORD in .env}
       GW2_WORKER_PASSWORD: ${GW2_WORKER_PASSWORD:?set GW2_WORKER_PASSWORD in .env}
-      # Set off to bootstrap and idle without running jobs (CI smoke).
       GW2_WORKER_JOBS: ${GW2_WORKER_JOBS:-on}
-      # Optional heartbeat push URL (contains a token; keep it only
-      # in .env). Unset disables the heartbeat.
-      #
       HEARTBEAT_PUSH_URL: ${HEARTBEAT_PUSH_URL:-}
-      # Optional gw2treasures application key for the container/forge
-      # primary source. Unset disables it; sync-wiki job uses it.
       GW2TREASURES_API_KEY: ${GW2TREASURES_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      # No HTTP server in the worker: exit 0 only after this
-      # container's bootstrap + scheduler start (readiness marker),
-      # then while sync-prices succeeded within
-      # 35 min, or during the 45 min startup grace). Docker marks the container unhealthy;
-      # it does not restart it — alerting is the monitor's job.
       test: ["CMD", "node", "worker/index.mjs", "healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 30s
-    # Let an in-flight job finish on stack stop/restart.
     stop_grace_period: 60s
     deploy:
       resources:
         limits:
-          # Solver/materialization headroom (plan: worker >= 1G).
           memory: 2G
-          cpus: "2.0"
 
 volumes:
   db-data:
-    # Stable name regardless of stack directory/project naming, so the
-    # volume is findable for backup/restore.
     name: gw2-tools-db-data
