@@ -33,6 +33,7 @@ import type {
   SearchPage,
   VendorOffer,
 } from "@/lib/types";
+import { optOutOfCache } from "@/server/no-cache";
 
 /**
  * Read-only data access for pages (RSC) and internal API routes.
@@ -63,6 +64,8 @@ const computeMetadataSchema = z
 
 export async function getFreshness(db: Db | null): Promise<Freshness> {
   if (!db) {
+    // No database (e.g. build-time prerender): never cache this.
+    await optOutOfCache();
     return {
       status: "unavailable",
       computedAt: null,
@@ -85,6 +88,8 @@ export async function getFreshness(db: Db | null): Promise<Freshness> {
   const metadata = computeMetadataSchema.safeParse(stateRows[0]?.value);
   const meta = metadata.success ? metadata.data : null;
   if (itemCount === 0) {
+    // Empty catalog (pre-ingestion): don't cache the empty state.
+    await optOutOfCache();
     return {
       status: "empty",
       computedAt: meta?.computedAt ?? null,
