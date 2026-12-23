@@ -56,7 +56,7 @@ export default async function HomePage() {
         </h1>
         <p className="w-full text-muted-foreground">
           Top money-making options by category, updated as trading post prices
-          change. Unofficial fan site, not affiliated with ArenaNet.
+          change.
         </p>
         <FreshnessLine freshness={freshness} />
       </div>
