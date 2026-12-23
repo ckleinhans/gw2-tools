@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { ChevronDown, LoaderCircle } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -133,8 +133,18 @@ export function activeNavGroupId(pathname: string | null): NavGroupId | null {
   );
 }
 
+/** Spinner shown in a nav link while its navigation is pending. */
+function PendingSpinner() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <LoaderCircle aria-hidden className="size-3.5 shrink-0 animate-spin" />
+  );
+}
+
 export function NavLinks() {
   const pathname = usePathname();
+  const router = useRouter();
   // Remember which page the menu was opened on: navigating anywhere,
   // including browser back/forward, then closes it without an effect.
   const [opened, setOpened] = useState<{
@@ -150,6 +160,18 @@ export function NavLinks() {
 
   const currentHref = activeNavHref(pathname);
   const currentGroupId = activeNavGroupId(pathname);
+
+  // Dropdown panels are hidden until opened, so their links never
+  // enter the viewport and Next never prefetches them; the first
+  // click then waits on the full RSC payload. Prefetch the group's
+  // destinations as soon as the button shows intent (hover, focus,
+  // or touch down), before the menu even opens.
+  const prefetchedGroups = useRef(new Set<NavGroupId>());
+  function prefetchGroup(group: NavGroup) {
+    if (prefetchedGroups.current.has(group.id)) return;
+    prefetchedGroups.current.add(group.id);
+    for (const link of group.links) router.prefetch(link.href);
+  }
 
   // Clicking or tapping outside the nav closes it. Opening is click-only,
   // never hover, so touch and keyboard users get the same behavior.
@@ -252,11 +274,13 @@ export function NavLinks() {
             <Link
               key={item.link.href}
               href={item.link.href}
+              prefetch={true}
               aria-current={current ? "page" : undefined}
               onClick={() => setOpenGroupId(null)}
               className={itemClassName(current)}
             >
               {item.link.label}
+              <PendingSpinner />
             </Link>
           );
         }
@@ -279,6 +303,9 @@ export function NavLinks() {
               aria-expanded={open}
               aria-controls={panelId}
               onClick={() => setOpenGroupId(open ? null : group.id)}
+              onPointerEnter={() => prefetchGroup(group)}
+              onPointerDown={() => prefetchGroup(group)}
+              onFocus={() => prefetchGroup(group)}
               onKeyDown={(event) => onButtonKeyDown(event, group.id)}
               className={itemClassName(active || open)}
             >
@@ -320,17 +347,19 @@ export function NavLinks() {
                     <li key={link.href} role="none">
                       <Link
                         href={link.href}
+                        prefetch={true}
                         role="menuitem"
                         aria-current={current ? "page" : undefined}
                         onClick={() => setOpenGroupId(null)}
                         className={cn(
-                          "block rounded-sm px-2.5 py-2 text-sm hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:py-1.5",
+                          "flex items-center gap-1.5 rounded-sm px-2.5 py-2 text-sm hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:py-1.5",
                           current
                             ? "bg-accent font-medium text-foreground"
                             : "text-muted-foreground",
                         )}
                       >
                         {link.label}
+                        <PendingSpinner />
                       </Link>
                     </li>
                   );
