@@ -18,12 +18,7 @@ export function SiteHeader() {
             className="mr-auto flex min-h-11 shrink-0 items-center gap-2 font-semibold sm:mr-0 sm:min-h-0"
           >
             <BrandMark className="size-9 shrink-0" />
-            <span>
-              GW2 Tools{" "}
-              <span className="hidden font-normal text-muted-foreground sm:inline">
-                (unofficial)
-              </span>
-            </span>
+            <span>GW2 Tools</span>
           </Link>
           <SearchBox className="order-3 w-full min-w-0 pb-1 sm:order-none sm:ml-auto sm:max-w-xs sm:pb-0" />
           <AccountMenu />
