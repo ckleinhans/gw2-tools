@@ -8,11 +8,14 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Primary navigation, grouped by what you are trying to do rather than as
- * one long row of tabs. Some destinations land with later work in this
- * stack, so a link may 404 until everything is merged; that is expected.
+ * Primary navigation, grouped by activity: what you are doing in game
+ * rather than one long row of tabs. Events and Guide are plain links;
+ * there is no catch-all group. Short labels keep all six top-level
+ * items on one row at phone widths, full labels return from sm up, and
+ * the full name is always the accessible name.
  */
-export type NavGroupId = "market" | "crafting" | "profit-tools" | "more";
+export type NavGroupId =
+  "trading-post" | "crafting" | "salvage-loot" | "currencies";
 
 export interface NavLink {
   href: string;
@@ -22,57 +25,82 @@ export interface NavLink {
 export interface NavGroup {
   id: NavGroupId;
   label: string;
+  shortLabel: string;
   links: readonly NavLink[];
 }
 
-export const NAV_GROUPS: readonly NavGroup[] = [
+export type NavItem =
+  { kind: "group"; group: NavGroup } | { kind: "link"; link: NavLink };
+
+export const NAV_ITEMS: readonly NavItem[] = [
   {
-    id: "market",
-    label: "Market",
-    links: [
-      { href: "/", label: "Rankings" },
-      { href: "/items", label: "Items" },
-      { href: "/spread", label: "Spread" },
-      { href: "/delta", label: "Delta" },
-      { href: "/velocity", label: "Velocity" },
-    ],
+    kind: "group",
+    group: {
+      id: "trading-post",
+      label: "Trading Post",
+      shortLabel: "Trade",
+      links: [
+        { href: "/", label: "Rankings" },
+        { href: "/items", label: "Items" },
+        { href: "/spread", label: "Spread" },
+        { href: "/delta", label: "Delta" },
+        { href: "/velocity", label: "Velocity" },
+      ],
+    },
   },
   {
-    id: "crafting",
-    label: "Crafting",
-    links: [
-      { href: "/recipes", label: "Recipes" },
-      { href: "/craft", label: "Craft list" },
-      { href: "/craft-everything", label: "Craft everything" },
-      { href: "/daily-crafting", label: "Daily crafting" },
-    ],
+    kind: "group",
+    group: {
+      id: "crafting",
+      label: "Crafting",
+      shortLabel: "Craft",
+      links: [
+        { href: "/recipes", label: "Recipes" },
+        { href: "/craft", label: "Craft list" },
+        { href: "/craft-everything", label: "Craft everything" },
+        { href: "/daily-crafting", label: "Daily crafting" },
+      ],
+    },
   },
   {
-    id: "profit-tools",
-    label: "Profit",
-    links: [
-      { href: "/salvage", label: "Salvage" },
-      { href: "/bags", label: "Bags" },
-      { href: "/forge", label: "Forge" },
-      { href: "/precursor-simulator", label: "Precursor simulator" },
-      { href: "/exchange", label: "Exchange" },
-      { href: "/currencies", label: "Currencies" },
-      { href: "/wizards-vault", label: "Wizard's Vault" },
-    ],
+    kind: "group",
+    group: {
+      id: "salvage-loot",
+      label: "Salvage & Loot",
+      shortLabel: "Loot",
+      links: [
+        { href: "/salvage", label: "Salvage" },
+        { href: "/bags", label: "Bags" },
+        { href: "/forge", label: "Forge" },
+        { href: "/precursor-simulator", label: "Precursor simulator" },
+      ],
+    },
   },
   {
-    id: "more",
-    label: "More",
-    links: [
-      { href: "/events", label: "Events" },
-      { href: "/guide", label: "Guide" },
-    ],
+    kind: "group",
+    group: {
+      id: "currencies",
+      label: "Currencies",
+      shortLabel: "Coins",
+      links: [
+        { href: "/exchange", label: "Exchange" },
+        { href: "/currencies", label: "Currencies" },
+        { href: "/wizards-vault", label: "Wizard's Vault" },
+      ],
+    },
   },
+  { kind: "link", link: { href: "/events", label: "Events" } },
+  { kind: "link", link: { href: "/guide", label: "Guide" } },
 ];
 
-/** Every destination as a flat list, in grouped order. */
-export const NAV_LINKS: readonly NavLink[] = NAV_GROUPS.flatMap(
-  (group) => group.links,
+/** The dropdown groups, in nav order. */
+export const NAV_GROUPS: readonly NavGroup[] = NAV_ITEMS.flatMap((item) =>
+  item.kind === "group" ? [item.group] : [],
+);
+
+/** Every destination as a flat list, in nav order. */
+export const NAV_LINKS: readonly NavLink[] = NAV_ITEMS.flatMap((item) =>
+  item.kind === "group" ? item.group.links : [item.link],
 );
 
 /**
@@ -196,11 +224,20 @@ export function NavLinks() {
     links[next]?.focus();
   }
 
+  // Compact on phones so all six items fit one row at 360px without
+  // scrolling: short labels, 13px text, tight padding. From sm up the
+  // full labels and roomier padding return.
+  const itemClassName = (active: boolean) =>
+    cn(
+      "inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-1.5 text-[13px] font-medium hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-1 sm:px-2.5 sm:text-sm",
+      active ? "bg-accent text-foreground" : "text-muted-foreground",
+    );
+
   return (
     <nav
       ref={navRef}
       aria-label="Primary"
-      className="relative flex flex-nowrap items-center gap-0.5 pb-1 sm:gap-1"
+      className="relative flex flex-nowrap items-center justify-between gap-0.5 pb-1 sm:justify-start sm:gap-1"
       onBlur={(event) => {
         // Tabbing away from the nav entirely closes any open menu.
         if (!event.currentTarget.contains(event.relatedTarget as Node)) {
@@ -208,12 +245,27 @@ export function NavLinks() {
         }
       }}
     >
-      {NAV_GROUPS.map((group, groupIndex) => {
+      {NAV_ITEMS.map((item, itemIndex) => {
+        if (item.kind === "link") {
+          const current = item.link.href === currentHref;
+          return (
+            <Link
+              key={item.link.href}
+              href={item.link.href}
+              aria-current={current ? "page" : undefined}
+              onClick={() => setOpenGroupId(null)}
+              className={itemClassName(current)}
+            >
+              {item.link.label}
+            </Link>
+          );
+        }
+        const group = item.group;
         const open = openGroupId === group.id;
         const active = currentGroupId === group.id;
         const panelId = `nav-panel-${group.id}`;
         // Right-hand groups open leftwards so the panel stays on screen.
-        const alignRight = groupIndex >= NAV_GROUPS.length - 2;
+        const alignRight = itemIndex >= 2;
         return (
           <div key={group.id} className="sm:relative">
             <button
@@ -222,23 +274,24 @@ export function NavLinks() {
                 else buttonRefs.current.delete(group.id);
               }}
               type="button"
+              aria-label={group.label}
               aria-haspopup="true"
               aria-expanded={open}
               aria-controls={panelId}
               onClick={() => setOpenGroupId(open ? null : group.id)}
               onKeyDown={(event) => onButtonKeyDown(event, group.id)}
-              className={cn(
-                "inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-medium sm:gap-1 sm:px-2.5 sm:text-sm hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                active || open
-                  ? "bg-accent text-foreground"
-                  : "text-muted-foreground",
-              )}
+              className={itemClassName(active || open)}
             >
-              {group.label}
+              <span aria-hidden className="sm:hidden">
+                {group.shortLabel}
+              </span>
+              <span aria-hidden className="hidden sm:inline">
+                {group.label}
+              </span>
               <ChevronDown
                 aria-hidden
                 className={cn(
-                  "size-3.5 transition-transform",
+                  "size-3 transition-transform sm:size-3.5",
                   open && "rotate-180",
                 )}
               />

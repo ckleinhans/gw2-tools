@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
 
 import {
   NAV_GROUPS,
+  NAV_ITEMS,
   NAV_LINKS,
   NavLinks,
   activeNavGroupId,
@@ -18,13 +19,19 @@ import {
 describe("grouped nav structure", () => {
   it("groups every destination under the expected heading", () => {
     expect(
-      NAV_GROUPS.map((group) => [
-        group.label,
-        group.links.map((link) => [link.label, link.href]),
-      ]),
+      NAV_ITEMS.map((item) =>
+        item.kind === "group"
+          ? [
+              item.group.label,
+              item.group.shortLabel,
+              item.group.links.map((link) => [link.label, link.href]),
+            ]
+          : ["link", item.link.label, item.link.href],
+      ),
     ).toEqual([
       [
-        "Market",
+        "Trading Post",
+        "Trade",
         [
           ["Rankings", "/"],
           ["Items", "/items"],
@@ -35,6 +42,7 @@ describe("grouped nav structure", () => {
       ],
       [
         "Crafting",
+        "Craft",
         [
           ["Recipes", "/recipes"],
           ["Craft list", "/craft"],
@@ -43,24 +51,26 @@ describe("grouped nav structure", () => {
         ],
       ],
       [
-        "Profit",
+        "Salvage & Loot",
+        "Loot",
         [
           ["Salvage", "/salvage"],
           ["Bags", "/bags"],
           ["Forge", "/forge"],
           ["Precursor simulator", "/precursor-simulator"],
+        ],
+      ],
+      [
+        "Currencies",
+        "Coins",
+        [
           ["Exchange", "/exchange"],
           ["Currencies", "/currencies"],
           ["Wizard's Vault", "/wizards-vault"],
         ],
       ],
-      [
-        "More",
-        [
-          ["Events", "/events"],
-          ["Guide", "/guide"],
-        ],
-      ],
+      ["link", "Events", "/events"],
+      ["link", "Guide", "/guide"],
     ]);
   });
 
@@ -89,16 +99,16 @@ describe("grouped nav structure", () => {
 describe("active nav matching", () => {
   it("matches the home page only exactly", () => {
     expect(activeNavHref("/")).toBe("/");
-    expect(activeNavGroupId("/")).toBe("market");
+    expect(activeNavGroupId("/")).toBe("trading-post");
   });
 
   it("matches nested pages to their section", () => {
     expect(activeNavHref("/items/19683-iron-ingot")).toBe("/items");
-    expect(activeNavGroupId("/items/19683-iron-ingot")).toBe("market");
+    expect(activeNavGroupId("/items/19683-iron-ingot")).toBe("trading-post");
     expect(activeNavHref("/velocity")).toBe("/velocity");
     expect(activeNavGroupId("/daily-crafting")).toBe("crafting");
-    expect(activeNavGroupId("/wizards-vault")).toBe("profit-tools");
-    expect(activeNavGroupId("/events")).toBe("more");
+    expect(activeNavGroupId("/wizards-vault")).toBe("currencies");
+    expect(activeNavGroupId("/events")).toBeNull();
   });
 
   it("leaves account pages to the header account button", () => {
@@ -123,7 +133,11 @@ describe("grouped nav rendering", () => {
     pathname.current = "/";
     const html = renderToString(<NavLinks />);
     for (const group of NAV_GROUPS) {
-      expect(html).toContain(group.label);
+      // React escapes & in markup ("Salvage &amp; Loot").
+      const escaped = group.label.replaceAll("&", "&amp;");
+      expect(html).toContain(escaped);
+      expect(html).toContain(group.shortLabel);
+      expect(html).toContain(`aria-label="${escaped}"`);
       expect(html).toContain(`aria-controls="nav-panel-${group.id}"`);
     }
     expect(html.match(/aria-haspopup="true"/g)).toHaveLength(NAV_GROUPS.length);
@@ -144,15 +158,15 @@ describe("grouped nav rendering", () => {
     const html = renderToString(<NavLinks />);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(html).toContain('href="/wizards-vault"');
-    // The Profit group button carries the active styling.
+    // The Currencies group button carries the active styling.
     const profitButton = html.match(
-      /<button[^>]*aria-controls="nav-panel-profit-tools"[^>]*>/,
+      /<button[^>]*aria-controls="nav-panel-currencies"[^>]*>/,
     )?.[0];
     expect(profitButton).toMatch(/\sbg-accent\s/);
-    const marketButton = html.match(
-      /<button[^>]*aria-controls="nav-panel-market"[^>]*>/,
+    const tradingButton = html.match(
+      /<button[^>]*aria-controls="nav-panel-trading-post"[^>]*>/,
     )?.[0];
-    expect(marketButton).not.toMatch(/\sbg-accent\s/);
+    expect(tradingButton).not.toMatch(/\sbg-accent\s/);
   });
 
   it("uses a full-width panel on small screens", () => {
@@ -161,5 +175,10 @@ describe("grouped nav rendering", () => {
     expect(html).toContain("inset-x-0");
     expect(html).toContain("sm:inset-x-auto");
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    // Events is a plain link now: it carries the current-page marking
+    // and active styling itself, with no group button highlighted.
+    const eventsLink = html.match(/<a[^>]*href="\/events"[^>]*>/)?.[0];
+    expect(eventsLink).toContain('aria-current="page"');
+    expect(eventsLink).toMatch(/\sbg-accent\s/);
   });
 });
