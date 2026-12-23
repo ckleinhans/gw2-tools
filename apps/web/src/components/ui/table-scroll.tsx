@@ -1,0 +1,51 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
+
+/**
+ * Table scroll wrapper. On desktop the table scrolls inside a capped
+ * region. On mobile there is no inner vertical scroll (the page scrolls
+ * as one), and a sticky header row only sticks to the viewport when the
+ * wrapper is not a scroll container: overflow-x-auto silently breaks
+ * position: sticky for the header. So when the table fits the wrapper
+ * width, the wrapper clips instead of scrolling and the header sticks
+ * under the site header. Wide tables keep horizontal scrolling (and no
+ * sticky header on mobile) rather than clipping columns away.
+ */
+export function TableScroll({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fits, setFits] = useState(false);
+
+  useEffect(() => {
+    const wrapper = ref.current;
+    const table = wrapper?.querySelector("table");
+    if (!wrapper || !table) return;
+    const measure = () => setFits(table.scrollWidth <= wrapper.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrapper);
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        "scrollbar-thin w-full max-w-full overscroll-x-contain sm:max-h-[70svh] sm:overflow-auto sm:overscroll-contain",
+        fits ? "overflow-x-clip" : "overflow-x-auto",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}

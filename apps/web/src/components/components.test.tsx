@@ -353,7 +353,10 @@ describe("mobile-friendly layout", () => {
     expect(html).toContain("scrollbar-thin");
     expect(html).toContain("max-w-full");
     expect(html).toContain("min-w-[48rem]");
-    expect(html).toContain("sm:sticky sm:top-0");
+    // Header row sticks below the site header on mobile, to the top of
+    // the capped scroll region on desktop.
+    expect(html).toContain("sticky top-[var(--site-header-height)]");
+    expect(html).toContain("sm:top-0");
   });
 
   it("keeps the rankings item column pinned while prices scroll", () => {

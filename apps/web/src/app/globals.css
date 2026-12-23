@@ -7,6 +7,10 @@
  * are owned source in the shadcn style; see components.json.
  */
 :root {
+  /* Sticky table headers offset below the sticky site header on
+     mobile. Measured at runtime by SiteHeaderHeight; this is the
+     pre-hydration fallback (logo + search + nav rows). */
+  --site-header-height: 9.25rem;
   /* Light mode: warm parchment page, lighter cream cards, ink text. */
   --radius: 0.625rem;
   --background: oklch(0.93 0.03 85);

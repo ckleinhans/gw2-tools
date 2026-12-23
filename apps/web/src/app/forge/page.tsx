@@ -13,7 +13,8 @@ import {
   Pagination,
   ToolHeader,
   listCellClassName,
-  nameCellClassName,
+  stickyFirstHeadClassName,
+  stickyNameCellClassName,
   selectClassName,
 } from "@/components/tool-ui";
 import { Input } from "@/components/ui/input";
@@ -151,11 +152,13 @@ export default async function ForgePage({
           />
         ) : (
           <>
-            <div className="overflow-hidden rounded-xl border">
+            <div className="overflow-clip rounded-xl border">
               <Table className="min-w-[48rem]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Output</TableHead>
+                    <TableHead className={stickyFirstHeadClassName}>
+                      Output
+                    </TableHead>
                     <TableHead>Ingredients (per batch)</TableHead>
                     <TableHead className="text-right">Batch cost</TableHead>
                     <TableHead className="text-right">Sell value</TableHead>
@@ -165,7 +168,7 @@ export default async function ForgePage({
                 <TableBody>
                   {page.rows.map((row) => (
                     <TableRow key={row.forgeRecipeId}>
-                      <TableCell className={nameCellClassName}>
+                      <TableCell className={stickyNameCellClassName}>
                         <div className="flex flex-wrap items-center gap-2">
                           <ItemLink
                             id={row.outputItemId}

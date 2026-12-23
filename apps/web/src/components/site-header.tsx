@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AccountMenu } from "@/components/account-menu";
 import { BrandMark } from "@/components/brand-mark";
 import { NavLinks } from "@/components/nav-links";
+import { SiteHeaderHeight } from "@/components/site-header-height";
 import { SearchBox } from "@/components/search-box";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -12,7 +13,11 @@ export function SiteHeader() {
   // its bottom toolbar expands and collapses during scroll,
   // ghosting the content under them.
   return (
-    <header className="sticky top-0 z-40 transform-gpu border-b bg-background">
+    <header
+      data-site-header
+      className="sticky top-0 z-40 transform-gpu border-b bg-background"
+    >
+      <SiteHeaderHeight />
       <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-1 px-3 pt-2 sm:px-4">
         {/* On phones the search drops to its own full-width row
             below the logo instead of squeezing next to it. */}

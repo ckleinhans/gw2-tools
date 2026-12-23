@@ -412,7 +412,7 @@ export function EventTimers({
           >
             {category}
           </h2>
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-clip rounded-xl border">
             <Table>
               <TableHeader>
                 <TableRow>

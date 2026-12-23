@@ -5,6 +5,7 @@ import type {
   ThHTMLAttributes,
 } from "react";
 
+import { TableScroll } from "@/components/ui/table-scroll";
 import { cn } from "@/lib/utils";
 
 export function Table({
@@ -12,12 +13,12 @@ export function Table({
   ...props
 }: TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="scrollbar-thin w-full max-w-full overflow-x-auto overscroll-x-contain sm:max-h-[70svh] sm:overflow-auto sm:overscroll-contain">
+    <TableScroll>
       <table
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-    </div>
+    </TableScroll>
   );
 }
 
@@ -25,6 +26,8 @@ export function TableHeader({
   className,
   ...props
 }: HTMLAttributes<HTMLTableSectionElement>) {
+  // Not sticky on mobile: the th cells stick on their own, and sticky
+  // on both thead and th stacks their offsets.
   return (
     <thead
       className={cn("sm:sticky sm:top-0 sm:z-20 [&_tr]:border-b", className)}
@@ -48,7 +51,12 @@ export function TableRow({
 }: HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr
-      className={cn("border-b transition-colors hover:bg-muted/50", className)}
+      // No hover transition on mobile: it repaints rows during touch
+      // scroll and contributes to iOS ghosting on long tables.
+      className={cn(
+        "border-b sm:transition-colors sm:hover:bg-muted/50",
+        className,
+      )}
       {...props}
     />
   );
@@ -61,7 +69,10 @@ export function TableHead({
   return (
     <th
       className={cn(
-        "h-10 sm:sticky sm:top-0 sm:z-20 whitespace-nowrap bg-card px-2 text-left align-middle font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] sm:h-9 sm:px-3",
+        // Solid bg + own compositing layer, like the site header, so
+        // iOS Safari repaints the stuck row cleanly while its toolbar
+        // expands and collapses.
+        "sticky top-[var(--site-header-height)] z-20 h-10 transform-gpu whitespace-nowrap bg-card px-2 text-left align-middle font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] sm:top-0 sm:h-9 sm:px-3",
         className,
       )}
       {...props}
