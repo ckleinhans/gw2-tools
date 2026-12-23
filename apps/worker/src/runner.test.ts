@@ -13,13 +13,16 @@ import {
 describe("runJob", () => {
   it("records success with rows/details and staleness state", async () => {
     const db = await freshDb();
+    const logs: string[] = [];
     const outcome = await runJob(
       "sync-items",
       async () => ({ rowsProcessed: 7, details: { mode: "full" } }),
-      fakeContext(db),
+      fakeContext(db, { log: (message) => logs.push(message) }),
       {},
       grantingLock,
     );
+    // Start line first, so a long run is visible before it finishes.
+    expect(logs).toEqual(["job sync-items start", "job sync-items success"]);
     expect(outcome).toMatchObject({ status: "success", rowsProcessed: 7 });
     const runs = await db.select().from(jobRuns);
     expect(runs).toHaveLength(1);

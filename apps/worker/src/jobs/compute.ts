@@ -2,6 +2,7 @@ import { computedCosts, frontPageRankings, type Db } from "@gw2-tools/db";
 import { inArray } from "drizzle-orm";
 
 import { chunk, setAppState, type JobFn } from "../context.js";
+import { phaseLogger } from "./pipeline.js";
 import { loadCatalog } from "../compute/catalog.js";
 import {
   EV_CATEGORIES,
@@ -95,16 +96,31 @@ export type ComputeScope = "costs" | "ev" | "front-page" | "all";
  * Scopes share the snapshot/prepare machinery; `compute-all` runs
  * every scope from one snapshot in one replace transaction.
  */
+const SCOPE_JOB_NAMES: Record<ComputeScope, string> = {
+  costs: "compute-costs",
+  ev: "compute-salvage",
+  "front-page": "compute-front-page",
+  all: "compute-all",
+};
+
 async function runCompute(
   ctx: Parameters<JobFn>[0],
   scope: ComputeScope,
 ): Promise<{ rowsProcessed: number; details: Record<string, unknown> }> {
+  const progress = phaseLogger(ctx, SCOPE_JOB_NAMES[scope]);
+  progress("snapshot-load-start", { scope });
   const snapshot = await loadCatalog(ctx.db, ctx.now(), {
     includeEvData: scope === "ev" || scope === "all",
     includeDeltaHistory: scope === "front-page" || scope === "all",
   });
+  progress("snapshot-loaded", {
+    items: snapshot.itemIds.length,
+    containerDrops: snapshot.containerDrops.length,
+    salvageEntries: snapshot.salvageEntries.length,
+  });
   const computedAt = ctx.now();
   const prepared = prepareCompute(snapshot, computedAt);
+  progress("prepared");
 
   let costRows: ComputedCostRow[] | undefined;
   let rankingRows: RankingRow[] | undefined;
@@ -151,6 +167,11 @@ async function runCompute(
     };
   }
 
+  progress("materialized", { counts });
+  progress("write-start", {
+    computedCostRows: costRows?.length ?? 0,
+    rankingRows: rankingRows?.length ?? 0,
+  });
   await replaceMaterialization(ctx.db, {
     ...(costRows !== undefined ? { computedCostRows: costRows } : {}),
     ...(rankingCategories !== undefined
@@ -165,6 +186,7 @@ async function runCompute(
     metadata: computeMetadata(prepared, counts),
     computedAt,
   });
+  progress("write-complete");
   return {
     rowsProcessed: (costRows?.length ?? 0) + (rankingRows?.length ?? 0),
     details: { ...computeDetails(prepared, counts), ...extraDetails },

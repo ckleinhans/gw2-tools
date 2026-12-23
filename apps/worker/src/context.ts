@@ -58,10 +58,23 @@ export interface TreasuresLike {
   >;
 }
 
+/** Pagination progress reported by the wiki SMW client per page. */
+export interface WikiAskProgress {
+  /** Pages successfully fetched so far. */
+  pages: number;
+  /** Result entries accumulated so far. */
+  rows: number;
+  /** Current page size (halves on SMW 503s). */
+  pageSize: number;
+}
+
 /** Structural subset of the wiki SMW client used by `sync-wiki`. */
 export interface WikiLike {
   /** Run one `action=ask` query, following SMW pagination to the end. */
-  askAll(query: string): Promise<unknown[]>;
+  askAll(
+    query: string,
+    onProgress?: (progress: WikiAskProgress) => void,
+  ): Promise<unknown[]>;
 }
 
 export interface JobContext {

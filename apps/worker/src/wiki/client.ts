@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { WikiLike } from "../context.js";
+import type { WikiAskProgress, WikiLike } from "../context.js";
 
 /**
  * Guild Wars 2 Wiki Semantic MediaWiki client (`api.php?action=ask`).
@@ -78,11 +78,15 @@ export class WikiSmwClient implements WikiLike {
    * Returns the flattened result entries. Throws on any HTTP, timeout,
    * or shape failure — callers keep previously ingested data.
    */
-  async askAll(query: string): Promise<WikiAskEntry[]> {
+  async askAll(
+    query: string,
+    onProgress?: (progress: WikiAskProgress) => void,
+  ): Promise<WikiAskEntry[]> {
     const entries: WikiAskEntry[] = [];
     const seenTitles = new Set<string>();
     let offset = 0;
     let pageSize = this.#pageSize;
+    let pagesFetched = 0;
     for (let page = 0; page < this.#maxPages; page++) {
       const pagedQuery = `${query}|limit=${pageSize}|offset=${offset}`;
       let body: unknown;
@@ -121,6 +125,8 @@ export class WikiSmwClient implements WikiLike {
       }
       for (const entry of pageEntries) seenTitles.add(entry.fulltext);
       entries.push(...pageEntries);
+      pagesFetched++;
+      onProgress?.({ pages: pagesFetched, rows: entries.length, pageSize });
       const continueOffset = parsed.data["query-continue-offset"];
       if (continueOffset !== undefined) {
         offset = continueOffset;

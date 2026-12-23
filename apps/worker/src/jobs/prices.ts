@@ -61,7 +61,12 @@ export function makeSyncPrices(trigger?: TriggerJob): JobFn {
       cursor + chunkSize >= allIds.length ? 0 : cursor + chunkSize;
 
     const progress = new ProgressReporter(ctx, "sync-prices", slice.length);
+    progress.start({ totalIds: allIds.length, cursor, nextCursor });
     const { items: fetched, missingIds } = await ctx.api.prices(slice);
+    progress.phase("fetched", {
+      fetched: fetched.length,
+      missing: missingIds.length,
+    });
     const knownRows =
       fetched.length === 0
         ? []
@@ -87,6 +92,7 @@ export function makeSyncPrices(trigger?: TriggerJob): JobFn {
         ? { price: detail.unit_price, quantity: detail.quantity }
         : { price: null, quantity: null };
 
+    progress.phase("write-start", { usable: usable.length });
     await ctx.db.transaction(async (tx) => {
       for (const batch of chunk(usable, UPSERT_BATCH)) {
         if (batch.length === 0) continue;

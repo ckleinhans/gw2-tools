@@ -1,6 +1,7 @@
 import { exchangeRates } from "@gw2-tools/db";
 
 import type { JobFn } from "../context.js";
+import { phaseLogger } from "./pipeline.js";
 
 /**
  * Fixed quote sizes. The exchange rate is quantity-dependent (the API
@@ -18,6 +19,7 @@ export const EXCHANGE_COINS_QUANTITY = 1_000_000; // 100 gold in copper
  * copper for `gold_to_gems`); `coins_per_gem` is the API's rate.
  */
 export const syncExchange: JobFn = async (ctx) => {
+  const progress = phaseLogger(ctx, "sync-exchange");
   const [gemsToCoins, coinsToGems] = await Promise.all([
     ctx.api.gemsToCoins(EXCHANGE_GEMS_QUANTITY),
     ctx.api.coinsToGems(EXCHANGE_COINS_QUANTITY),
@@ -32,6 +34,7 @@ export const syncExchange: JobFn = async (ctx) => {
       );
     }
   }
+  progress("quotes-fetched");
   const now = ctx.now();
   await ctx.db.insert(exchangeRates).values([
     {

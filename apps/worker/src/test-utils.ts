@@ -123,10 +123,14 @@ export function bulk<T extends { id: number }>(all: T[]) {
 
 export function fakeWiki(byQueryFragment: Record<string, unknown[]>): WikiLike {
   return {
-    askAll: async (query: string) => {
+    askAll: async (query: string, onProgress) => {
       for (const [fragment, entries] of Object.entries(byQueryFragment)) {
-        if (query.includes(fragment)) return entries;
+        if (query.includes(fragment)) {
+          onProgress?.({ pages: 1, rows: entries.length, pageSize: 100 });
+          return entries;
+        }
       }
+      onProgress?.({ pages: 1, rows: 0, pageSize: 100 });
       return [];
     },
   };

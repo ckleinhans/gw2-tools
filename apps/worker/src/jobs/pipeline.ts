@@ -54,10 +54,28 @@ export async function pipelined<B, F>(
 }
 
 /**
+ * Phase logger for jobs without a row total: `job <name> progress`
+ * lines with `phase` and `elapsedMs`, so a long run shows where it
+ * is instead of going silent between the runner's start/success
+ * lines. Same message/fields convention as ProgressReporter.
+ */
+export function phaseLogger(ctx: JobContext, job: string) {
+  const startedMs = ctx.now().getTime();
+  return (phase: string, fields: Record<string, unknown> = {}) =>
+    ctx.log(`job ${job} progress`, {
+      job,
+      phase,
+      elapsedMs: Math.max(0, ctx.now().getTime() - startedMs),
+      ...fields,
+    });
+}
+
+/**
  * Periodic structured progress logs for long syncs, so a multi-minute
  * run is observable in `docker compose logs` instead of silent until
- * the runner's success line. Logs when `everyRows` more rows have
- * been processed, and once at completion. Fields follow the runner's
+ * the runner's success line. Logs at start (via `start()`), when
+ * `everyRows` more rows have been processed or 10s have passed since
+ * the last log, and once at completion. Fields follow the runner's
  * convention (`job`, `rowsProcessed`, plus `totalRows`, `percent`,
  * `elapsedMs`).
  */
@@ -69,6 +87,7 @@ export class ProgressReporter {
   readonly #startedMs: number;
   #processed = 0;
   #nextLogAt: number;
+  #lastLogMs: number;
 
   constructor(
     ctx: JobContext,
@@ -82,13 +101,26 @@ export class ProgressReporter {
     this.#everyRows = everyRows;
     this.#startedMs = ctx.now().getTime();
     this.#nextLogAt = everyRows;
+    this.#lastLogMs = this.#startedMs;
+  }
+
+  /** Log the run's total up front, before the first batch fetch. */
+  start(fields: Record<string, unknown> = {}): void {
+    this.#log("start", fields);
+  }
+
+  /** Log a named phase transition with current row counts. */
+  phase(phase: string, fields: Record<string, unknown> = {}): void {
+    this.#log(phase, fields);
   }
 
   /** Record `rows` more processed rows; logs if a threshold crossed. */
   advance(rows: number): void {
     this.#processed += rows;
+    const nowMs = this.#ctx.now().getTime();
     if (
       this.#processed >= this.#nextLogAt ||
+      nowMs - this.#lastLogMs >= 10_000 ||
       (this.#totalRows > 0 && this.#processed >= this.#totalRows)
     ) {
       this.#log();
@@ -102,9 +134,11 @@ export class ProgressReporter {
     return this.#processed;
   }
 
-  #log(): void {
+  #log(phase?: string, fields: Record<string, unknown> = {}): void {
+    this.#lastLogMs = this.#ctx.now().getTime();
     this.#ctx.log(`job ${this.#job} progress`, {
       job: this.#job,
+      ...(phase ? { phase } : {}),
       rowsProcessed: this.#processed,
       totalRows: this.#totalRows,
       percent:
@@ -112,6 +146,7 @@ export class ProgressReporter {
           ? Math.round((this.#processed / this.#totalRows) * 100)
           : 100,
       elapsedMs: Math.max(0, this.#ctx.now().getTime() - this.#startedMs),
+      ...fields,
     });
   }
 }
