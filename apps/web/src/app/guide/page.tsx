@@ -187,11 +187,11 @@ export default async function GuidePage() {
           measured drop yields come from the wiki. A contents list only says
           what can drop, not how often, so it is never turned into an expected
           value by itself — bag and salvage figures are priced from measured
-          average yields instead. Operators can also import curated yield
-          files they have the rights to use; every bags/salvage row names its
-          sources. Farming benchmarks from the [fast] Farming Community, Peu
-          Research Center, and True Farming are useful external cross-checks,
-          but their data is not imported here. Item icons are hotlinked from
+          average yields instead. Operators can also import curated yield files
+          they have the rights to use; every bags/salvage row names its sources.
+          Farming benchmarks from the [fast] Farming Community, Peu Research
+          Center, and True Farming are useful external cross-checks, but their
+          data is not imported here. Item icons are hotlinked from
           ArenaNet&apos;s render CDN; no game assets are bundled with this site.
         </p>
         <WikiAttribution />
