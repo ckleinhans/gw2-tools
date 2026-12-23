@@ -108,14 +108,15 @@ export default async function SalvagePage({
         freshness={freshness}
       />
 
-      <NoteCallout title="Salvage rates are not loaded yet">
-        <p>
-          The salvage rates have not been loaded yet, so this table is empty for
-          now. The page is built and ready. It just needs the drop-rate data,
-          and showing made-up numbers in the meantime would be worse than
-          showing nothing.
-        </p>
-      </NoteCallout>
+      {page.datasetEmpty && (
+        <NoteCallout title="Salvage rates are not loaded yet">
+          <p>
+            No salvage yield data has been imported yet, so this table is empty
+            for now. Showing made-up numbers in the meantime would be worse than
+            showing nothing.
+          </p>
+        </NoteCallout>
+      )}
 
       <FilterForm action="/salvage" label="Salvage filters">
         <FilterField
@@ -215,7 +216,8 @@ export default async function SalvagePage({
                         </span>
                       )}
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        source: {row.source}
+                        sources: {row.source} · {row.confidence} confidence
+                        {row.stale ? " · stale yields" : ""}
                       </p>
                       {row.note && (
                         <p className="mt-0.5 text-xs text-muted-foreground">

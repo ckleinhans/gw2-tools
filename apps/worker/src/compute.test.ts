@@ -578,6 +578,64 @@ describe("compute-salvage (EV rankings)", () => {
     expect(byCategory.get("spread-profit")?.metric).toBe(10);
   });
 
+  it("resolves duplicate yield sources instead of double-counting", async () => {
+    const db = await freshDb();
+    await seedFixtureCatalog(db);
+    // Same drops/results as the fixture, from a second source with
+    // the same values: EV must stay at the single-source numbers.
+    await db.insert(containerDrops).values([
+      {
+        containerItemId: 10,
+        dropItemId: 2,
+        averageCount: 0.5,
+        sampleSize: 2000,
+        source: "curated-2026",
+        observedAt: new Date("2026-07-01T00:00:00.000Z"),
+      },
+      {
+        containerItemId: 10,
+        dropItemId: 1,
+        averageCount: 2,
+        sampleSize: 2000,
+        source: "curated-2026",
+        observedAt: new Date("2026-07-01T00:00:00.000Z"),
+      },
+      {
+        containerItemId: 10,
+        currencyId: "karma",
+        averageCount: 10,
+        sampleSize: 2000,
+        source: "curated-2026",
+        observedAt: new Date("2026-07-01T00:00:00.000Z"),
+      },
+    ]);
+    await db.insert(salvageEntries).values([
+      {
+        itemId: 11,
+        kitItemId: 20,
+        resultItemId: 12,
+        averageCount: 0.9,
+        sampleSize: 2000,
+        source: "curated-2026",
+        observedAt: new Date("2026-07-01T00:00:00.000Z"),
+      },
+      {
+        itemId: 11,
+        kitItemId: 20,
+        resultItemId: 1,
+        averageCount: 1,
+        sampleSize: 2000,
+        source: "curated-2026",
+        observedAt: new Date("2026-07-01T00:00:00.000Z"),
+      },
+    ]);
+    await computeSalvage(fakeContext(db, { now: () => NOW }), {});
+    const rows = await db.select().from(frontPageRankings);
+    const byCategory = new Map(rows.map((row) => [row.category, row]));
+    expect(byCategory.get("container-profit")?.metric).toBeCloseTo(177.1, 6);
+    expect(byCategory.get("salvage-profit")?.metric).toBeCloseTo(63.796, 6);
+  });
+
   it("expands generic salvage, excludes unpriced/unknown-kit groups", async () => {
     const db = await freshDb();
     await seedFixtureCatalog(db);

@@ -29,6 +29,13 @@
       "when": 1797889415012,
       "tag": "0003_charming_the_twelve",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797922590981,
+      "tag": "0004_next_living_mummy",
+      "breakpoints": true
     }
   ]
 }

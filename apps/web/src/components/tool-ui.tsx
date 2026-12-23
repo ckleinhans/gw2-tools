@@ -326,7 +326,8 @@ export function DropsDetails({ drops }: { drops: DropDetail[] }) {
               (<Money copper={drop.valueCopper} />
               {drop.sampleSize !== null &&
                 `, n=${formatCount(drop.sampleSize)}`}
-              )
+              {`, ${drop.source}, ${drop.confidence} confidence`}
+              {drop.stale ? ", stale" : ""})
             </span>
           </li>
         ))}

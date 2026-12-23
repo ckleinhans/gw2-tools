@@ -10,6 +10,7 @@ import {
 } from "@gw2-tools/core";
 import {
   appState,
+  containerContents,
   containerDrops,
   currencies,
   exchangeRates,
@@ -82,6 +83,18 @@ export interface ContainerDropRow {
   averageCount: number;
   sampleSize: number | null;
   source: string;
+  observedAt: Date | null;
+  method: string | null;
+}
+
+export interface ContainerContentRow {
+  containerItemId: number;
+  dropItemId: number | null;
+  currencyId: string | null;
+  chance: string;
+  quantityMin: number;
+  quantityMax: number;
+  source: string;
 }
 
 export interface SalvageEntryRow {
@@ -94,6 +107,8 @@ export interface SalvageEntryRow {
   averageCount: number;
   sampleSize: number | null;
   source: string;
+  observedAt: Date | null;
+  method: string | null;
 }
 
 export interface InvalidRow {
@@ -127,6 +142,7 @@ export interface CatalogSnapshot {
   /** Valid vendor offers with their DB ids (for valuation labels). */
   vendorOfferRows: readonly { id: number; offer: VendorOffer }[];
   containerDrops: readonly ContainerDropRow[];
+  containerContents: readonly ContainerContentRow[];
   salvageEntries: readonly SalvageEntryRow[];
   exchangeRecipes: readonly ParsedExchangeRecipe[];
   /** Latest quote per pair (`gems_to_gold`, `gold_to_gems`). */
@@ -523,6 +539,7 @@ export async function loadCatalog(
       }
 
       let containerDropRows: ContainerDropRow[] = [];
+      let containerContentRows: ContainerContentRow[] = [];
       let salvageEntryRows: SalvageEntryRow[] = [];
       if (options.includeEvData) {
         containerDropRows = await tx
@@ -541,6 +558,10 @@ export async function loadCatalog(
             diagnostics.invalidContainerDropIds.push(row.id);
           }
         }
+        containerContentRows = await tx
+          .select()
+          .from(containerContents)
+          .orderBy(asc(containerContents.id));
         salvageEntryRows = await tx
           .select()
           .from(salvageEntries)
@@ -618,6 +639,7 @@ export async function loadCatalog(
         },
         vendorOfferRows,
         containerDrops: containerDropRows,
+        containerContents: containerContentRows,
         salvageEntries: salvageEntryRows,
         exchangeRecipes: parsedExchangeRecipes,
         exchangeQuotes,

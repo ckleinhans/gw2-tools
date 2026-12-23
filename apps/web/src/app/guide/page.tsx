@@ -123,7 +123,11 @@ export default async function GuidePage() {
           with real variance: a profitable-on-average bag still loses money on
           most single openings if its value sits in a rare drop. Sample sizes
           are shown where research reported them; small samples mean noisy
-          averages.
+          averages. When several sources describe the same drop, they resolve to
+          one canonical yield — larger, newer samples win — instead of being
+          added together. Guaranteed container contents with an exact quantity
+          count as yields; chance contents without measured rates only flag the
+          row as partial, since their odds are unknown.
         </p>
         <p>
           Drops that cannot be priced make a row “partial” and suppress its
@@ -155,9 +159,9 @@ export default async function GuidePage() {
       <Section id="gaps" title="Known data gaps">
         <ul className="list-disc flex-col gap-1 pl-5">
           <li>
-            Salvage yield research and curated exchange recipes have not been
-            imported yet; those pages say so instead of showing invented
-            numbers.
+            Salvage yields depend on research or operator-imported curated data;
+            where none is loaded, the page says so instead of showing invented
+            numbers. Curated exchange recipes have not been imported yet.
           </li>
           <li>
             Chance-outcome forge tables (precursor gambles) have no schema
@@ -183,8 +187,12 @@ export default async function GuidePage() {
           measured drop yields come from the wiki. A contents list only says
           what can drop, not how often, so it is never turned into an expected
           value by itself — bag and salvage figures are priced from measured
-          average yields instead. Item icons are hotlinked from ArenaNet&apos;s
-          render CDN; no game assets are bundled with this site.
+          average yields instead. Operators can also import curated yield files
+          they have the rights to use; every bags/salvage row names its sources.
+          Farming benchmarks from the [fast] Farming Community, Peu Research
+          Center, and True Farming are useful external cross-checks, but their
+          data is not imported here. Item icons are hotlinked from
+          ArenaNet&apos;s render CDN; no game assets are bundled with this site.
         </p>
         <WikiAttribution />
         <p>

@@ -1,0 +1,29 @@
+{
+  "containerDrops": [
+    {
+      "averageCount": 0.25,
+      "containerItemId": 900001,
+      "dropItemId": 900002,
+      "sampleSize": 400
+    },
+    {
+      "averageCount": 12.5,
+      "containerName": "Example Container (fake)",
+      "currencyId": "karma",
+      "sampleSize": 400
+    }
+  ],
+  "method": "synthetic example data, not real yields",
+  "observedAt": "2026-01-01",
+  "salvageEntries": [
+    {
+      "averageCount": 0.9,
+      "itemType": "Armor",
+      "kitItemId": 900003,
+      "rarity": "Rare",
+      "resultItemId": 900004,
+      "sampleSize": 1000
+    }
+  ],
+  "source": "example-curated"
+}

@@ -1,7 +1,10 @@
 import {
   add,
   containerExpectedValue,
+  contentsCompleteness,
   drop,
+  guaranteedYieldObservations,
+  resolveYields,
   gemExchangeSpread,
   gemQuoteFromApi,
   mul,
@@ -13,6 +16,7 @@ import {
   type Rational,
 } from "@gw2-tools/core";
 import {
+  containerContents,
   containerDrops,
   currencies,
   exchangeRates,
@@ -56,9 +60,13 @@ import {
  * Groups with unpriced drops are shown as incomplete with a null
  * profit instead of being silently understated or hidden.
  *
+ * Yield observations from every source resolve to one canonical
+ * yield per drop/result (core `resolveYields`), so wiki and curated
+ * rows describing the same drop never double-count. Guaranteed
+ * container contents with an exact quantity count as yields;
+ * Chance/Choice contents only flag that EV may be partial.
+ *
  * Known data gaps, surfaced in the UI rather than papered over:
- * - `salvage_entries` has no ingestion yet (curated import is a
- *   follow-up), so the salvage table is empty until rows exist.
  * - `exchange_recipes` likewise has no ingestion yet.
  * - Kit uses come from `items.details.charges`; unknown charges make
  *   net salvage value uncomputable (gross EV still shows).
@@ -90,6 +98,43 @@ interface DropInput {
   averageCount: number;
   sampleSize: number | null;
   source: string;
+  observedAt: Date | null;
+  method: string | null;
+}
+
+interface ResolvedDropInput extends DropInput {
+  sources: string[];
+  confidence: DropDetail["confidence"];
+  stale: boolean;
+}
+
+function resolveDropInputs(rows: DropInput[], now: Date): ResolvedDropInput[] {
+  const resolved = resolveYields(
+    rows,
+    (row) =>
+      row.itemId !== null ? `item:${row.itemId}` : `currency:${row.currencyId}`,
+    { now },
+  );
+  return [...resolved.values()].map((entry) => ({
+    ...entry.winner,
+    sources: entry.sources,
+    confidence: entry.confidence,
+    stale: entry.stale,
+  }));
+}
+
+const CONFIDENCE_RANK = { unknown: 0, low: 1, medium: 2, high: 3 } as const;
+
+function weakestConfidence(
+  rows: ResolvedDropInput[],
+): DropDetail["confidence"] {
+  let weakest: DropDetail["confidence"] = "high";
+  for (const row of rows) {
+    if (CONFIDENCE_RANK[row.confidence] < CONFIDENCE_RANK[weakest]) {
+      weakest = row.confidence;
+    }
+  }
+  return rows.length > 0 ? weakest : "unknown";
 }
 
 function toExpectedDrops(rows: DropInput[]): ExpectedDrop[] {
@@ -110,7 +155,7 @@ function toExpectedDrops(rows: DropInput[]): ExpectedDrop[] {
 }
 
 function dropDetails(
-  rows: DropInput[],
+  rows: ResolvedDropInput[],
   contributions: { value: Rational | null }[],
   values: Map<number, ItemValue>,
   currencyInfo: Map<string, { name: string; icon: string | null }>,
@@ -134,6 +179,11 @@ function dropDetails(
         : null,
     averageCount: row.averageCount,
     sampleSize: row.sampleSize,
+    source: row.source,
+    sources: row.sources,
+    confidence: row.confidence,
+    stale: row.stale,
+    observedAt: row.observedAt?.toISOString() ?? null,
     valueCopper: copperDto(contributions[index]?.value),
   }));
 }
@@ -178,34 +228,62 @@ export async function listContainers(
       offset: params.offset,
       datasetEmpty: true,
     };
-  const [dropRows, metadata, currencyInfo] = await Promise.all([
+  const [dropRows, contentRows, metadata, currencyInfo] = await Promise.all([
     db
       .select()
       .from(containerDrops)
       .orderBy(asc(containerDrops.containerItemId), asc(containerDrops.id))
       .limit(MAX_DROP_ROWS),
+    db
+      .select()
+      .from(containerContents)
+      .orderBy(
+        asc(containerContents.containerItemId),
+        asc(containerContents.id),
+      )
+      .limit(MAX_DROP_ROWS * 4),
     getComputeMetadata(db),
     loadCurrencyInfo(db),
   ]);
   const groups = new Map<
-    string,
-    { containerItemId: number; source: string; rows: DropInput[] }
+    number,
+    { containerItemId: number; rows: DropInput[] }
   >();
-  for (const row of dropRows) {
-    const key = JSON.stringify([row.containerItemId, row.source]);
-    const group = groups.get(key) ?? {
-      containerItemId: row.containerItemId,
-      source: row.source,
+  const addObservation = (containerItemId: number, row: DropInput) => {
+    const group = groups.get(containerItemId) ?? {
+      containerItemId,
       rows: [],
     };
-    group.rows.push({
+    group.rows.push(row);
+    groups.set(containerItemId, group);
+  };
+  for (const row of dropRows) {
+    addObservation(row.containerItemId, {
       itemId: row.dropItemId,
       currencyId: row.currencyId,
       averageCount: row.averageCount,
       sampleSize: row.sampleSize,
       source: row.source,
+      observedAt: row.observedAt,
+      method: row.method,
     });
-    groups.set(key, group);
+  }
+  for (const row of guaranteedYieldObservations(contentRows)) {
+    addObservation(row.containerItemId, {
+      itemId: row.dropItemId,
+      currencyId: row.currencyId,
+      averageCount: row.averageCount,
+      sampleSize: row.sampleSize,
+      source: row.source,
+      observedAt: null,
+      method: row.method ?? null,
+    });
+  }
+  const contentsByContainer = new Map<number, typeof contentRows>();
+  for (const row of contentRows) {
+    const list = contentsByContainer.get(row.containerItemId) ?? [];
+    list.push(row);
+    contentsByContainer.set(row.containerItemId, list);
   }
   const itemIds = new Set<number>();
   for (const group of groups.values()) {
@@ -222,23 +300,46 @@ export async function listContainers(
     const container = values.get(group.containerItemId);
     if (!matches(params.q, container?.name)) continue;
     const cost = container?.acquisitionCost ?? null;
-    const ev = containerExpectedValue(toExpectedDrops(group.rows), itemValue, {
-      currencyValue,
-      ...(cost !== null ? { containerCost: cost } : {}),
-    });
+    const resolvedRows = resolveDropInputs(group.rows, new Date());
+    const completeness = contentsCompleteness(
+      contentsByContainer.get(group.containerItemId) ?? [],
+      new Set(
+        resolvedRows.map((row) =>
+          row.itemId !== null
+            ? `item:${row.itemId}`
+            : `currency:${row.currencyId}`,
+        ),
+      ),
+    );
+    const sources = [
+      ...new Set(resolvedRows.flatMap((row) => row.sources)),
+    ].sort();
+    const ev = containerExpectedValue(
+      toExpectedDrops(resolvedRows),
+      itemValue,
+      {
+        currencyValue,
+        ...(cost !== null ? { containerCost: cost } : {}),
+      },
+    );
     const incomplete = ev.unpriced.length > 0;
     rows.push({
       containerItemId: group.containerItemId,
       name: container?.name ?? `Item ${group.containerItemId}`,
       icon: container?.icon ?? null,
       rarity: container?.rarity ?? null,
-      source: group.source,
+      source: sources.join(", "),
+      sources,
+      confidence: weakestConfidence(resolvedRows),
+      stale: resolvedRows.some((row) => row.stale),
+      missingYieldContents: completeness.missingYieldContents,
+      unlistedYieldDrops: completeness.unlistedYieldDrops,
       expectedValue: copperDto(ev.expectedValue) ?? 0,
       containerCost: copperDto(cost),
       profit: incomplete ? null : copperDto(ev.profitVsBuy),
       unpricedDrops: ev.unpriced.length,
-      minSampleSize: minSample(group.rows),
-      drops: dropDetails(group.rows, ev.contributions, values, currencyInfo),
+      minSampleSize: minSample(resolvedRows),
+      drops: dropDetails(resolvedRows, ev.contributions, values, currencyInfo),
     });
   }
   const filtered = params.profitableOnly
@@ -256,7 +357,7 @@ export async function listContainers(
   );
   return {
     ...paginate(filtered, params.limit, params.offset),
-    datasetEmpty: dropRows.length === 0,
+    datasetEmpty: groups.size === 0,
   };
 }
 
@@ -306,7 +407,6 @@ export async function listSalvage(
     itemType: string | null;
     rarity: string | null;
     kitItemId: number | null;
-    source: string;
     rows: DropInput[];
   }
   const groups = new Map<string, Group>();
@@ -316,14 +416,12 @@ export async function listSalvage(
       row.itemType,
       row.rarity,
       row.kitItemId,
-      row.source,
     ]);
     const group = groups.get(key) ?? {
       itemId: row.itemId,
       itemType: row.itemType,
       rarity: row.rarity,
       kitItemId: row.kitItemId,
-      source: row.source,
       rows: [],
     };
     group.rows.push({
@@ -332,6 +430,8 @@ export async function listSalvage(
       averageCount: row.averageCount,
       sampleSize: row.sampleSize,
       source: row.source,
+      observedAt: row.observedAt,
+      method: row.method,
     });
     groups.set(key, group);
   }
@@ -366,7 +466,11 @@ export async function listSalvage(
     ) {
       continue;
     }
-    const drops = toExpectedDrops(group.rows);
+    const resolvedRows = resolveDropInputs(group.rows, new Date());
+    const sources = [
+      ...new Set(resolvedRows.flatMap((row) => row.sources)),
+    ].sort();
+    const drops = toExpectedDrops(resolvedRows);
     const charges = kit?.details?.charges;
     const kitCost = kit?.acquisitionCost ?? null;
     let note: string | null = null;
@@ -425,16 +529,19 @@ export async function listSalvage(
       kitName: kit?.name ?? null,
       kitIcon: kit?.icon ?? null,
       kitRarity: kit?.rarity ?? null,
-      source: group.source,
+      source: sources.join(", "),
+      sources,
+      confidence: weakestConfidence(resolvedRows),
+      stale: resolvedRows.some((row) => row.stale),
       expectedValue: copperDto(expectedValue) ?? 0,
       kitCostPerUse: copperDto(kitCostPerUse),
       netValue: copperDto(netValue),
       itemCost: copperDto(itemCost),
       profit: copperDto(profit),
       unpricedDrops: unpriced,
-      minSampleSize: minSample(group.rows),
+      minSampleSize: minSample(resolvedRows),
       note,
-      drops: dropDetails(group.rows, contributions, values, currencyInfo),
+      drops: dropDetails(resolvedRows, contributions, values, currencyInfo),
     });
   }
   const filtered = params.profitableOnly

@@ -644,14 +644,19 @@ export const syncWiki: JobFn = async (ctx, options) => {
           .values(batch.map((row) => ({ ...row, updatedAt: now })));
       }
     }
+    // Only wiki-sourced yields are replaced; curated rows survive.
     await tx.delete(containerDrops).where(eq(containerDrops.source, "wiki"));
     for (const batch of chunk(containerRows, 500)) {
       if (batch.length > 0) {
-        await tx
-          .insert(containerDrops)
-          .values(
-            batch.map((row) => ({ ...row, source: "wiki", updatedAt: now })),
-          );
+        await tx.insert(containerDrops).values(
+          batch.map((row) => ({
+            ...row,
+            source: "wiki",
+            observedAt: null,
+            method: "wiki drop-rate research (GFDL)",
+            updatedAt: now,
+          })),
+        );
       }
     }
   });

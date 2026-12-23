@@ -3,6 +3,7 @@ import {
   add,
   compare,
   containerExpectedValue,
+  contentsCompleteness,
   craftProfit,
   copperToNumber,
   createSolver,
@@ -18,6 +19,8 @@ import {
   rationalFromInt,
   rationalToNumber,
   rationalToString,
+  guaranteedYieldObservations,
+  resolveYields,
   roundCopper,
   salvageExpectedValue,
   spread,
@@ -747,9 +750,10 @@ function bestPerItem(
  * in copper per item/container/forge batch, best route per item,
  * positive profit only).
  *
- * Schema limits, honestly: `salvage_entries` and `exchange_recipes`
- * have no ingestion yet (curated import is a later follow-up), so
- * salvage rankings are empty until rows exist; kit uses come from
+ * Yield observations from every source resolve to one canonical
+ * yield per drop/result (core `resolveYields`), so wiki and curated
+ * rows describing the same drop never double-count. Schema limits,
+ * honestly: `exchange_recipes` has no ingestion yet; kit uses come from
  * `items.details.charges` because the schema has no kit-uses column
  * (groups whose kit charges are unknown are skipped, not assumed);
  * forge recipes are deterministic only — chance-outcome tables
@@ -780,12 +784,13 @@ export function materializeEvRankings(
   }
   const salvageGroups = new Map<string, SalvageGroup>();
   for (const row of snapshot.salvageEntries) {
+    // Source is not part of the group: competing observations of
+    // the same result resolve to one canonical yield below.
     const key = JSON.stringify([
       row.itemId,
       row.itemType,
       row.rarity,
       row.kitItemId,
-      row.source,
     ]);
     const group = salvageGroups.get(key) ?? {
       targetItemIds: row.itemId !== null ? [row.itemId] : null,
@@ -802,7 +807,7 @@ export function materializeEvRankings(
   bump("salvageGroups", salvageGroups.size);
   const salvageCandidates: { itemId: number; profit: Rational }[] = [];
   for (const group of salvageGroups.values()) {
-    if (group.invalid) {
+    if (group.rows.every((row) => invalidSalvage.has(row.id))) {
       bump("salvageInvalidGroups");
       continue;
     }
@@ -825,8 +830,13 @@ export function materializeEvRankings(
       bump("salvageKitUnpricedGroups");
       continue;
     }
+    const resolvedSalvage = resolveYields(
+      group.rows.filter((row) => !invalidSalvage.has(row.id)),
+      (row) => `item:${row.resultItemId}`,
+      { now: prepared.computedAt },
+    );
     const ev = salvageExpectedValue(
-      expectedDrops(group.rows),
+      expectedDrops([...resolvedSalvage.values()].map((r) => r.winner)),
       itemValue,
       { kitCost, uses: charges },
       { currencyValue },
@@ -858,41 +868,90 @@ export function materializeEvRankings(
 
   // --- Containers --------------------------------------------------
   const invalidDrops = new Set(snapshot.diagnostics.invalidContainerDropIds);
+  type ContainerObservation = {
+    containerItemId: number;
+    dropItemId: number | null;
+    currencyId: string | null;
+    averageCount: number;
+    sampleSize: number | null;
+    source: string;
+    observedAt: Date | null;
+    method: string | null;
+    invalid: boolean;
+  };
+  const containerObservations: ContainerObservation[] = [
+    ...snapshot.containerDrops.map((row) => ({
+      ...row,
+      invalid: invalidDrops.has(row.id),
+    })),
+    // Exact guaranteed contents are yields; Chance/Choice contents
+    // never become numeric yields, they only flag completeness.
+    ...guaranteedYieldObservations(snapshot.containerContents).map((row) => ({
+      ...row,
+      observedAt: null,
+      method: row.method ?? null,
+      invalid: false,
+    })),
+  ];
   const containerGroups = new Map<
-    string,
-    {
-      containerItemId: number;
-      rows: (typeof snapshot.containerDrops)[number][];
-      invalid: boolean;
-    }
+    number,
+    { containerItemId: number; rows: ContainerObservation[] }
   >();
-  for (const row of snapshot.containerDrops) {
-    const key = JSON.stringify([row.containerItemId, row.source]);
-    const group = containerGroups.get(key) ?? {
+  for (const row of containerObservations) {
+    const group = containerGroups.get(row.containerItemId) ?? {
       containerItemId: row.containerItemId,
       rows: [],
-      invalid: false,
     };
     group.rows.push(row);
-    if (invalidDrops.has(row.id)) group.invalid = true;
-    containerGroups.set(key, group);
+    containerGroups.set(row.containerItemId, group);
+  }
+  const contentsByContainer = new Map<
+    number,
+    (typeof snapshot.containerContents)[number][]
+  >();
+  for (const content of snapshot.containerContents) {
+    const list = contentsByContainer.get(content.containerItemId) ?? [];
+    list.push(content);
+    contentsByContainer.set(content.containerItemId, list);
   }
   bump("containerGroups", containerGroups.size);
   const containerCandidates: { itemId: number; profit: Rational }[] = [];
   for (const group of containerGroups.values()) {
-    if (group.invalid) {
+    if (group.rows.every((row) => row.invalid)) {
       bump("containerInvalidGroups");
       continue;
+    }
+    const resolvedDrops = resolveYields(
+      group.rows.filter((row) => !row.invalid),
+      (row) =>
+        row.dropItemId !== null
+          ? `item:${row.dropItemId}`
+          : `currency:${row.currencyId}`,
+      { now: prepared.computedAt },
+    );
+    const completeness = contentsCompleteness(
+      contentsByContainer.get(group.containerItemId) ?? [],
+      new Set(resolvedDrops.keys()),
+    );
+    if (completeness.missingYieldContents > 0) {
+      bump("containerMissingYieldContents");
+    }
+    if (completeness.unlistedYieldDrops > 0) {
+      bump("containerUnlistedYieldDrops");
     }
     const containerCost = prepared.results.get(group.containerItemId)?.unitCost;
     if (!containerCost) {
       bump("containerUnpricedCostGroups");
       continue;
     }
-    const ev = containerExpectedValue(expectedDrops(group.rows), itemValue, {
-      currencyValue,
-      containerCost,
-    });
+    const ev = containerExpectedValue(
+      expectedDrops([...resolvedDrops.values()].map((r) => r.winner)),
+      itemValue,
+      {
+        currencyValue,
+        containerCost,
+      },
+    );
     if (ev.unpriced.length > 0) {
       bump("containerUnpricedGroups");
       continue;

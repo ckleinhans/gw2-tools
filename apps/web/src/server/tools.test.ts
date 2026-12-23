@@ -1,4 +1,11 @@
-import { computedCosts, priceHistory, type Db } from "@gw2-tools/db";
+import {
+  computedCosts,
+  containerContents,
+  containerDrops,
+  priceHistory,
+  salvageEntries,
+  type Db,
+} from "@gw2-tools/db";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -6,6 +13,7 @@ import { POST as craft } from "@/app/api/craft/route";
 import { GET as batch } from "@/app/api/items/batch/route";
 import { GET as tool } from "@/app/api/tools/[tool]/route";
 import { solveCraftList } from "@/server/tools-craft";
+import { listContainers, listSalvage } from "@/server/tools-ev";
 import { searchItems } from "@/server/queries";
 import {
   deltaEmptyReason,
@@ -300,6 +308,86 @@ describe("tool API routes (pglite fixture)", () => {
       kitCostPerUse: 100,
       profit: -251,
       unpricedDrops: 0,
+    });
+  });
+
+  it("bags/salvage resolve duplicate yield sources without double-counting", async () => {
+    const db = await freshSeededDb();
+    // Same drops/results as the fixture from a second source, plus
+    // contents records: one Chance content with no yield (partial
+    // flag) and the known drops listed as guaranteed/chance.
+    await db.insert(containerDrops).values([
+      {
+        containerItemId: 999002,
+        dropItemId: 19699,
+        averageCount: 2,
+        sampleSize: 2000,
+        source: "curated-2026",
+        observedAt: new Date("2026-07-01T00:00:00.000Z"),
+      },
+      {
+        containerItemId: 999002,
+        currencyId: "karma",
+        averageCount: 5,
+        sampleSize: 2000,
+        source: "curated-2026",
+        observedAt: new Date("2026-07-01T00:00:00.000Z"),
+      },
+    ]);
+    await db.insert(containerContents).values([
+      {
+        containerItemId: 999002,
+        dropItemId: 19699,
+        chance: "Chance",
+        source: "gw2treasures",
+      },
+      {
+        containerItemId: 999002,
+        dropItemId: 19683,
+        chance: "Chance",
+        source: "gw2treasures",
+      },
+    ]);
+    await db.insert(salvageEntries).values({
+      itemId: 19683,
+      kitItemId: 999003,
+      resultItemId: 19699,
+      averageCount: 1.5,
+      sampleSize: 2000,
+      source: "curated-2026",
+      observedAt: new Date("2026-07-01T00:00:00.000Z"),
+    });
+
+    const bags = await listContainers(db, {
+      q: "",
+      sort: "profit",
+      limit: 50,
+      offset: 0,
+    });
+    expect(bags.total).toBe(1);
+    expect(bags.rows[0]).toMatchObject({
+      expectedValue: 212,
+      profit: 62,
+      sources: ["curated-2026", "wiki"],
+      confidence: "high",
+      missingYieldContents: 1,
+    });
+    expect(bags.rows[0]!.drops).toHaveLength(2);
+    expect(bags.rows[0]!.drops[0]).toMatchObject({
+      source: "curated-2026",
+      sources: ["curated-2026", "wiki"],
+    });
+
+    const salvage = await listSalvage(db, {
+      q: "",
+      sort: "profit",
+      limit: 50,
+      offset: 0,
+    });
+    expect(salvage.total).toBe(1);
+    expect(salvage.rows[0]).toMatchObject({
+      expectedValue: 152,
+      sources: ["curated", "curated-2026"],
     });
   });
 
