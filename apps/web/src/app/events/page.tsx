@@ -105,30 +105,11 @@ export default async function EventsPage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight">Events</h1>
         <p className="max-w-3xl text-muted-foreground">
-          World bosses and the big map metas run on a fixed clock: the same UTC
-          times every day, on every map. This page turns that clock into your
-          local time and counts down to each start, so you can see at a glance
-          what is on now and what is worth logging in for next. Times are the
-          scheduled start of the main phase, so arriving a few minutes early is
-          still a good idea, especially for the hardcore bosses that need an
-          organized map.
-        </p>
-        <p className="max-w-3xl text-muted-foreground">
-          New to this? A <strong>world boss</strong> is one big open-world fight
-          anyone can walk into. A <strong>meta event</strong> (or
-          &ldquo;meta&rdquo;) is a map-wide chain of events that builds toward a
-          finale, usually with split groups doing different jobs at once. You do
-          not need a party for either: show up, follow the commander tags, and
-          do the mechanics. Rewards are mostly daily, so each boss or meta is
-          worth doing once a day, and expansion maps need that expansion. Click
-          any event name below for what it is and what you can expect to get
-          from it.
-        </p>
-        <p className="max-w-3xl text-muted-foreground">
-          A few popular metas are missing on purpose. Dragonfall, Drizzlewood
-          Coast, and the Silverwastes advance with each map&apos;s progress
-          rather than a global clock, so there is no fixed time to count down
-          to; check the map or LFG for those.
+          World bosses and map metas on a fixed daily clock, in your local time
+          with countdowns. A world boss is one big fight; a meta is a map-wide
+          event chain. No party needed, rewards are mostly daily, and
+          progress-based metas have no fixed time, so they are omitted. Click an
+          event for details.
         </p>
       </div>
 

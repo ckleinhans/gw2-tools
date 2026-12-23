@@ -99,11 +99,8 @@ export default async function ExchangePage() {
         title="Currency exchange"
         description={
           <>
-            Laurels, fractal relics, karma: what is your pile of account
-            currency actually worth in gold? Each currency is priced by the best
-            way to convert it, usually buying something from a vendor and
-            selling it. One catch: daily caps are not factored in, so a route
-            that only works a few times a day will overstate a big stockpile.
+            Account currencies priced by their best gold conversion. Daily caps
+            are ignored, so big stockpiles may be overstated.
           </>
         }
         freshness={freshness}

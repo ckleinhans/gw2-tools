@@ -27,19 +27,9 @@ export default function PrecursorSimulatorPage() {
           Precursor simulator
         </h1>
         <p className="max-w-3xl text-muted-foreground">
-          Throwing four exotic weapons into the Mystic Forge and hoping a
-          precursor comes out is a gamble with a long memory for nobody: each
-          forge rolls the same small chance, however many have failed before it.
-          This page shows what that means for a whole session, not just the
-          average forge. The default chance, 0.83% per forge, is a
-          player-research estimate for four same-type exotics; older estimates
-          put it nearer 0.72%, and ArenaNet publishes neither. Change it and see
-          how much the answer moves.
-        </p>
-        <p className="max-w-3xl text-muted-foreground">
-          Prices here are yours to enter, so there is nothing to go stale. For
-          deterministic forge recipes and a quicker expected-value check, see
-          the{" "}
+          Session odds for precursor forging at an estimated 0.83% per forge;
+          each attempt is independent. Enter your own prices. Deterministic
+          recipes are on the{" "}
           <Link href="/forge" className="underline underline-offset-2">
             Mystic Forge page
           </Link>

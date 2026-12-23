@@ -41,12 +41,8 @@ export default async function CraftPage({
         title="Craft list"
         description={
           <>
-            Planning a legendary? A set of ascended gear? Add what you want to
-            make and this works out the cheapest way to get every ingredient,
-            whether that is buying, crafting, forging, or hitting a vendor. You
-            get one shopping list at the end. Your list stays in this browser,
-            and you can share it as a link. Connect an API key on the Account
-            page and it will also subtract what you already own.
+            Add items to get the cheapest ingredient plan and one shopping list.
+            Connect an account to subtract what you own.
           </>
         }
         freshness={freshness}

@@ -112,17 +112,13 @@ export default async function DeltaPage({
         title="Price delta"
         description={
           <>
-            Sell-price movement versus a reference bucket about{" "}
+            Sell-price change versus about{" "}
             {params.window === "1d"
               ? "a day"
               : params.window === "7d"
                 ? "a week"
                 : "a month"}{" "}
-            ago. Delta is just the change: how far the sell price moved, in
-            percent and in coin. Useful for spotting items heating up after a
-            patch, or cooling off. The combo sort mixes percent and absolute
-            change, so a 200% jump on a 3-copper item does not outrank a move
-            that actually matters.
+            ago, in percent and coin. Combo sort balances both.
           </>
         }
         freshness={freshness}

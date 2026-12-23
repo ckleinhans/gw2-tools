@@ -86,11 +86,8 @@ export default async function BagsPage({
         title="Bags & containers"
         description={
           <>
-            Bags, boxes, and other containers you open for loot. Expected value
-            (EV) is what the contents are worth on average, based on drop rates
-            players have recorded. Compare it with the cost column: if EV is
-            higher, opening bags pays off over time. One bag can still drop
-            nothing but junk.
+            Contents valued by expected value (EV) from recorded drop rates. EV
+            above cost pays off over time, not per bag.
           </>
         }
         freshness={freshness}

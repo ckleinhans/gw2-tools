@@ -84,11 +84,8 @@ export default async function CraftEverythingPage({
         title="Craft everything"
         description={
           <>
-            A curiosity page, mostly. How many recipes each discipline has, the
-            cheapest recipe at each rating band, and what it would cost to craft
-            every single thing in the game once. If you are leveling a
-            discipline, the band table is a decent place to look for cheap
-            crafts, but it is not a leveling guide.
+            Recipe counts, cheapest craft per rating band, and the cost to craft
+            everything once.
           </>
         }
         freshness={freshness}
