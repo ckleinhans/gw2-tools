@@ -267,11 +267,12 @@ describe("sync-wiki", () => {
     expect(phases).toContain("checks");
     expect(phases.at(-2)).toBe("write-start");
     expect(phases.at(-1)).toBe("write-complete");
-    // Throttled: 25 pages per dataset logs at page 10 and 20 only.
+    // Throttled: 25 pages per query logs at page 10 and 20 only.
+    // Vendor is 27 partitioned queries, forge/container one each.
     const pageLogs = logs.filter(
       (entry) => entry.fields?.phase === "dataset-progress",
     );
-    expect(pageLogs).toHaveLength(6);
+    expect(pageLogs).toHaveLength(58);
     expect(pageLogs[0]?.fields).toMatchObject({
       job: "sync-wiki",
       dataset: "forge",

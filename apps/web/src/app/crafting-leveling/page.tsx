@@ -282,11 +282,22 @@ export default async function CraftingLevelingPage({
                   {data.plan.shoppingList.map((row) => (
                     <TableRow key={row.itemId}>
                       <TableCell className="min-w-56">
-                        {row.itemId === -1 ? (
+                        {row.itemId === -1 || row.itemId === -2 ? (
                           <span className="inline-flex items-center gap-1.5">
-                            <CurrencyLabel name="Coin" icon={data.coinIcon} />
+                            <CurrencyLabel
+                              name={row.itemId === -1 ? "Coin" : "Karma"}
+                              icon={
+                                row.itemId === -1
+                                  ? data.coinIcon
+                                  : data.karmaIcon
+                              }
+                            />
                             <span className="text-muted-foreground">
-                              (vendor/currency ingredient)
+                              (vendor ingredient
+                              {row.itemId === -2
+                                ? ", not counted in gold cost"
+                                : ""}
+                              )
                             </span>
                           </span>
                         ) : (
@@ -402,15 +413,17 @@ export default async function CraftingLevelingPage({
           discovering a recipe for the first time grants a large bonus, which is
           why the plan discovers many distinct items instead of repeating one
           item per band. Both modes price ingredients at the lowest sell listing
-          (instant buy, or a vendor coin price when that is cheaper) and credit
-          resale at the highest buy order after the 15% Trading Post fees,
-          capped by buy-order depth so a plan never assumes it can sell
-          unlimited output at that price; bulk material buys beyond listing
-          depth are priced higher for the same reason. Placing buy orders for
-          materials instead will usually make the initial cost lower than shown.
-          Recipe-sheet recipes are only used when a connected account has
-          unlocked them. Crafting boosters will make the real climb faster and
-          cheaper than shown. For a long-standing community guide, see{" "}
+          (instant buy, or a vendor coin price when that is cheaper; karma
+          vendor ingredients such as Chef produce are priced at 0 gold with the
+          karma total shown in the shopping list) and credit resale at the
+          highest buy order after the 15% Trading Post fees, capped by buy-order
+          depth so a plan never assumes it can sell unlimited output at that
+          price; bulk material buys beyond listing depth are priced higher for
+          the same reason. Placing buy orders for materials instead will usually
+          make the initial cost lower than shown. Recipe-sheet recipes are only
+          used when a connected account has unlocked them. Crafting boosters
+          will make the real climb faster and cheaper than shown. For a
+          long-standing community guide, see{" "}
           <a
             className="underline underline-offset-2"
             href="https://gw2crafts.net/"

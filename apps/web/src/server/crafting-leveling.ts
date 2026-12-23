@@ -7,7 +7,7 @@ import {
   vendorOffers,
   type Db,
 } from "@gw2-tools/db";
-import { eq } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 
 import {
   DISCIPLINES,
@@ -43,6 +43,8 @@ export interface LevelingData {
   warnings: string[];
   /** Coin currency icon, for formatting the coin shopping row. */
   coinIcon: string | null;
+  /** Karma currency icon, for formatting the karma shopping row. */
+  karmaIcon: string | null;
 }
 
 export async function getCraftingLeveling(
@@ -95,8 +97,13 @@ export async function getCraftingLeveling(
       ? 400
       : 500);
 
+  if (discipline === "Scribe")
+    warnings.push(
+      "Scribe needs a guild hall with the workshop and scribing station unlocked. Most steps are guild decorations and schematics: many recipes need guild unlocks (joining a guild that already has them works), finished decorations go to guild storage instead of your bags, and reusing decorations needs the use-placeable and edit-assembly-queue permissions. This plan assumes those unlocks are available.",
+    );
   const catalog: LevelingRecipe[] = [];
   let coinIcon: string | null = null;
+  let karmaIcon: string | null = null;
   if (db) {
     const [
       recipeRows,
@@ -117,20 +124,31 @@ export async function getCraftingLeveling(
         })
         .from(items),
       db.select().from(pricesCurrent),
-      // Vendor coin prices for ingredients with no Trading Post
-      // listing (spools of thread, bottles, scribing supplies).
-      db.select().from(vendorOffers).where(eq(vendorOffers.currencyId, "coin")),
+      // Vendor prices for ingredients with no Trading Post listing
+      // (spools of thread, bottles, scribing supplies) and karma
+      // vendor ingredients (Chef heart-vendor produce and bulk
+      // herbs, priced at 0 gold with the karma total reported).
       db
-        .select({ icon: currencies.icon })
+        .select()
+        .from(vendorOffers)
+        .where(inArray(vendorOffers.currencyId, ["coin", "karma"])),
+      db
+        .select({ id: currencies.id, icon: currencies.icon })
         .from(currencies)
-        .where(eq(currencies.id, "coin")),
+        .where(inArray(currencies.id, ["coin", "karma"])),
     ]);
-    coinIcon = currencyRows[0]?.icon ?? null;
+    coinIcon = currencyRows.find((row) => row.id === "coin")?.icon ?? null;
+    karmaIcon = currencyRows.find((row) => row.id === "karma")?.icon ?? null;
     const vendorPrice = new Map<number, number>();
+    const vendorKarma = new Map<number, number>();
     for (const offer of vendorRows) {
       const perUnit = offer.costAmount / Math.max(1, offer.quantity);
-      if (perUnit < (vendorPrice.get(offer.itemId) ?? Infinity))
+      if (offer.currencyId === "karma") {
+        if (perUnit < (vendorKarma.get(offer.itemId) ?? Infinity))
+          vendorKarma.set(offer.itemId, perUnit);
+      } else if (perUnit < (vendorPrice.get(offer.itemId) ?? Infinity)) {
         vendorPrice.set(offer.itemId, perUnit);
+      }
     }
     const itemName = new Map(itemRows.map((i) => [i.id, i.name]));
     const itemRarity = new Map(itemRows.map((i) => [i.id, i.rarity]));
@@ -163,7 +181,12 @@ export async function getCraftingLeveling(
         // Aggregate quantities only; order-book depth near the top
         // price is not stored, so the planner proxies/haircuts it.
         sellQuantity: price.get(ing.itemId)?.sellQuantity ?? null,
-        vendorPrice: vendorPrice.get(ing.itemId) ?? null,
+        // A karma vendor source wins on gold cost (0) when present;
+        // the planner reports the karma total separately.
+        vendorPrice: vendorKarma.has(ing.itemId)
+          ? 0
+          : (vendorPrice.get(ing.itemId) ?? null),
+        vendorKarma: vendorKarma.get(ing.itemId) ?? null,
       });
       ings.set(ing.recipeId, list);
     }
@@ -213,5 +236,6 @@ export async function getCraftingLeveling(
     },
     warnings,
     coinIcon,
+    karmaIcon,
   };
 }

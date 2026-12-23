@@ -590,4 +590,54 @@ describe("planLeveling", () => {
     });
     expect(plan.steps.every((step) => step.recipe.recipeId !== 9)).toBe(true);
   });
+
+  it("prices karma vendor ingredients at 0 gold and reports karma", () => {
+    const karmaRecipe = recipe({
+      recipeId: 1,
+      discoverable: true,
+      ingredients: [
+        {
+          itemId: 2,
+          name: "Basil Leaf",
+          count: 2,
+          buyPrice: 500,
+          vendorPrice: 0,
+          vendorKarma: 3,
+        },
+      ],
+    });
+    const plan = planLeveling([karmaRecipe], {
+      mode: "cheap",
+      startRating: 0,
+      targetRating: 25,
+    });
+    expect(plan.totalGrossCost).toBe(0);
+    const karma = plan.shoppingList.find((row) => row.itemId === -2);
+    expect(karma?.count).toBe(plan.totalCrafts * 2 * 3);
+    expect(karma?.cost).toBe(0);
+  });
+
+  it("levels Scribe on guild decorations and schematics", () => {
+    const catalog = [
+      recipe({
+        recipeId: 1,
+        type: "GuildDecoration",
+        minRating: 0,
+        outputName: "Basic Chair",
+      }),
+      recipe({
+        recipeId: 2,
+        type: "GuildConsumableWvw",
+        minRating: 25,
+        outputName: "Schematic: Minor Supply Drop",
+      }),
+    ];
+    const plan = planLeveling(catalog, {
+      mode: "cheap",
+      startRating: 0,
+      targetRating: 50,
+    });
+    expect(plan.reachedRating).toBe(50);
+    expect(plan.steps.length).toBeGreaterThan(0);
+  });
 });

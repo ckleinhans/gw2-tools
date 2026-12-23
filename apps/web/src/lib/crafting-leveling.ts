@@ -92,6 +92,14 @@ export interface LevelingRecipe {
     buyOrderPrice?: number | null | undefined;
     /** Vendor coin price per unit, when a vendor sells it. */
     vendorPrice?: number | null | undefined;
+    /**
+     * Karma per unit when the cheapest vendor source is a karma
+     * vendor (heart vendors, Master Chef bulk ingredients). Karma
+     * has no direct gold conversion, so plans quote gold cost with
+     * karma at 0 and report the karma total separately, matching
+     * community guide convention.
+     */
+    vendorKarma?: number | null | undefined;
     /** Aggregate sell-listing quantity, for bulk-buy liquidity. */
     sellQuantity?: number | null | undefined;
     /** Sell quantity within 5% of the lowest listing, if known. */
@@ -187,17 +195,9 @@ const EXCLUDED_CANDIDATE_TYPES = new Set([
   // leveling steps; their resale arbitrage otherwise dominates
   // Artificer plans.
   "UpgradeComponent",
-  "GuildConsumable",
-  "GuildConsumableWvw",
-  "GuildDecoration",
   "LegendaryComponent",
 ]);
-const COMPONENT = new Set([
-  "Component",
-  "Inscription",
-  "Insignia",
-  "GuildDecoration",
-]);
+const COMPONENT = new Set(["Component", "Inscription", "Insignia"]);
 
 function spanOf(recipe: Pick<LevelingRecipe, "type" | "outputRarity">): number {
   if (REFINEMENT.has(recipe.type) || COMPONENT.has(recipe.type)) return 25;
@@ -336,6 +336,8 @@ export function planLeveling(
   // Sell depth for the cheapest source; null depth = vendor or
   // unknown, so no bulk markup. Only set when a sell listing is
   // the cheapest source.
+  // Karma per unit when the cheapest source is a karma vendor.
+  const karmaOf = new Map<number, number>();
   const sellDepthOf = new Map<
     number,
     { total: number | null; nearTop: number | null }
@@ -357,6 +359,15 @@ export function planLeveling(
       const p = buyUnitPrice(ing);
       if (p !== null && p < (buyPriceOf.get(ing.itemId) ?? Infinity)) {
         buyPriceOf.set(ing.itemId, p);
+        if (
+          ing.vendorKarma !== null &&
+          ing.vendorKarma !== undefined &&
+          ing.vendorPrice !== null &&
+          ing.vendorPrice !== undefined &&
+          p === ing.vendorPrice
+        )
+          karmaOf.set(ing.itemId, ing.vendorKarma);
+        else karmaOf.delete(ing.itemId);
         sellDepthOf.set(ing.itemId, {
           total:
             ing.buyPrice !== null && p === ing.buyPrice
@@ -634,6 +645,18 @@ export function planLeveling(
             atList * price + (need - atList) * price * BULK_EXCESS_MARKUP,
           );
           boughtQuantity.set(ing.itemId, alreadyBought + need);
+          const karmaPerUnit = karmaOf.get(ing.itemId);
+          if (karmaPerUnit !== undefined && karmaPerUnit > 0) {
+            const karma = Math.ceil(need * karmaPerUnit);
+            const karmaEntry = shopping.get(-2) ?? {
+              itemId: -2,
+              name: "Karma (vendor ingredient)",
+              count: 0,
+              cost: 0,
+            };
+            karmaEntry.count += karma;
+            shopping.set(-2, karmaEntry);
+          }
           bought.push({
             itemId: ing.itemId,
             name: ing.name,

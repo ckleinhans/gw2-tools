@@ -81,11 +81,12 @@ export class WikiSmwClient implements WikiLike {
   async askAll(
     query: string,
     onProgress?: (progress: WikiAskProgress) => void,
+    options?: { pageSize?: number },
   ): Promise<WikiAskEntry[]> {
     const entries: WikiAskEntry[] = [];
     const seenTitles = new Set<string>();
     let offset = 0;
-    let pageSize = this.#pageSize;
+    let pageSize = options?.pageSize ?? this.#pageSize;
     let pagesFetched = 0;
     for (let page = 0; page < this.#maxPages; page++) {
       const pagedQuery = `${query}|limit=${pageSize}|offset=${offset}`;
