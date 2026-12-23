@@ -348,12 +348,12 @@ describe("mobile-friendly layout", () => {
         </tbody>
       </Table>,
     );
-    expect(html).toContain("overflow-auto");
-    expect(html).toContain("max-h-[70svh]");
+    expect(html).toContain("overflow-x-auto");
+    expect(html).toContain("sm:max-h-[70svh]");
     expect(html).toContain("scrollbar-thin");
     expect(html).toContain("max-w-full");
     expect(html).toContain("min-w-[48rem]");
-    expect(html).toContain("sticky top-0");
+    expect(html).toContain("sm:sticky sm:top-0");
   });
 
   it("keeps the rankings item column pinned while prices scroll", () => {
