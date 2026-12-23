@@ -47,15 +47,42 @@ import {
  * source`, `Has context`); the parser additionally accepts aliases.
  * Verify against the live wiki when first enabling (runbook).
  */
+const VENDOR_PRINTOUTS =
+  "|?Sells item|?Has vendor|?Has item cost|?Has coin cost|?Has item quantity";
+
 export const WIKI_QUERIES = {
   forge:
     "[[Has context::Recipe]][[Has recipe source::Mystic forge]]" +
     "|?Has result|?Has ingredient|?Has quantity",
-  vendor:
-    "[[Has vendor::+]]" +
-    "|?Sells item|?Has vendor|?Has item cost|?Has coin cost|?Has item quantity",
+  vendor: "[[Has vendor::+]]" + VENDOR_PRINTOUTS,
   container: "[[Has drop rate::+]]|?Has drop rate|?Has drop rate label",
 } as const;
+
+/**
+ * Vendor offers are partitioned by vendor-name initial. One
+ * unpartitioned query hits SMW's ~5500 offset cap and silently
+ * returns only vendors starting with A (verified Dec 2026: 5500
+ * entries ending at "Artisan (Master Armorsmith)"), which dropped
+ * most heart-vendor Chef ingredients and guild/Scribe vendors.
+ * Letters that still hit the cap subdivide by second letter.
+ */
+export const SMW_OFFSET_CAP = 5500;
+
+export function vendorQueries(): string[] {
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  return [
+    "[[Has vendor::<A]]" + VENDOR_PRINTOUTS,
+    ...letters.map(
+      (letter) => `[[Has vendor::~${letter}*]]` + VENDOR_PRINTOUTS,
+    ),
+  ];
+}
+
+export function vendorSubQueries(letter: string): string[] {
+  return "abcdefghijklmnopqrstuvwxyz"
+    .split("")
+    .map((second) => `[[Has vendor::~${letter}${second}*]]` + VENDOR_PRINTOUTS);
+}
 
 /** Production minimums; tests override via job options. */
 export const WIKI_DEFAULT_MIN_COUNTS = {
@@ -89,6 +116,7 @@ export const syncWiki: JobFn = async (ctx, options) => {
   const fetchDataset = async (
     dataset: "forge" | "vendor" | "container",
     query: string,
+    pageSize?: number,
   ): Promise<WikiAskEntry[]> => {
     progress("dataset-start", { dataset, source: "wiki" });
     const datasetStartedMs = ctx.now().getTime();
@@ -96,14 +124,20 @@ export const syncWiki: JobFn = async (ctx, options) => {
     let lastLoggedMs = datasetStartedMs;
     const entries = (await ctx.wiki.askAll(
       query,
-      ({ pages, rows, pageSize }) => {
+      ({ pages, rows, pageSize: size }) => {
         const nowMs = ctx.now().getTime();
         if (pages - lastLoggedPage >= 10 || nowMs - lastLoggedMs >= 10_000) {
           lastLoggedPage = pages;
           lastLoggedMs = nowMs;
-          progress("dataset-progress", { dataset, pages, rows, pageSize });
+          progress("dataset-progress", {
+            dataset,
+            pages,
+            rows,
+            pageSize: size,
+          });
         }
       },
+      pageSize === undefined ? undefined : { pageSize },
     )) as WikiAskEntry[];
     progress("dataset-fetched", {
       dataset,
@@ -113,9 +147,31 @@ export const syncWiki: JobFn = async (ctx, options) => {
     return entries;
   };
 
+  // Vendor offers: partitioned queries (see vendorQueries), deduped
+  // by subobject title. A letter partition at the SMW offset cap
+  // subdivides by second letter instead of truncating.
+  const fetchVendorEntries = async (): Promise<WikiAskEntry[]> => {
+    const byTitle = new Map<string, WikiAskEntry>();
+    const addAll = (entries: WikiAskEntry[]) => {
+      for (const entry of entries) byTitle.set(entry.fulltext, entry);
+    };
+    for (const query of vendorQueries()) {
+      const entries = await fetchDataset("vendor", query, 500);
+      addAll(entries);
+      const letter = /~([A-Z])\*/.exec(query)?.[1];
+      if (letter !== undefined && entries.length >= SMW_OFFSET_CAP) {
+        progress("dataset-subdivide", { dataset: "vendor", letter });
+        for (const subQuery of vendorSubQueries(letter)) {
+          addAll(await fetchDataset("vendor", subQuery, 500));
+        }
+      }
+    }
+    return [...byTitle.values()];
+  };
+
   // 1. Fetch + parse everything before touching the DB.
   const forgeEntries = await fetchDataset("forge", WIKI_QUERIES.forge);
-  const vendorEntries = await fetchDataset("vendor", WIKI_QUERIES.vendor);
+  const vendorEntries = await fetchVendorEntries();
   const containerEntries = await fetchDataset(
     "container",
     WIKI_QUERIES.container,
@@ -244,6 +300,37 @@ export const syncWiki: JobFn = async (ctx, options) => {
       quantity: row.quantity,
     });
   }
+
+  // The full vendor dataset is ~73k offers, mostly the same offer
+  // repeated at every heart vendor. Keep distinct offers, capped
+  // to the three cheapest per item+currency, so the DB and the
+  // compute solver stay bounded without losing the best prices.
+  const dedupedVendorRows = (() => {
+    const distinct = new Map<string, (typeof vendorRows)[number]>();
+    for (const row of vendorRows) {
+      const key = `${row.itemId}|${row.currencyId}|${row.costAmount}|${row.quantity}`;
+      if (!distinct.has(key)) distinct.set(key, row);
+    }
+    const byItemCurrency = new Map<string, (typeof vendorRows)[number][]>();
+    for (const row of distinct.values()) {
+      const key = `${row.itemId}|${row.currencyId}`;
+      const list = byItemCurrency.get(key) ?? [];
+      list.push(row);
+      byItemCurrency.set(key, list);
+    }
+    const kept: (typeof vendorRows)[number][] = [];
+    for (const list of byItemCurrency.values()) {
+      list.sort(
+        (a, b) =>
+          a.costAmount / Math.max(1, a.quantity) -
+          b.costAmount / Math.max(1, b.quantity),
+      );
+      kept.push(...list.slice(0, 3));
+    }
+    return kept;
+  })();
+  vendorRows.length = 0;
+  vendorRows.push(...dedupedVendorRows);
 
   progress("dataset-resolved", {
     dataset: "vendor",
@@ -495,9 +582,12 @@ export const syncWiki: JobFn = async (ctx, options) => {
       );
     }
     const old = existing[dataset];
-    if (old > 0 && Math.abs(fresh[dataset] - old) / old > 0.5) {
+    // Shrink alarm only: growth is not data loss (the vendor
+    // partitioning fix legitimately grows that dataset several
+    // times over), and duplicate explosion is bounded by dedupe.
+    if (old > 0 && fresh[dataset] < old * 0.5) {
       throw new Error(
-        `sync-wiki aborted: ${dataset} row count would change ` +
+        `sync-wiki aborted: ${dataset} row count would shrink ` +
           `${old} -> ${fresh[dataset]} (>50%); keeping existing data`,
       );
     }

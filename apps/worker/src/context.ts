@@ -74,6 +74,7 @@ export interface WikiLike {
   askAll(
     query: string,
     onProgress?: (progress: WikiAskProgress) => void,
+    options?: { pageSize?: number },
   ): Promise<unknown[]>;
 }
 
