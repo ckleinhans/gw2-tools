@@ -60,6 +60,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
         { href: "/craft", label: "Craft list" },
         { href: "/craft-everything", label: "Craft everything" },
         { href: "/daily-crafting", label: "Daily crafting" },
+        { href: "/crafting-leveling", label: "Leveling" },
       ],
     },
   },

@@ -50,6 +50,7 @@ describe("grouped nav structure", () => {
           ["Craft list", "/craft"],
           ["Craft everything", "/craft-everything"],
           ["Daily crafting", "/daily-crafting"],
+          ["Leveling", "/crafting-leveling"],
         ],
       ],
       [
