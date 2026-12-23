@@ -3,11 +3,16 @@ import {
   EVENT_SCHEDULE_VERSION,
 } from "../../../../../packages/core/src/event-schedule-data.js";
 import { items } from "@gw2-tools/db";
+import { Gw2ApiClient } from "@gw2-tools/gw2-api";
 import { asc, inArray } from "drizzle-orm";
 import type { Metadata } from "next";
 
 import { WikiAttribution } from "@/components/empty-state";
-import { EventTimers, type RewardItem } from "@/components/event-timers";
+import {
+  EventTimers,
+  type RewardCurrency,
+  type RewardItem,
+} from "@/components/event-timers";
 import { getDb } from "@/server/db";
 import { safe } from "@/server/safe";
 import { NoteCallout } from "@/components/tool-ui";
@@ -54,8 +59,47 @@ async function loadRewardItems(): Promise<Record<string, RewardItem>> {
   return byName;
 }
 
+/**
+ * Wallet currency names/icons from the official API, cached
+ * process-wide. Failure just leaves those rewards as plain text.
+ */
+const currencyCache = new Map<number, RewardCurrency>();
+async function loadRewardCurrencies(): Promise<Record<number, RewardCurrency>> {
+  const ids = [
+    ...new Set(
+      Object.values(EVENT_INFO).flatMap((info) =>
+        info.rewards.flatMap((reward) =>
+          typeof reward === "string"
+            ? []
+            : (reward.currencies ?? []).map((currency) => currency.id),
+        ),
+      ),
+    ),
+  ];
+  const missing = ids.filter((id) => !currencyCache.has(id));
+  if (missing.length > 0) {
+    const { items: currencies } = await new Gw2ApiClient().currencies(missing);
+    for (const currency of currencies) {
+      currencyCache.set(currency.id, {
+        id: currency.id,
+        name: currency.name,
+        icon: currency.icon ?? null,
+      });
+    }
+  }
+  return Object.fromEntries(
+    ids.flatMap((id) => {
+      const currency = currencyCache.get(id);
+      return currency ? [[id, currency]] : [];
+    }),
+  );
+}
+
 export default async function EventsPage() {
-  const rewardItems = await safe("events reward items", loadRewardItems, {});
+  const [rewardItems, rewardCurrencies] = await Promise.all([
+    safe("events reward items", loadRewardItems, {}),
+    safe("events reward currencies", loadRewardCurrencies, {}),
+  ]);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -88,7 +132,10 @@ export default async function EventsPage() {
         </p>
       </div>
 
-      <EventTimers rewardItems={rewardItems} />
+      <EventTimers
+        rewardItems={rewardItems}
+        rewardCurrencies={rewardCurrencies}
+      />
 
       <NoteCallout title="About this schedule">
         <p>

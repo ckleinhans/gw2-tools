@@ -219,6 +219,10 @@ describe("bundled schedule data", () => {
           for (const item of reward.items ?? []) {
             expect(reward.text).toContain(item);
           }
+          for (const currency of reward.currencies ?? []) {
+            expect(reward.text).toContain(currency.match);
+            expect(currency.id).toBeGreaterThan(0);
+          }
         }
       }
     }

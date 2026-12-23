@@ -400,16 +400,27 @@ export const SCHEDULED_EVENTS: readonly ScheduledEvent[] = [
  * the usual outcomes, not guarantees; rare drops are called out as
  * chances. Checked against the Guild Wars 2 Wiki (GFDL) 2026-12-21.
  */
+export interface EventRewardCurrency {
+  /** Official GW2 API currency id (`/v2/currencies`). */
+  id: number;
+  /** Exact phrase in the reward text naming this currency. */
+  match: string;
+}
+
 export interface EventReward {
   text: string;
   /**
    * Catalog items named in the text, when the reward names real items.
    * The web layer resolves each by exact name and renders it with the
-   * same icon/rarity/link formatting as every other page; wallet
-   * currencies and generic loot stay plain text. Every named catalog
-   * item in a reward belongs here, not just the headline one.
+   * same icon/rarity/link formatting as every other page. Every named
+   * catalog item in a reward belongs here, not just the headline one.
    */
   items?: readonly string[];
+  /**
+   * Wallet currencies named in the text. The web layer resolves each
+   * by API id and renders icon + name; generic loot stays plain text.
+   */
+  currencies?: readonly EventRewardCurrency[];
 }
 
 export interface EventInfo {
@@ -429,7 +440,13 @@ const WORLD_BOSS_REWARDS = [
     text: "Ground chest with Dragonite Ore and gear (once per character per day)",
     items: ["Dragonite Ore"],
   },
-  "Event karma, coin, and experience",
+  {
+    text: "Event rewards: Karma, Coin, and experience",
+    currencies: [
+      { id: 2, match: "Karma" },
+      { id: 1, match: "Coin" },
+    ],
+  },
 ] as const;
 
 const HERO_CHOICE: EventReward = {
@@ -558,10 +575,13 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       "At night the Mordrem attack Verdant Brink's rally points; defend them, then hunt the canopy bosses that spawn above the jungle.",
     rewards: [
       HERO_CHOICE,
-      "Airship Parts (map currency for Bladed armor and other rewards)",
+      {
+        text: "Airship Parts (map currency for Bladed armor and other rewards)",
+        currencies: [{ id: 19, match: "Airship Parts" }],
+      },
       {
         text: "Pact Crowbar-opened cargo chests with gear and materials",
-        items: ["Pact Crowbar"],
+        currencies: [{ id: 41, match: "Pact Crowbar" }],
       },
     ],
     tip: "Requires Heart of Thorns. Participation tier improves rewards, so join for the defense phase, not just the bosses.",
@@ -574,7 +594,10 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       HERO_CHOICE,
       {
         text: "Aurillium (map currency) and Exalted Keys for the vault chests",
-        items: ["Exalted Key"],
+        currencies: [
+          { id: 22, match: "Aurillium" },
+          { id: 37, match: "Exalted Keys" },
+        ],
       },
       "Vault chests full of unidentified gear and materials",
       {
@@ -592,7 +615,10 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       HERO_CHOICE,
       {
         text: "Ley Line Crystals (map currency) and Chak Acid for the wall caches",
-        items: ["Chak Acid"],
+        currencies: [
+          { id: 20, match: "Ley Line Crystals" },
+          { id: 42, match: "Chak Acid" },
+        ],
       },
       {
         text: "Very small chance at a Chak Egg Sac (craftable into the Chak Infusion)",
@@ -613,7 +639,7 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       },
       {
         text: "Noxious Pods opened with a Machete, plus chests with gear and materials",
-        items: ["Machete"],
+        currencies: [{ id: 38, match: "Machete" }],
       },
     ],
     tip: "Requires Heart of Thorns. Join a fresh map at the start; late joiners get poor participation rewards.",
@@ -623,7 +649,10 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     about:
       "Chaotic minigames and choya pinata smashing in the Amnoon casino, ending with a giant legendary pinata.",
     rewards: [
-      "Casino Coins for casino rewards",
+      {
+        text: "Casino Coins for casino rewards",
+        items: ["Casino Coin"],
+      },
       "Unidentified gear and materials",
       {
         text: "Very small chance at the Festive Confetti Infusion from the pinata",
@@ -637,8 +666,11 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     about:
       "A treasure hunt across Desert Highlands: dig up buried chests with treasure hunting kits while the event is active.",
     rewards: [
-      "Buried chests with gear, materials, and trade contracts",
-      "Map currency and unidentified gear",
+      {
+        text: "Buried chests with gear, materials, and Trade Contracts",
+        currencies: [{ id: 34, match: "Trade Contracts" }],
+      },
+      "Unidentified gear",
     ],
     tip: "Requires Path of Fire. Stock up on treasure hunting kits first.",
   },
@@ -646,7 +678,13 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     wiki: "The Path to Ascension",
     about:
       "Escort the Sunspears through the Elon Riverlands to reclaim their sanctuary from the Forged.",
-    rewards: [HERO_CHOICE, "Trade Contracts and unidentified gear"],
+    rewards: [
+      HERO_CHOICE,
+      {
+        text: "Trade Contracts and unidentified gear",
+        currencies: [{ id: 34, match: "Trade Contracts" }],
+      },
+    ],
     tip: "Requires Path of Fire.",
   },
   "maws-of-torment": {
@@ -657,7 +695,10 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       HERO_CHOICE,
       {
         text: "Trade Contracts, Elegy Mosaics, and unidentified gear",
-        items: ["Elegy Mosaic"],
+        currencies: [
+          { id: 34, match: "Trade Contracts" },
+          { id: 35, match: "Elegy Mosaics" },
+        ],
       },
     ],
     tip: "Requires Path of Fire. The three maws are fought by separate groups.",
@@ -666,7 +707,13 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     wiki: "Serpents' Ire",
     about:
       "Awakened serpents attack the Vehtendi Academy in the Domain of Vabbi; defend the academy and kill the serpents.",
-    rewards: [HERO_CHOICE, "Trade Contracts and unidentified gear"],
+    rewards: [
+      HERO_CHOICE,
+      {
+        text: "Trade Contracts and unidentified gear",
+        currencies: [{ id: 34, match: "Trade Contracts" }],
+      },
+    ],
     tip: "Requires Path of Fire.",
   },
   "dry-top-sandstorm": {
@@ -674,7 +721,10 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
     about:
       "A sandstorm sweeps Dry Top, burying chests and waking champions. Hunt buried chests and boss events before it passes.",
     rewards: [
-      "Geodes (map currency for Ambrite weapons and recipes)",
+      {
+        text: "Geodes (map currency for Ambrite weapons and recipes)",
+        currencies: [{ id: 25, match: "Geodes" }],
+      },
       "Buried chests with gear and materials",
     ],
   },
@@ -696,6 +746,7 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       {
         text: "Kralkatite Ore (map currency) and Volatile Magic",
         items: ["Kralkatite Ore"],
+        currencies: [{ id: 45, match: "Volatile Magic" }],
       },
       "Corsair caches and chests full of unidentified gear and materials",
       "Strong raw gold from loot and salvage",
@@ -786,6 +837,7 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       {
         text: "Writ of Seitung Province and Imperial Favor (map currencies)",
         items: ["Writ of Seitung Province"],
+        currencies: [{ id: 68, match: "Imperial Favor" }],
       },
       "Unidentified gear and materials",
     ],
@@ -800,6 +852,7 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       {
         text: "Writ of New Kaineng City and Imperial Favor",
         items: ["Writ of New Kaineng City"],
+        currencies: [{ id: 68, match: "Imperial Favor" }],
       },
       "Unidentified gear and materials",
     ],
@@ -814,6 +867,7 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       {
         text: "Writ of Echovald Wilds and Imperial Favor",
         items: ["Writ of Echovald Wilds"],
+        currencies: [{ id: 68, match: "Imperial Favor" }],
       },
       "Unidentified gear and materials",
     ],
@@ -831,6 +885,7 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       {
         text: "Writ of Dragon's End, Imperial Favor, and bonus chests from contributor stacks",
         items: ["Writ of Dragon's End"],
+        currencies: [{ id: 68, match: "Imperial Favor" }],
       },
       "Unidentified gear and materials",
     ],
@@ -842,7 +897,13 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       "Fight through the Skywatch Archipelago to unlock the Wizard's Tower from the Kryptis.",
     rewards: [
       HERO_CHOICE,
-      "Pinches of Stardust and map currency",
+      {
+        text: "Pinches of Stardust and Static Charge (map currencies)",
+        currencies: [
+          { id: 73, match: "Pinches of Stardust" },
+          { id: 72, match: "Static Charge" },
+        ],
+      },
       "Unidentified gear and materials",
     ],
     tip: "Requires Secrets of the Obscure.",
@@ -853,7 +914,10 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       "Defend the bastions of Amnytas against Nourys and the Kryptis, closing rifts across the floating city.",
     rewards: [
       HERO_CHOICE,
-      "Pinches of Stardust, Astral Coins, and unidentified gear",
+      {
+        text: "Pinches of Stardust, Astral Coins, and unidentified gear",
+        currencies: [{ id: 73, match: "Pinches of Stardust" }],
+      },
       "Magnificent and small reward chests around the city",
     ],
     tip: "Requires Secrets of the Obscure. Participation tier drives rewards, so join from the start.",
@@ -874,7 +938,10 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       "Defend the kodan settlements of Janthir Syntri against the titanspawn and their champions.",
     rewards: [
       HERO_CHOICE,
-      "Ursus Oblige (map currency) and kodan caches",
+      {
+        text: "Ursus Oblige (map currency) and kodan caches",
+        currencies: [{ id: 76, match: "Ursus Oblige" }],
+      },
       "Unidentified gear and materials",
     ],
     tip: "Requires Janthir Wilds.",
@@ -885,7 +952,10 @@ export const EVENT_INFO: Readonly<Record<string, EventInfo>> = {
       "Push into Bava Nisos and confront the titanspawn brood in the depths of Janthir.",
     rewards: [
       HERO_CHOICE,
-      "Ursus Oblige and reward caches",
+      {
+        text: "Ursus Oblige and reward caches",
+        currencies: [{ id: 76, match: "Ursus Oblige" }],
+      },
       "Unidentified gear and materials",
     ],
     tip: "Requires Janthir Wilds.",

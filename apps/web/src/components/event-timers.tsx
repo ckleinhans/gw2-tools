@@ -19,7 +19,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { ItemLink } from "@/components/item-link";
+import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -81,51 +81,86 @@ export interface RewardItem {
   rarity: string | null;
 }
 
+export interface RewardCurrency {
+  id: number;
+  name: string;
+  icon: string | null;
+}
+
 /**
- * Reward text with every named catalog item in standard item
- * formatting. Items the catalog has no row for (fresh database) stay
- * plain text, as do wallet currencies and generic loot, which are
- * never listed as items in the schedule data.
+ * Reward text with named catalog items and wallet currencies in
+ * standard formatting. Anything unresolved (fresh database, API
+ * down) stays plain text, as does generic loot.
  */
 function RewardText({
   reward,
   rewardItems,
+  rewardCurrencies,
 }: {
-  reward: string | { text: string; items?: readonly string[] };
+  reward:
+    | string
+    | {
+        text: string;
+        items?: readonly string[];
+        currencies?: readonly { id: number; match: string }[];
+      };
   rewardItems: Readonly<Record<string, RewardItem>>;
+  rewardCurrencies: Readonly<Record<number, RewardCurrency>>;
 }) {
-  if (typeof reward === "string" || !reward.items?.length) {
-    return <>{typeof reward === "string" ? reward : reward.text}</>;
+  if (typeof reward === "string") return <>{reward}</>;
+  type Match = { at: number; length: number; node: ReactNode };
+  const matches: Match[] = [];
+  for (const name of reward.items ?? []) {
+    const item = rewardItems[name];
+    const at = reward.text.indexOf(name);
+    if (!item || at < 0) continue;
+    // Reward text often pluralizes the item ("Casino Coins"); the link
+    // shows the catalog name, so swallow the trailing plural "s".
+    const length =
+      name.length + (reward.text[at + name.length] === "s" ? 1 : 0);
+    matches.push({
+      at,
+      length,
+      node: (
+        <ItemLink
+          key={`item-${name}-${at}`}
+          id={item.id}
+          name={item.name}
+          icon={item.icon}
+          rarity={item.rarity}
+          iconSize={18}
+          className="inline-flex min-h-0 max-w-none gap-1 align-middle"
+        />
+      ),
+    });
   }
-  const matches = reward.items
-    .flatMap((name) => {
-      const item = rewardItems[name];
-      const at = reward.text.indexOf(name);
-      return item && at >= 0 ? [{ name, item, at }] : [];
-    })
-    .sort((a, b) => a.at - b.at);
+  for (const { id, match } of reward.currencies ?? []) {
+    const currency = rewardCurrencies[id];
+    const at = reward.text.indexOf(match);
+    if (!currency || at < 0) continue;
+    matches.push({
+      at,
+      length: match.length,
+      node: (
+        <CurrencyLabel
+          key={`currency-${id}-${at}`}
+          name={match}
+          icon={currency.icon}
+          iconSize={18}
+          className="gap-1 align-middle font-medium text-foreground"
+        />
+      ),
+    });
+  }
   if (matches.length === 0) return <>{reward.text}</>;
+  matches.sort((a, b) => a.at - b.at);
   const parts: ReactNode[] = [];
   let cursor = 0;
-  for (const { name, item, at } of matches) {
+  for (const { at, length, node } of matches) {
     if (at < cursor) continue;
     parts.push(reward.text.slice(cursor, at));
-    parts.push(
-      <ItemLink
-        key={`${name}-${at}`}
-        id={item.id}
-        name={item.name}
-        icon={item.icon}
-        rarity={item.rarity}
-        iconSize={18}
-        className="inline-flex min-h-0 max-w-none gap-1 align-middle"
-      />,
-    );
-    cursor = at + name.length;
-    // Reward text often pluralizes the item ("Jade Shards"); the link
-    // shows the catalog name, so swallow the trailing plural "s"
-    // instead of rendering it as a stray letter after the link.
-    if (reward.text[cursor] === "s") cursor += 1;
+    parts.push(node);
+    cursor = at + length;
   }
   parts.push(reward.text.slice(cursor));
   return <>{parts}</>;
@@ -134,9 +169,11 @@ function RewardText({
 function EventDetails({
   eventId,
   rewardItems,
+  rewardCurrencies,
 }: {
   eventId: string;
   rewardItems: Readonly<Record<string, RewardItem>>;
+  rewardCurrencies: Readonly<Record<number, RewardCurrency>>;
 }) {
   const info = EVENT_INFO[eventId];
   if (!info) return null;
@@ -148,7 +185,11 @@ function EventDetails({
         <ul className="list-disc pl-5 text-muted-foreground">
           {info.rewards.map((reward) => (
             <li key={typeof reward === "string" ? reward : reward.text}>
-              <RewardText reward={reward} rewardItems={rewardItems} />
+              <RewardText
+                reward={reward}
+                rewardItems={rewardItems}
+                rewardCurrencies={rewardCurrencies}
+              />
             </li>
           ))}
         </ul>
@@ -207,8 +248,10 @@ function EventNameButton({
 
 export function EventTimers({
   rewardItems = {},
+  rewardCurrencies = {},
 }: {
   rewardItems?: Readonly<Record<string, RewardItem>>;
+  rewardCurrencies?: Readonly<Record<number, RewardCurrency>>;
 }) {
   // Expansion is keyed per listing instance, not per event: the same
   // event appears in "Up next" and again in its category table, and
@@ -347,6 +390,7 @@ export function EventTimers({
                     <EventDetails
                       eventId={occurrence.event.id}
                       rewardItems={rewardItems}
+                      rewardCurrencies={rewardCurrencies}
                     />
                   ) : null}
                 </li>
@@ -434,6 +478,7 @@ export function EventTimers({
                             <EventDetails
                               eventId={occurrence.event.id}
                               rewardItems={rewardItems}
+                              rewardCurrencies={rewardCurrencies}
                             />
                           </TableCell>
                         </TableRow>
