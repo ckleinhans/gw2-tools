@@ -146,9 +146,9 @@ export default async function GuidePage() {
           rather than presented as settled.
         </p>
         <p>
-          Book quantities are order-book depth, not sales velocity. There is no
-          velocity data in the schema yet, so tools do not claim profit-per-day
-          figures derived from depth.
+          Book quantities are order-book depth, not sales. The game does not
+          publish completed sales, so units/day figures are estimates from
+          listed-quantity changes and are labeled as estimates.
         </p>
       </Section>
 

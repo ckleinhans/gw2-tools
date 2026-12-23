@@ -310,6 +310,8 @@ export async function getRankings(
       rarity: items.rarity,
       buyPrice: pricesCurrent.buyPrice,
       sellPrice: pricesCurrent.sellPrice,
+      supply: pricesCurrent.sellQuantity,
+      demand: pricesCurrent.buyQuantity,
     })
     .from(frontPageRankings)
     .innerJoin(items, eq(items.id, frontPageRankings.itemId))
@@ -336,6 +338,8 @@ export async function getRankings(
         metric: row.metric,
         buyPrice: row.buyPrice,
         sellPrice: row.sellPrice,
+        supply: row.supply,
+        demand: row.demand,
       })),
   }));
 }

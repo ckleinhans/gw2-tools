@@ -71,6 +71,8 @@ export interface RankingRow {
   metric: number | null;
   buyPrice: number | null;
   sellPrice: number | null;
+  supply: number | null;
+  demand: number | null;
 }
 
 export interface RankingCategory {
