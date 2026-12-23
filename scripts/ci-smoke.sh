@@ -16,7 +16,7 @@
 # The image must already exist locally as
 # ghcr.io/ckleinhans/gw2-tools:latest (the workflow builds it with
 # that name/tag and loads it, never pushes). Compose runs with
-# --no-build --pull never, so the local build is what boots.
+# --no-build --pull missing, so the local build is what boots.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -43,7 +43,7 @@ echo "==> Starting worker (bootstrap + idle; waits for healthy)"
 # the startup bootstrap to have completed. Jobs are off so no live
 # GW2 API calls happen in CI.
 export GW2_WORKER_JOBS=off
-"${COMPOSE[@]}" up -d --no-build --pull never --wait --wait-timeout 180 worker
+"${COMPOSE[@]}" up -d --no-build --pull missing --wait --wait-timeout 180 worker
 
 echo "==> Inserting fixture rows"
 "${COMPOSE[@]}" exec -T db \
@@ -51,7 +51,7 @@ echo "==> Inserting fixture rows"
   < scripts/ci-smoke-fixture.sql
 
 echo "==> Starting web (depends on healthy worker)"
-"${COMPOSE[@]}" up -d --no-build --pull never --wait --wait-timeout 180 web
+"${COMPOSE[@]}" up -d --no-build --pull missing --wait --wait-timeout 180 web
 
 echo "==> Waiting for /api/health"
 deadline=$((SECONDS + 120))
