@@ -207,7 +207,7 @@ export default async function WizardsVaultPage() {
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="sticky left-12 z-10 max-w-0 bg-card shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]">
+                      <TableCell className="sticky left-12 z-10 max-w-0 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]">
                         <ItemLink
                           id={row.itemId}
                           name={row.itemName}

@@ -15,7 +15,10 @@ export function Table({
   return (
     <TableScroll>
       <table
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn(
+          "w-full border-separate border-spacing-0 caption-bottom text-sm",
+          className,
+        )}
         {...props}
       />
     </TableScroll>
@@ -69,10 +72,11 @@ export function TableHead({
   return (
     <th
       className={cn(
-        // Solid bg + own compositing layer, like the site header, so
-        // iOS Safari repaints the stuck row cleanly while its toolbar
-        // expands and collapses.
-        "sticky top-[var(--site-header-height)] z-20 h-10 transform-gpu whitespace-nowrap bg-card px-2 text-left align-middle font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] sm:top-0 sm:h-9 sm:px-3",
+        // Solid bg, clipped to the padding box: transform-gpu on a
+        // sticky table cell makes iOS Safari repaint it at stale
+        // offsets during sideways scroll. Wide tables opt out of the
+        // top offset in globals.css (see data-table-fits).
+        "sticky top-[var(--site-header-height)] z-20 h-10 whitespace-nowrap bg-card bg-clip-padding px-2 text-left align-middle font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] sm:top-0 sm:h-9 sm:px-3",
         className,
       )}
       {...props}

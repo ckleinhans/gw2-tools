@@ -107,6 +107,11 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+    /* Sideways table scroll must not chain into a whole-page shift
+       when it hits the edge (iOS Safari rubber-banding). clip, not
+       hidden: hidden would break the sticky site header. */
+    overflow-x: clip;
+    overscroll-behavior-x: none;
     /* Themed page scrollbar (the vertical bar beside long tables):
        thin, charcoal thumb on a transparent track in both themes. */
     scrollbar-width: thin;
@@ -143,6 +148,23 @@
   video,
   canvas {
     max-width: 100%;
+  }
+}
+
+/*
+ * Wide tables scroll sideways inside their wrapper on mobile, which
+ * makes the wrapper a scroll container on both axes. A header cell
+ * sticking at the site-header offset then anchors inside that
+ * container instead of the viewport: iOS Safari displaces the header
+ * row down into the table and repaints pinned cells at stale offsets
+ * while scrolling sideways. Wide tables keep the pinned first column
+ * (left offset) and drop the header top offset on mobile; tables
+ * that fit keep the sticky header under the site header, and desktop
+ * keeps top-0 inside the capped scroll region.
+ */
+@media (max-width: 639px) {
+  [data-table-fits="false"] thead th {
+    top: auto;
   }
 }
 

@@ -360,6 +360,11 @@ describe("mobile-friendly layout", () => {
     // Header row sticks below the site header on mobile, to the top of
     // the capped scroll region on desktop.
     expect(html).toContain("sticky top-[var(--site-header-height)]");
+    // Wide tables drop that offset on mobile via globals.css; the
+    // wrapper reports fit so the rule can target them. Separate
+    // borders keep Safari sticky cells repainting cleanly.
+    expect(html).toContain('data-table-fits="false"');
+    expect(html).toContain("border-separate");
     expect(html).toContain("sm:top-0");
   });
 
