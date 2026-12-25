@@ -169,6 +169,44 @@
 }
 
 /*
+ * Pinned/name column cap: half the phone viewport, but only when
+ * the table actually scrolls sideways. Tables that fit keep the
+ * first column uncapped so names use spare width. Width, not just
+ * max-width: auto table layout ignores max-width on cells.
+ */
+[data-table-fits="false"] .pinned-first:not(.pinned-narrow),
+[data-table-fits="false"] .table-name-cell,
+[data-table-fits="false"] .table-list-cell {
+  width: 50vw;
+  max-width: 50vw;
+}
+@media (min-width: 640px) {
+  [data-table-fits="false"] .pinned-first:not(.pinned-narrow),
+  [data-table-fits="false"] .table-name-cell {
+    width: auto;
+    max-width: 20rem;
+  }
+  [data-table-fits="false"] .table-list-cell {
+    width: auto;
+    max-width: 18rem;
+  }
+}
+
+/* Hidden clone TableScroll measures for uncapped natural width. */
+.table-measure {
+  position: absolute;
+  visibility: hidden;
+  width: max-content !important;
+  min-width: 0 !important;
+}
+.table-measure .pinned-first,
+.table-measure .table-name-cell,
+.table-measure .table-list-cell {
+  width: auto !important;
+  max-width: none !important;
+}
+
+/*
  * Pinned first-column cells carry an opaque bg-card so scrolled
  * columns pass underneath. On row hover the rest of the row tints
  * (hover:bg-muted/50 over the card surface); tint pinned cells the

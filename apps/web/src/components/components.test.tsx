@@ -225,7 +225,9 @@ describe("item search price cells", () => {
     expect(html).toContain("No demand");
     // Fixed grid tracks shared by header and rows; auto tracks sized
     // per row and the price columns wandered out of alignment.
-    expect(html).toContain("grid-cols-[minmax(0,1fr)_7rem_7rem]");
+    expect(html).toContain("grid-cols-[minmax(0,1fr)_6rem_6rem]");
+    // Same font size as shared tables; rows used to inherit 16px.
+    expect(html).toContain("bg-card text-sm");
     expect(html).not.toContain("grid-cols-[1fr_auto_auto]");
   });
 });
@@ -235,14 +237,16 @@ describe("name column + intro width (screenshot regressions)", () => {
     // max-w-0 on an auto-layout table cell lets the column shrink to
     // the icon plus one character; the minimum is the actual fix.
     expect(nameCellClassName).toContain("sm:min-w-56");
-    expect(nameCellClassName).toContain("sm:max-w-80");
     expect(nameCellClassName).not.toContain("max-w-0");
     expect(listCellClassName).toContain("sm:min-w-48");
     expect(listCellClassName).not.toContain("max-w-0");
-    // Pinned/name columns cap at half the phone viewport so long
-    // names cannot push data columns off-screen.
-    expect(nameCellClassName).toContain("max-w-[50vw]");
-    expect(listCellClassName).toContain("max-w-[50vw]");
+    // No unconditional cap: globals.css caps these only when their
+    // table scrolls sideways (data-table-fits="false"), so fitting
+    // tables keep the first column uncapped.
+    expect(nameCellClassName).toContain("table-name-cell");
+    expect(nameCellClassName).not.toContain("50vw");
+    expect(listCellClassName).toContain("table-list-cell");
+    expect(listCellClassName).not.toContain("50vw");
   });
 
   it("renders the tool intro at full content width", () => {
