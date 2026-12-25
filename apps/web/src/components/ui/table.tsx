@@ -14,6 +14,9 @@ import { cn } from "@/lib/utils";
  * div, and pinned (sticky) cells with bg-card match the row exactly
  * instead of showing a lighter seam.
  */
+/** One font size for every table, including grid-based ones (Items). */
+export const tableTextClassName = "text-sm";
+
 export function Table({
   className,
   ...props
@@ -22,7 +25,7 @@ export function Table({
     <TableScroll>
       <table
         className={cn(
-          "w-full border-separate border-spacing-0 bg-card caption-bottom text-sm",
+          `w-full border-separate border-spacing-0 bg-card caption-bottom ${tableTextClassName}`,
           className,
         )}
         {...props}
@@ -94,31 +97,25 @@ export function TableHead({
 
 /**
  * Pinned first column: sticks to the left while the rest scrolls
- * sideways. Capped at half the viewport on phones so a long item
- * name cannot push the data columns off-screen (tool tables used
- * min-w-56/max-w-80, up to 82% of a 390px phone); names truncate
- * past the cap. Pass a different cap class to configure per table.
+ * sideways. The width cap (half the viewport on phones) lives in
+ * globals.css keyed on data-table-fits: it only applies when the
+ * table actually scrolls horizontally. A table that fits keeps its
+ * first column uncapped so names use the spare width instead of
+ * truncating next to half-empty data columns. Pass a cap class to
+ * override per table; add pinned-narrow for deliberately narrow
+ * pinned columns (e.g. a rank number).
  */
-// width, not just max-width: auto table layout ignores max-width
-// on cells, so the cap never engaged and long names took 85%.
-export const pinnedColumnCapClassName =
-  "w-[50vw] max-w-[50vw] sm:w-auto sm:max-w-80";
-
-export function pinnedFirstCellClassName(
-  capClassName: string = pinnedColumnCapClassName,
-) {
+export function pinnedFirstCellClassName(capClassName = "") {
   return cn(
-    "sticky left-0 z-10 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
+    "pinned-first sticky left-0 z-10 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
     capClassName,
   );
 }
 
 /** Header counterpart: above the pinned cells, below the site header. */
-export function pinnedFirstHeadClassName(
-  capClassName: string = pinnedColumnCapClassName,
-) {
+export function pinnedFirstHeadClassName(capClassName = "") {
   return cn(
-    "left-0 z-30 bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
+    "pinned-first left-0 z-30 bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
     capClassName,
   );
 }

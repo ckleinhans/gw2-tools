@@ -59,13 +59,14 @@ export function ToolHeader({
  * past the maximum. RankingsTable is the exception: it uses fixed
  * layout with a colgroup, where max-w-0 is correct.
  */
-export const nameCellClassName =
-  "w-[50vw] min-w-40 max-w-[50vw] sm:w-auto sm:min-w-56 sm:max-w-80";
+// No width cap here: globals.css caps name/list cells only when
+// their table scrolls horizontally (data-table-fits="false").
+export const nameCellClassName = "table-name-cell min-w-40 sm:min-w-56";
 
 /**
  * First-column cells in wide tables pin to the left while the rest
  * scrolls sideways, so the item/container name stays visible. The
- * cap lives in the shared table primitives (50vw on phones).
+ * cap (50vw on phones, scrollable tables only) is in globals.css.
  */
 export const stickyFirstCellClassName = pinnedFirstCellClassName();
 export const stickyNameCellClassName = `${nameCellClassName} ${stickyFirstCellClassName}`;
@@ -73,8 +74,7 @@ export const stickyNameCellClassName = `${nameCellClassName} ${stickyFirstCellCl
 export const stickyFirstHeadClassName = pinnedFirstHeadClassName();
 
 /** Ingredient/drop list cells: same squeeze risk, slightly narrower. */
-export const listCellClassName =
-  "w-[50vw] min-w-36 max-w-[50vw] sm:w-auto sm:min-w-48 sm:max-w-72";
+export const listCellClassName = "table-list-cell min-w-36 sm:min-w-48";
 
 export const selectClassName =
   "h-11 max-w-full rounded-md border border-input bg-background px-2 text-base sm:h-9 sm:text-sm";

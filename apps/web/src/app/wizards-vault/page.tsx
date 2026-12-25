@@ -201,7 +201,7 @@ export default async function WizardsVaultPage() {
                   {data.rows.map((row) => (
                     <TableRow key={row.id}>
                       <TableCell
-                        className={`${stickyFirstCellClassName} w-12 text-right tabular-nums`}
+                        className={`${stickyFirstCellClassName} pinned-narrow w-12 text-right tabular-nums`}
                       >
                         {row.rank ?? (
                           <span className="text-muted-foreground">—</span>

@@ -3,6 +3,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
 
+import { tableTextClassName } from "@/components/ui/table";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { formatCount } from "@/lib/format";
@@ -50,7 +51,10 @@ function PriceCell({
  * mount, so a 50-row page with icons stays cheap to render/scroll.
  * Header and rows share fixed grid tracks (never auto): each row is
  * its own grid, so auto tracks sized to that row's prices and the
- * columns wandered row to row, misaligned with the header.
+ * columns wandered row to row, misaligned with the header. This
+ * table fits the screen (no sideways scroll), so the item column
+ * is uncapped and takes all spare width; price tracks are only as
+ * wide as a price needs. Font size matches shared tables.
  */
 export function SearchResults({ results }: { results: ItemSummary[] }) {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -67,9 +71,11 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
   });
 
   return (
-    <div className="min-w-0 max-w-full overflow-clip rounded-xl border bg-card">
+    <div
+      className={`min-w-0 max-w-full overflow-clip rounded-xl border bg-card ${tableTextClassName}`}
+    >
       <div
-        className="grid grid-cols-[minmax(0,1fr)_7rem_7rem] gap-2 border-b bg-card px-2 py-2 text-sm font-medium text-muted-foreground sm:grid-cols-[minmax(0,1fr)_10rem_10rem] sm:gap-4 sm:px-3"
+        className="grid grid-cols-[minmax(0,1fr)_6rem_6rem] gap-2 border-b bg-card px-2 py-2 text-sm font-medium text-muted-foreground sm:grid-cols-[minmax(0,1fr)_8rem_8rem] sm:gap-4 sm:px-3"
         aria-hidden
       >
         <span>Item</span>
@@ -92,7 +98,7 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
               <div
                 key={item.id}
                 role="listitem"
-                className="absolute left-0 top-0 grid w-full grid-cols-[minmax(0,1fr)_7rem_7rem] items-center gap-2 border-b px-2 last:border-0 hover:bg-muted/50 sm:grid-cols-[minmax(0,1fr)_10rem_10rem] sm:gap-4 sm:px-3"
+                className="absolute left-0 top-0 grid w-full grid-cols-[minmax(0,1fr)_6rem_6rem] items-center gap-2 border-b px-2 last:border-0 hover:bg-muted/50 sm:grid-cols-[minmax(0,1fr)_8rem_8rem] sm:gap-4 sm:px-3"
                 style={{
                   height: ROW_HEIGHT,
                   transform: `translateY(${virtualRow.start}px)`,
