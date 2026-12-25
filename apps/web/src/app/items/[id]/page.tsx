@@ -11,7 +11,8 @@ import {
   ItemLink,
   rarityClass,
 } from "@/components/item-link";
-import { Money } from "@/components/money";
+import { Money, ProfitMoney } from "@/components/money";
+import { StatTile, StatTileGrid } from "@/components/stat-tile";
 import { PriceChart } from "@/components/price-chart";
 import { Sparkline } from "@/components/sparkline";
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { nameCellClassName } from "@/components/tool-ui";
+import { PageTitle, nameCellClassName } from "@/components/tool-ui";
 import {
   formatAge,
   formatCount,
@@ -88,28 +89,6 @@ export async function generateMetadata({
       `${item.name}: trading-post prices, cheapest acquisition, craft ` +
       `cost breakdown, recipes, and price history (unofficial GW2 tools).`,
   };
-}
-
-function StatCard({
-  label,
-  children,
-  sub,
-}: {
-  label: string;
-  children: React.ReactNode;
-  sub?: string | undefined;
-}) {
-  return (
-    <Card>
-      <CardContent className="pt-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {label}
-        </p>
-        <p className="mt-1 text-lg font-semibold">{children}</p>
-        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-      </CardContent>
-    </Card>
-  );
 }
 
 function RecipeList({
@@ -355,11 +334,9 @@ export default async function ItemPage({
       <div className="flex flex-wrap items-start gap-4">
         <ItemIcon icon={item.icon} size={64} />
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h1
-            className={`text-3xl font-bold tracking-tight ${rarityClass(item.rarity)}`}
-          >
+          <PageTitle className={rarityClass(item.rarity)}>
             {item.name}
-          </h1>
+          </PageTitle>
           <div className="flex flex-wrap items-center gap-1.5">
             {item.rarity && <Badge variant="secondary">{item.rarity}</Badge>}
             <Badge variant="outline">{item.type}</Badge>
@@ -387,8 +364,12 @@ export default async function ItemPage({
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <StatCard
+      <StatTileGrid
+        as="div"
+        className="grid-cols-2 md:grid-cols-3 xl:grid-cols-6"
+      >
+        <StatTile
+          variant="card"
           label="Sell list"
           sub={
             item.price?.sellQuantity != null
@@ -397,8 +378,9 @@ export default async function ItemPage({
           }
         >
           <Money copper={item.price?.sellPrice ?? null} />
-        </StatCard>
-        <StatCard
+        </StatTile>
+        <StatTile
+          variant="card"
           label="Buy order"
           sub={
             item.price?.buyQuantity != null
@@ -407,11 +389,12 @@ export default async function ItemPage({
           }
         >
           <Money copper={item.price?.buyPrice ?? null} />
-        </StatCard>
-        <StatCard label="Vendor value">
+        </StatTile>
+        <StatTile variant="card" label="Vendor value">
           <Money copper={item.vendorValue} />
-        </StatCard>
-        <StatCard
+        </StatTile>
+        <StatTile
+          variant="card"
           label="Cheapest acquisition"
           sub={computed ? methodLabel(computed.method) : undefined}
         >
@@ -420,14 +403,18 @@ export default async function ItemPage({
               computed?.breakdown?.unitCostCopper ?? computed?.directBuy ?? null
             }
           />
-        </StatCard>
-        <StatCard label="Cost to craft">
+        </StatTile>
+        <StatTile variant="card" label="Cost to craft">
           <Money copper={computed?.costToCraft ?? null} />
-        </StatCard>
-        <StatCard label="Craft profit" sub="Sell value − craft cost">
-          <Money copper={computed?.profit ?? null} signed />
-        </StatCard>
-      </div>
+        </StatTile>
+        <StatTile
+          variant="card"
+          label="Craft profit"
+          sub="Sell value − craft cost"
+        >
+          <ProfitMoney copper={computed?.profit ?? null} />
+        </StatTile>
+      </StatTileGrid>
 
       <Card>
         <CardHeader>
@@ -444,31 +431,35 @@ export default async function ItemPage({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-            <StatCard label="Supply">
+          <StatTileGrid
+            as="div"
+            className="grid-cols-2 md:grid-cols-3 xl:grid-cols-6"
+          >
+            <StatTile variant="card" label="Supply">
               <span className="tabular-nums">
                 {liq.supply === null ? "—" : formatCount(liq.supply)}
               </span>
-            </StatCard>
-            <StatCard label="Demand">
+            </StatTile>
+            <StatTile variant="card" label="Demand">
               <span className="tabular-nums">
                 {liq.demand === null ? "—" : formatCount(liq.demand)}
               </span>
-            </StatCard>
-            <StatCard label="Supply / demand">
+            </StatTile>
+            <StatTile variant="card" label="Supply / demand">
               <span className="tabular-nums">{formatRatio(liq.ratio)}</span>
-            </StatCard>
-            <StatCard label="Est. sold / day">
+            </StatTile>
+            <StatTile variant="card" label="Est. sold / day">
               <span className="tabular-nums">
                 {formatRate(velocity?.soldPerDay ?? null)}
               </span>
-            </StatCard>
-            <StatCard label="Est. bought / day">
+            </StatTile>
+            <StatTile variant="card" label="Est. bought / day">
               <span className="tabular-nums">
                 {formatRate(velocity?.boughtPerDay ?? null)}
               </span>
-            </StatCard>
-            <StatCard
+            </StatTile>
+            <StatTile
+              variant="card"
               label="Velocity confidence"
               sub={
                 velocity
@@ -477,8 +468,8 @@ export default async function ItemPage({
               }
             >
               <span className="capitalize">{velocity?.confidence ?? "—"}</span>
-            </StatCard>
-          </div>
+            </StatTile>
+          </StatTileGrid>
           {liq.thin && (
             <p className="mt-3 text-sm text-loss">
               Thin market: under 10 units on one side. Profit figures may not be

@@ -10,7 +10,7 @@ import {
   TextField,
 } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
-import { Money } from "@/components/money";
+import { Money, ProfitMoney } from "@/components/money";
 import {
   IngredientsList,
   PercentCell,
@@ -273,7 +273,7 @@ export default async function RecipesPage({
                     <Money copper={row.sellValue} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Money copper={row.profit} signed />
+                    <ProfitMoney copper={row.profit} />
                   </TableCell>
                   <TableCell className="text-right">
                     <PercentCell value={row.roi} fraction />

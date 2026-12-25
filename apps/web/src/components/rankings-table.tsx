@@ -11,8 +11,10 @@ import {
 import Link from "next/link";
 import { useMemo } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { ItemLink } from "@/components/item-link";
-import { Money } from "@/components/money";
+import { Money, ProfitMoney } from "@/components/money";
+import { PercentCell } from "@/components/tool-ui";
 import {
   SortableTableHead,
   Table,
@@ -21,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatCount, formatFractionPercent } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import { liquidity } from "@/lib/liquidity";
 import type { MetricKind, RankingRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -42,24 +44,11 @@ function MetricValue({
   kind: MetricKind;
 }) {
   if (kind === "copper") {
-    return (
-      <Money copper={metric === null ? null : Math.round(metric)} signed />
-    );
+    return <ProfitMoney copper={metric === null ? null : Math.round(metric)} />;
   }
   // Non-copper ranking metrics are fractions (1 = 100%): ROI and the
   // front-page delta categories alike (worker materialization units).
-  const text = formatFractionPercent(metric);
-  return (
-    <span
-      className={cn(
-        "whitespace-nowrap tabular-nums",
-        metric !== null && metric > 0 && "text-profit",
-        metric !== null && metric < 0 && "text-loss",
-      )}
-    >
-      {text}
-    </span>
-  );
+  return <PercentCell value={metric} fraction />;
 }
 
 /**
@@ -157,9 +146,9 @@ export function RankingsTable({
 
   if (rows.length === 0) {
     return (
-      <p className="px-4 py-6 text-sm text-muted-foreground">
-        Nothing here yet. This fills in once prices are in.
-      </p>
+      <EmptyState title="Nothing here yet" className="rounded-none border-0">
+        This fills in once prices are in.
+      </EmptyState>
     );
   }
 

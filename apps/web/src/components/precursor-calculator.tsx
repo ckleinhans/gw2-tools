@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 import { GoldField, NumberField, SelectField } from "@/components/filter-form";
-import { Money } from "@/components/money";
+import { Money, ProfitMoney } from "@/components/money";
+import { StatTile, StatTileGrid } from "@/components/stat-tile";
 import { NoteCallout } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
 import {
@@ -121,7 +122,7 @@ export function PrecursorCalculator() {
         <p className="text-sm text-muted-foreground">{preset.source}</p>
       )}
 
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <StatTileGrid className="sm:grid-cols-2 lg:grid-cols-4">
         {[
           {
             label: "Cost per attempt (4 inputs)",
@@ -133,7 +134,7 @@ export function PrecursorCalculator() {
           },
           {
             label: "Expected profit / attempt",
-            value: <Money copper={result.expectedProfitCopper} signed />,
+            value: <ProfitMoney copper={result.expectedProfitCopper} />,
           },
           {
             label: "Expected attempts to precursor",
@@ -149,19 +150,18 @@ export function PrecursorCalculator() {
           },
           {
             label: "Expected saving vs precursor value",
-            value: <Money copper={result.expectedSavingCopper} signed />,
+            value: <ProfitMoney copper={result.expectedSavingCopper} />,
           },
           {
             label: `Chance in ${formatCount(inputs.attempts)} attempts`,
             value: `${(result.chanceAtLeastOne * 100).toFixed(1)}%`,
           },
         ].map((entry) => (
-          <div key={entry.label} className="rounded-xl border px-3 py-2">
-            <dt className="text-xs text-muted-foreground">{entry.label}</dt>
-            <dd className="mt-0.5 font-medium tabular-nums">{entry.value}</dd>
-          </div>
+          <StatTile key={entry.label} label={entry.label}>
+            {entry.value}
+          </StatTile>
         ))}
-      </dl>
+      </StatTileGrid>
 
       <TableCard>
         <Table>
@@ -191,7 +191,7 @@ export function PrecursorCalculator() {
                     <Money copper={row.expectedNetCostCopper} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Money copper={row.expectedSavingCopper} signed />
+                    <ProfitMoney copper={row.expectedSavingCopper} />
                   </TableCell>
                 </TableRow>
               );

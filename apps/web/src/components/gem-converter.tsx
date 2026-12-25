@@ -3,6 +3,7 @@
 import { coinsToGems, gemQuoteFromApi, gemsToCoins } from "@gw2-tools/core";
 import { useMemo, useState } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { GoldField, NumberField } from "@/components/filter-form";
 import { Money } from "@/components/money";
 import { formatCount } from "@/lib/format";
@@ -45,9 +46,9 @@ export function GemConverter({ quotes }: { quotes: GemQuoteDto[] }) {
 
   if (!sellQuote && !buyQuote) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No gem quote yet. The converter shows up once exchange rates are in.
-      </p>
+      <EmptyState title="No gem quote yet">
+        The converter shows up once exchange rates are in.
+      </EmptyState>
     );
   }
 

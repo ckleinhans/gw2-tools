@@ -5,9 +5,11 @@ import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
 import { FilterForm, SelectField } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
-import { Money } from "@/components/money";
+import { Money, ProfitMoney } from "@/components/money";
+import { StatTile, StatTileGrid } from "@/components/stat-tile";
 import {
   NoteCallout,
+  SectionHeading,
   ToolHeader,
   nameCellClassName,
   stickyFirstCellClassName,
@@ -127,33 +129,18 @@ export default async function CraftEverythingPage({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <dl className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border px-3 py-2">
-                  <dt className="text-xs text-muted-foreground">
-                    Total cheapest-craft cost
-                  </dt>
-                  <dd className="mt-0.5 font-medium">
-                    <Money copper={data.craftAllOnceCost} />
-                  </dd>
-                </div>
-                <div className="rounded-xl border px-3 py-2">
-                  <dt className="text-xs text-muted-foreground">
-                    Distinct craftable outputs
-                  </dt>
-                  <dd className="mt-0.5 font-medium tabular-nums">
-                    {formatCount(data.craftableOutputs)}
-                  </dd>
-                </div>
-                <div className="rounded-xl border px-3 py-2">
-                  <dt className="text-xs text-muted-foreground">
-                    Outputs with a priced craft route
-                  </dt>
-                  <dd className="mt-0.5 font-medium tabular-nums">
-                    {formatCount(data.pricedOutputs)}
-                    {coverage !== null && ` (${coverage}%)`}
-                  </dd>
-                </div>
-              </dl>
+              <StatTileGrid className="sm:grid-cols-3">
+                <StatTile label="Total cheapest-craft cost">
+                  <Money copper={data.craftAllOnceCost} />
+                </StatTile>
+                <StatTile label="Distinct craftable outputs">
+                  {formatCount(data.craftableOutputs)}
+                </StatTile>
+                <StatTile label="Outputs with a priced craft route">
+                  {formatCount(data.pricedOutputs)}
+                  {coverage !== null && ` (${coverage}%)`}
+                </StatTile>
+              </StatTileGrid>
             </CardContent>
           </Card>
 
@@ -161,9 +148,9 @@ export default async function CraftEverythingPage({
             aria-labelledby="disciplines-heading"
             className="flex flex-col gap-3"
           >
-            <h2 id="disciplines-heading" className="text-xl font-semibold">
+            <SectionHeading id="disciplines-heading">
               Disciplines
-            </h2>
+            </SectionHeading>
             <TableCard>
               <Table className="min-w-[52rem]">
                 <TableHeader>
@@ -210,7 +197,7 @@ export default async function CraftEverythingPage({
                               icon={row.bestProfitItemIcon}
                               rarity={row.bestProfitItemRarity}
                             />
-                            <Money copper={row.bestProfit} signed />
+                            <ProfitMoney copper={row.bestProfit} />
                           </span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
@@ -232,9 +219,9 @@ export default async function CraftEverythingPage({
             aria-labelledby="bands-heading"
             className="flex flex-col gap-3"
           >
-            <h2 id="bands-heading" className="text-xl font-semibold">
+            <SectionHeading id="bands-heading">
               Cheapest known recipe per rating band
-            </h2>
+            </SectionHeading>
             <FilterForm action="/craft-everything" label="Discipline filter">
               <SelectField
                 label="Discipline"
@@ -298,7 +285,7 @@ export default async function CraftEverythingPage({
                           <Money copper={row.costToCraft} />
                         </TableCell>
                         <TableCell className="text-right">
-                          <Money copper={row.profit} signed />
+                          <ProfitMoney copper={row.profit} />
                         </TableCell>
                       </TableRow>
                     ))}

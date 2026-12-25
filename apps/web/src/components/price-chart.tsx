@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
 import type { PricePoint } from "@/lib/types";
@@ -129,9 +130,9 @@ export function PriceChart({ history }: { history: PricePoint[] }) {
 
   if (history.length < 2) {
     return (
-      <p className="py-6 text-sm text-muted-foreground">
-        Not much price history yet. It builds up over time, so check back later.
-      </p>
+      <EmptyState title="Not much price history yet" className="border-0">
+        It builds up over time, so check back later.
+      </EmptyState>
     );
   }
 
@@ -155,9 +156,9 @@ export function PriceChart({ history }: { history: PricePoint[] }) {
         ))}
       </div>
       {failed ? (
-        <p className="py-6 text-sm text-muted-foreground">
-          Chart failed to load. Latest prices are in the cards above.
-        </p>
+        <EmptyState title="Chart failed to load" className="border-0">
+          Latest prices are in the cards above.
+        </EmptyState>
       ) : (
         <div
           ref={containerRef}

@@ -1,5 +1,5 @@
 import { EmptyState } from "@/components/empty-state";
-import { FreshnessLine } from "@/components/freshness";
+import { ToolHeader } from "@/components/tool-ui";
 import { RankingsTable } from "@/components/rankings-table";
 import {
   Card,
@@ -50,16 +50,11 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">
-          Guild Wars 2 profit rankings
-        </h1>
-        <p className="w-full text-muted-foreground">
-          Top money-making options by category, updated as trading post prices
-          change.
-        </p>
-        <FreshnessLine freshness={freshness} />
-      </div>
+      <ToolHeader
+        title="Guild Wars 2 profit rankings"
+        description="Top money-making options by category, updated as trading post prices change."
+        freshness={freshness}
+      />
 
       {!hasAnyRows ? (
         <EmptyState title="No rankings yet">

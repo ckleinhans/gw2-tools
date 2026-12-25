@@ -8,7 +8,7 @@ import {
   SelectField,
   TextField,
 } from "@/components/filter-form";
-import { FreshnessLine } from "@/components/freshness";
+import { ToolHeader } from "@/components/tool-ui";
 import { SearchResults } from "@/components/search-results";
 import { TablePagination } from "@/components/ui/table";
 import { UNAVAILABLE_FRESHNESS } from "@/lib/types";
@@ -72,14 +72,11 @@ export default async function ItemsPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Items</h1>
-        <p className="w-full text-muted-foreground">
-          Search any item for price history and craft-versus-buy cost. Buy order
-          is the top bid; sell list is the cheapest ask.
-        </p>
-        <FreshnessLine freshness={freshness} />
-      </div>
+      <ToolHeader
+        title="Items"
+        description="Search any item for price history and craft-versus-buy cost. Buy order is the top bid; sell list is the cheapest ask."
+        freshness={freshness}
+      />
 
       <FilterForm action="/items" submitLabel="Search">
         <TextField

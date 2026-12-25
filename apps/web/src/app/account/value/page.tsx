@@ -5,6 +5,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
+import { PageHeader, SectionHeading } from "@/components/tool-ui";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -55,14 +56,11 @@ export default async function AccountValuePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Account value</h1>
-        <p className="max-w-3xl text-muted-foreground">
-          What everything you are sitting on would fetch if you sold it:
-          material storage, bank, shared inventory, character bags, and wallet
-          currencies, priced against the current trading post.
-        </p>
-      </div>
+      <PageHeader
+        title="Account value"
+        descriptionClassName="max-w-3xl"
+        description="What everything you are sitting on would fetch if you sold it: material storage, bank, shared inventory, character bags, and wallet currencies, priced against the current trading post."
+      />
       {session === null ? (
         <ConnectPrompt
           title="Connect your account to see its value"
@@ -217,19 +215,18 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
           </Card>
         </div>
       ) : (
-        <p className="max-w-3xl rounded-xl border px-4 py-3 text-sm">
-          Nothing could be valued with the permissions on this session. The
-          sections below say what is missing.
-        </p>
+        <EmptyState
+          title="Nothing could be valued with the permissions on this session"
+          className="max-w-3xl"
+        >
+          The sections below say what is missing.
+        </EmptyState>
       )}
 
       <section aria-labelledby="account-value-sources-heading">
-        <h2
-          id="account-value-sources-heading"
-          className="mb-2 text-xl font-semibold"
-        >
+        <SectionHeading id="account-value-sources-heading" className="mb-2">
           Where it sits
-        </h2>
+        </SectionHeading>
         <Table>
           <TableHeader>
             <TableRow>
@@ -313,12 +310,9 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
 
       {valuation.topHoldings.length > 0 && (
         <section aria-labelledby="account-value-top-heading">
-          <h2
-            id="account-value-top-heading"
-            className="mb-2 text-xl font-semibold"
-          >
+          <SectionHeading id="account-value-top-heading" className="mb-2">
             Biggest holdings
-          </h2>
+          </SectionHeading>
           <Table>
             <TableHeader>
               <TableRow>
@@ -366,12 +360,9 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
 
       {walletRows.length > 0 && (
         <section aria-labelledby="account-value-wallet-heading">
-          <h2
-            id="account-value-wallet-heading"
-            className="mb-2 text-xl font-semibold"
-          >
+          <SectionHeading id="account-value-wallet-heading" className="mb-2">
             Wallet
-          </h2>
+          </SectionHeading>
           <Table>
             <TableHeader>
               <TableRow>

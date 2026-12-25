@@ -6,6 +6,7 @@ import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
   NoteCallout,
+  SectionHeading,
   ToolHeader,
   stickyFirstCellClassName,
   stickyFirstHeadClassName,
@@ -173,9 +174,9 @@ export default async function CurrenciesPage() {
         aria-labelledby="currency-routes-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="currency-routes-heading" className="text-xl font-semibold">
+        <SectionHeading id="currency-routes-heading">
           Best conversion route per currency
-        </h2>
+        </SectionHeading>
         {data.currencies.length === 0 ? (
           <EmptyState title="No currencies yet">
             {freshness.status === "unavailable"
@@ -248,9 +249,9 @@ export default async function CurrenciesPage() {
         aria-labelledby="opportunity-cost-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="opportunity-cost-heading" className="text-xl font-semibold">
+        <SectionHeading id="opportunity-cost-heading">
           Why a currency has a gold value at all
-        </h2>
+        </SectionHeading>
         <div className="flex max-w-3xl flex-col gap-2 text-muted-foreground">
           <p>
             Spending a currency is never quite free. If 500 karma can become an
