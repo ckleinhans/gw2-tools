@@ -2,25 +2,26 @@ import type { Metadata } from "next";
 import { z } from "zod";
 
 import { ToolEmptyState } from "@/components/empty-state";
+import {
+  CheckboxField,
+  FilterForm,
+  NumberField,
+  SelectField,
+  TextField,
+} from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
-  CheckboxField,
-  FilterField,
-  FilterForm,
   IngredientsList,
-  Pagination,
   PercentCell,
   ToolHeader,
   listCellClassName,
   stickyFirstHeadClassName,
   stickyNameCellClassName,
-  selectClassName,
 } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import {
-  Table,
+  DataTable,
   TableBody,
   TableCell,
   TableHead,
@@ -109,71 +110,60 @@ export default async function RecipesPage({
       />
 
       <FilterForm action="/recipes" label="Recipe filters">
-        <FilterField
+        <TextField
           label="Search output item"
-          htmlFor="recipe-q"
+          id="recipe-q"
           className="min-w-48 flex-1"
-        >
-          <Input
-            id="recipe-q"
-            name="q"
-            type="search"
-            defaultValue={params.q}
-            placeholder="e.g. iron ingot, berserker…"
-            maxLength={100}
-          />
-        </FilterField>
-        <FilterField label="Discipline" htmlFor="recipe-discipline">
-          <select
-            id="recipe-discipline"
-            name="discipline"
-            defaultValue={params.discipline}
-            className={selectClassName}
-          >
-            <option value="">All disciplines</option>
-            {DISCIPLINES.map((discipline) => (
-              <option key={discipline} value={discipline}>
-                {discipline}
-              </option>
-            ))}
-          </select>
-        </FilterField>
-        <FilterField label="Min rating" htmlFor="recipe-min">
-          <Input
-            id="recipe-min"
-            name="minRating"
-            type="number"
-            min={0}
-            max={500}
-            defaultValue={params.minRating ?? ""}
-            className="w-24"
-          />
-        </FilterField>
-        <FilterField label="Max rating" htmlFor="recipe-max">
-          <Input
-            id="recipe-max"
-            name="maxRating"
-            type="number"
-            min={0}
-            max={500}
-            defaultValue={params.maxRating ?? ""}
-            className="w-24"
-          />
-        </FilterField>
-        <FilterField label="Sort" htmlFor="recipe-sort">
-          <select
-            id="recipe-sort"
-            name="sort"
-            defaultValue={params.sort}
-            className={selectClassName}
-          >
-            <option value="profit">Profit</option>
-            <option value="roi">ROI</option>
-            <option value="cost">Craft cost</option>
-            <option value="rating">Rating</option>
-            <option value="name">Name</option>
-          </select>
-        </FilterField>
+          type="search"
+          name="q"
+          defaultValue={params.q}
+          placeholder="e.g. iron ingot, berserker…"
+          maxLength={100}
+        />
+        <SelectField
+          label="Discipline"
+          id="recipe-discipline"
+          name="discipline"
+          defaultValue={params.discipline}
+          options={[
+            { value: "", label: "All disciplines" },
+            ...DISCIPLINES.map((discipline) => ({
+              value: discipline,
+              label: discipline,
+            })),
+          ]}
+        />
+        <NumberField
+          label="Min rating"
+          id="recipe-min"
+          name="minRating"
+          defaultValue={params.minRating ?? ""}
+          min={0}
+          max={500}
+          inputClassName="w-24"
+        />
+        <NumberField
+          label="Max rating"
+          id="recipe-max"
+          name="maxRating"
+          defaultValue={params.maxRating ?? ""}
+          min={0}
+          max={500}
+          inputClassName="w-24"
+        />
+        <SelectField
+          label="Sort"
+          id="recipe-sort"
+          name="sort"
+          defaultValue={params.sort}
+          options={[
+            { value: "profit", label: "Profit" },
+            { value: "roi", label: "ROI" },
+            { value: "cost", label: "Craft cost" },
+            { value: "rating", label: "Rating" },
+            { value: "name", label: "Name" },
+          ]}
+        />
         <CheckboxField
           name="profitable"
           label="Profitable only"
@@ -201,96 +191,97 @@ export default async function RecipesPage({
         />
       ) : (
         <>
-          <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
-            <Table className="min-w-[64rem]">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className={stickyFirstHeadClassName}>
-                    Output
-                  </TableHead>
-                  <TableHead>Discipline · rating</TableHead>
-                  <TableHead>Ingredients</TableHead>
-                  <TableHead className="text-right">Craft cost</TableHead>
-                  <TableHead className="text-right">Sell value</TableHead>
-                  <TableHead className="text-right">Profit</TableHead>
-                  <TableHead className="text-right">ROI</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {page.rows.map((row) => (
-                  <TableRow key={row.recipeId}>
-                    <TableCell className={stickyNameCellClassName}>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <ItemLink
-                          id={row.outputItemId}
-                          name={row.outputName}
-                          icon={row.outputIcon}
-                          rarity={row.outputRarity}
-                        />
-                        {row.outputCount > 1 && (
-                          <span className="text-muted-foreground">
-                            ×{row.outputCount}
-                          </span>
-                        )}
-                        {row.isCheapestRoute && (
-                          <Badge variant="secondary">cheapest route</Badge>
-                        )}
-                        {row.flags.includes("AutoLearned") === false &&
-                          row.flags.length > 0 && (
-                            <Badge variant="outline">
-                              {row.flags.join(", ")}
-                            </Badge>
-                          )}
-                      </div>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {row.type} · recipe #{row.recipeId}
-                      </p>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {row.disciplines.length > 0
-                        ? row.disciplines.join(", ")
-                        : "—"}
-                      <span className="text-muted-foreground">
-                        {" "}
-                        · {row.minRating}
-                      </span>
-                    </TableCell>
-                    <TableCell className={listCellClassName}>
-                      <IngredientsList ingredients={row.ingredients} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Money copper={row.costToCraft} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Money copper={row.sellValue} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Money copper={row.profit} signed />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <PercentCell value={row.roi} fraction />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <Pagination
-            basePath="/recipes"
-            params={{
-              q: params.q || undefined,
-              discipline: params.discipline || undefined,
-              minRating: params.minRating?.toString(),
-              maxRating: params.maxRating?.toString(),
-              profitable: params.profitable ? "true" : undefined,
-              cheapest: params.cheapest ? undefined : "false",
-              sort: params.sort === "profit" ? undefined : params.sort,
+          <DataTable
+            className="min-w-[64rem]"
+            pagination={{
+              mode: "server",
+              basePath: "/recipes",
+              params: {
+                q: params.q || undefined,
+                discipline: params.discipline || undefined,
+                minRating: params.minRating?.toString(),
+                maxRating: params.maxRating?.toString(),
+                profitable: params.profitable ? "true" : undefined,
+                cheapest: params.cheapest ? undefined : "false",
+                sort: params.sort === "profit" ? undefined : params.sort,
+              },
+              page: params.page,
+              total: page.total,
+              pageSize: PAGE_SIZE,
+              noun: "recipe",
             }}
-            page={params.page}
-            total={page.total}
-            pageSize={PAGE_SIZE}
-            noun="recipe"
-          />
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead className={stickyFirstHeadClassName}>
+                  Output
+                </TableHead>
+                <TableHead>Discipline · rating</TableHead>
+                <TableHead>Ingredients</TableHead>
+                <TableHead className="text-right">Craft cost</TableHead>
+                <TableHead className="text-right">Sell value</TableHead>
+                <TableHead className="text-right">Profit</TableHead>
+                <TableHead className="text-right">ROI</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {page.rows.map((row) => (
+                <TableRow key={row.recipeId}>
+                  <TableCell className={stickyNameCellClassName}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ItemLink
+                        id={row.outputItemId}
+                        name={row.outputName}
+                        icon={row.outputIcon}
+                        rarity={row.outputRarity}
+                      />
+                      {row.outputCount > 1 && (
+                        <span className="text-muted-foreground">
+                          ×{row.outputCount}
+                        </span>
+                      )}
+                      {row.isCheapestRoute && (
+                        <Badge variant="secondary">cheapest route</Badge>
+                      )}
+                      {row.flags.includes("AutoLearned") === false &&
+                        row.flags.length > 0 && (
+                          <Badge variant="outline">
+                            {row.flags.join(", ")}
+                          </Badge>
+                        )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {row.type} · recipe #{row.recipeId}
+                    </p>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {row.disciplines.length > 0
+                      ? row.disciplines.join(", ")
+                      : "—"}
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {row.minRating}
+                    </span>
+                  </TableCell>
+                  <TableCell className={listCellClassName}>
+                    <IngredientsList ingredients={row.ingredients} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money copper={row.costToCraft} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money copper={row.sellValue} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money copper={row.profit} signed />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <PercentCell value={row.roi} fraction />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </DataTable>
         </>
       )}
     </div>

@@ -150,9 +150,9 @@ export default async function GuidePage() {
           rather than presented as settled.
         </p>
         <p>
-          Book quantities are order-book depth, not sales. The game does not
+          Supply and demand are order-book depth, not sales. The game does not
           publish completed sales, so units/day figures are estimates from
-          listed-quantity changes and are labeled as estimates.
+          supply changes and are labeled as estimates.
         </p>
       </Section>
 

@@ -11,21 +11,31 @@ import { Sparkline } from "@/components/sparkline";
 import {
   CheckboxField,
   FilterForm,
-  Pagination,
+  GoldField,
+  NumberField,
+  SelectField,
+  TextField,
+  selectClassName,
+} from "@/components/filter-form";
+import {
   ToolHeader,
   listCellClassName,
   nameCellClassName,
-  selectClassName,
 } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
+  DataTable,
+  SortableTableHead,
   Table,
+  TableCard,
   TableCell,
   TableHead,
   TableHeader,
+  TablePagination,
   TableRow,
+  pageHref,
 } from "@/components/ui/table";
 import {
   formatAge,
@@ -212,7 +222,7 @@ describe("item search price cells", () => {
       />,
     );
     expect(html).toContain("Not tradable");
-    expect(html).toContain("No buy orders");
+    expect(html).toContain("No demand");
     // Fixed grid tracks shared by header and rows; auto tracks sized
     // per row and the price columns wandered out of alignment.
     expect(html).toContain("grid-cols-[minmax(0,1fr)_7rem_7rem]");
@@ -451,15 +461,196 @@ describe("mobile-friendly layout", () => {
     expect(html).toContain("w-full sm:w-auto");
     expect(html).toContain("min-h-11");
     const pages = renderToString(
-      <Pagination
-        basePath="/spread"
-        params={{}}
-        page={2}
-        total={120}
-        pageSize={50}
-        noun="result"
+      <TablePagination
+        config={{
+          mode: "server",
+          basePath: "/spread",
+          params: {},
+          page: 2,
+          total: 120,
+          pageSize: 50,
+          noun: "result",
+        }}
       />,
     );
     expect(pages).toContain("h-10");
+  });
+});
+
+describe("standard table components", () => {
+  it("TableCard keeps the width constraints and merges extra classes", () => {
+    const html = renderToString(
+      <TableCard className="mt-2 bg-card">rows</TableCard>,
+    );
+    expect(html).toContain(
+      "min-w-0 max-w-full overflow-clip rounded-xl border",
+    );
+    expect(html).toContain("mt-2");
+    expect(html).toContain("bg-card");
+  });
+
+  it("DataTable pagination is opt-in and server links preserve params", () => {
+    const table = (
+      <TableHeader>
+        <TableRow>
+          <TableHead>Item</TableHead>
+        </TableRow>
+      </TableHeader>
+    );
+    const paged = renderToString(
+      <DataTable
+        pagination={{
+          mode: "server",
+          basePath: "/spread",
+          params: { q: "ecto", sort: undefined },
+          page: 2,
+          total: 120,
+          pageSize: 50,
+          noun: "result",
+        }}
+      >
+        {table}
+      </DataTable>,
+    );
+    expect(paged).toContain("overflow-clip rounded-xl border");
+    expect(paged.replaceAll("<!-- -->", "")).toContain(
+      "120 results · page 2 of 3",
+    );
+    expect(paged).toContain('href="/spread?q=ecto"');
+    expect(paged).toContain('href="/spread?q=ecto&amp;page=3"');
+
+    const unpaged = renderToString(
+      <DataTable pagination={false}>{table}</DataTable>,
+    );
+    expect(unpaged).not.toContain("of<!-- -->");
+    const disabled = renderToString(
+      <TablePagination
+        config={{
+          enabled: false,
+          page: 1,
+          total: 500,
+          pageSize: 50,
+          noun: "result",
+        }}
+      />,
+    );
+    expect(disabled).toBe("");
+  });
+
+  it("client pagination renders buttons and hrefForPage overrides links", () => {
+    const client = renderToString(
+      <TablePagination
+        config={{
+          mode: "client",
+          page: 1,
+          total: 30,
+          pageSize: 10,
+          noun: "row",
+          onPageChange: () => {},
+        }}
+      />,
+    );
+    expect(client).toContain("Next →");
+    expect(client).not.toContain("href=");
+    const custom = renderToString(
+      <TablePagination
+        config={{
+          page: 1,
+          total: 30,
+          pageSize: 10,
+          noun: "row",
+          hrefForPage: (page) => `/custom/${page}`,
+        }}
+      />,
+    );
+    expect(custom).toContain('href="/custom/2"');
+    expect(pageHref("/items", { q: "ecto" }, 1)).toBe("/items?q=ecto");
+    expect(pageHref("/items", {}, 3)).toBe("/items?page=3");
+  });
+
+  it("sortable headers expose aria-sort and can opt out", () => {
+    const html = renderToString(
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <SortableTableHead sorted="desc" align="right">
+              Profit
+            </SortableTableHead>
+            <SortableTableHead sortable={false}>Notes</SortableTableHead>
+          </TableRow>
+        </TableHeader>
+      </Table>,
+    );
+    expect(html).toContain('aria-sort="descending"');
+    expect(html).toContain("flex-row-reverse");
+    expect(html).toContain("Notes");
+    expect(html.match(/<button/g)).toHaveLength(1);
+  });
+});
+
+describe("standard filter fields", () => {
+  it("render the field names that become URL params", () => {
+    const html = renderToString(
+      <FilterForm action="/spread" label="Spread filters">
+        <TextField label="Search" id="q" name="q" type="search" />
+        <SelectField
+          label="Sort"
+          id="sort"
+          name="sort"
+          defaultValue="profit"
+          options={[
+            { value: "profit", label: "Profit" },
+            { value: "name", label: "Name" },
+          ]}
+        />
+        <NumberField label="Min ROI" id="roi" name="minRoi" step="any" />
+        <GoldField label="Price (gold)" id="price" name="price" />
+        <CheckboxField name="profitable" label="Profitable only" />
+        <CheckboxField
+          name="tradable"
+          label="Tradable only"
+          hiddenValue={false}
+        />
+      </FilterForm>,
+    );
+    for (const name of ["q", "sort", "minRoi", "price", "profitable"]) {
+      expect(html).toContain(`name="${name}"`);
+    }
+    expect(html).toContain('for="sort"');
+    expect(html).toContain(
+      '<option value="profit" selected="">Profit</option>',
+    );
+    // Gold fields are non-negative fractional numbers.
+    expect(html).toContain('min="0"');
+    expect(html).toContain('step="any"');
+    // Hidden false twin only where the param must always submit.
+    expect(html.match(/type="hidden"/g)).toHaveLength(1);
+    expect(html).toContain('name="tradable" value="true"');
+  });
+
+  it("labels search quantities as demand and supply", () => {
+    const html = renderToString(
+      <SearchResults
+        results={[
+          {
+            id: 1,
+            name: "Iron Ingot",
+            type: "CraftingMaterial",
+            rarity: "Fine",
+            level: 0,
+            icon: null,
+            tradable: true,
+            buyPrice: 10,
+            sellPrice: 20,
+            buyQuantity: 300,
+            sellQuantity: 500,
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain("300 demand");
+    expect(html).toContain("500 supply");
+    expect(html).toContain("Buy order");
+    expect(html).toContain("Sell list");
   });
 });

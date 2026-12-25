@@ -3,17 +3,15 @@ import Link from "next/link";
 import { z } from "zod";
 
 import { EmptyState } from "@/components/empty-state";
+import { FilterForm, SelectField } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
-  FilterField,
-  FilterForm,
   NoteCallout,
   ToolHeader,
   nameCellClassName,
   stickyFirstCellClassName,
   stickyFirstHeadClassName,
-  selectClassName,
 } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +24,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -165,7 +164,7 @@ export default async function CraftEverythingPage({
             <h2 id="disciplines-heading" className="text-xl font-semibold">
               Disciplines
             </h2>
-            <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+            <TableCard>
               <Table className="min-w-[52rem]">
                 <TableHeader>
                   <TableRow>
@@ -221,7 +220,7 @@ export default async function CraftEverythingPage({
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </TableCard>
             <p className="text-sm text-muted-foreground">
               Recipes with no discipline (forge-style or unrestricted) are not
               counted in this table. Profitable means cheapest craft cost below
@@ -237,21 +236,19 @@ export default async function CraftEverythingPage({
               Cheapest known recipe per rating band
             </h2>
             <FilterForm action="/craft-everything" label="Discipline filter">
-              <FilterField label="Discipline" htmlFor="ce-discipline">
-                <select
-                  id="ce-discipline"
-                  name="discipline"
-                  defaultValue={params.discipline}
-                  className={selectClassName}
-                >
-                  <option value="">All disciplines</option>
-                  {DISCIPLINES.map((discipline) => (
-                    <option key={discipline} value={discipline}>
-                      {discipline}
-                    </option>
-                  ))}
-                </select>
-              </FilterField>
+              <SelectField
+                label="Discipline"
+                id="ce-discipline"
+                name="discipline"
+                defaultValue={params.discipline}
+                options={[
+                  { value: "", label: "All disciplines" },
+                  ...DISCIPLINES.map((discipline) => ({
+                    value: discipline,
+                    label: discipline,
+                  })),
+                ]}
+              />
             </FilterForm>
             {data.bands.length === 0 ? (
               <EmptyState title="No priced band recipes">
@@ -259,7 +256,7 @@ export default async function CraftEverythingPage({
                 after compute prices the catalog.
               </EmptyState>
             ) : (
-              <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+              <TableCard>
                 <Table className="min-w-[52rem]">
                   <TableHeader>
                     <TableRow>
@@ -307,7 +304,7 @@ export default async function CraftEverythingPage({
                     ))}
                   </TableBody>
                 </Table>
-              </div>
+              </TableCard>
             )}
             <div>
               <Button asChild variant="outline" size="sm">

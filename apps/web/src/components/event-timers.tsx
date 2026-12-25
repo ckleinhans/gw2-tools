@@ -31,6 +31,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -412,7 +413,7 @@ export function EventTimers({
           >
             {category}
           </h2>
-          <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+          <TableCard>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -488,7 +489,7 @@ export function EventTimers({
                 })}
               </TableBody>
             </Table>
-          </div>
+          </TableCard>
         </section>
       ))}
     </div>

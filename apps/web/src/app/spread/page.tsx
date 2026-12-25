@@ -2,23 +2,24 @@ import type { Metadata } from "next";
 import { z } from "zod";
 
 import { ToolEmptyState } from "@/components/empty-state";
+import {
+  CheckboxField,
+  FilterForm,
+  NumberField,
+  SelectField,
+  TextField,
+} from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
-  CheckboxField,
-  FilterField,
-  FilterForm,
   NoteCallout,
-  Pagination,
   PercentCell,
   ToolHeader,
   stickyFirstHeadClassName,
   stickyNameCellClassName,
-  selectClassName,
 } from "@/components/tool-ui";
-import { Input } from "@/components/ui/input";
 import {
-  Table,
+  DataTable,
   TableBody,
   TableCell,
   TableHead,
@@ -45,7 +46,7 @@ import { listSpread } from "@/server/tools-market";
 export const metadata: Metadata = {
   title: "Trading-post spread",
   description:
-    "Guild Wars 2 buy-order to relist flip profit and ROI for every " +
+    "Guild Wars 2 buy-order to sell-list flip profit and ROI for every " +
     "tradable item, fees included (unofficial).",
 };
 export const revalidate = 60;
@@ -101,71 +102,60 @@ export default async function SpreadPage({
         title="Trading-post spread"
         description={
           <>
-            Buy order to sell listing, profit after 15% fees. Check quantities:
-            thin markets may never fill.
+            Buy order to sell list, profit after 15% fees. Check supply and
+            demand: thin markets may never fill.
           </>
         }
         freshness={freshness}
       />
 
       <FilterForm action="/spread" label="Spread filters">
-        <FilterField
+        <TextField
           label="Search item"
-          htmlFor="spread-q"
+          id="spread-q"
           className="min-w-48 flex-1"
-        >
-          <Input
-            id="spread-q"
-            name="q"
-            type="search"
-            defaultValue={params.q}
-            placeholder="e.g. ectoplasm…"
-            maxLength={100}
-          />
-        </FilterField>
-        <FilterField label="Min profit (copper)" htmlFor="spread-min-profit">
-          <Input
-            id="spread-min-profit"
-            name="minProfit"
-            type="number"
-            defaultValue={params.minProfit ?? ""}
-            className="w-32"
-          />
-        </FilterField>
-        <FilterField label="Min ROI %" htmlFor="spread-min-roi">
-          <Input
-            id="spread-min-roi"
-            name="minRoi"
-            type="number"
-            step="any"
-            defaultValue={params.minRoi ?? ""}
-            className="w-24"
-          />
-        </FilterField>
-        <FilterField label="Min book qty (both sides)" htmlFor="spread-min-qty">
-          <Input
-            id="spread-min-qty"
-            name="minQuantity"
-            type="number"
-            min={0}
-            defaultValue={params.minQuantity ?? ""}
-            className="w-32"
-          />
-        </FilterField>
-        <FilterField label="Sort" htmlFor="spread-sort">
-          <select
-            id="spread-sort"
-            name="sort"
-            defaultValue={params.sort}
-            className={selectClassName}
-          >
-            <option value="profit">Profit</option>
-            <option value="roi">ROI</option>
-            <option value="buy-price">Buy price</option>
-            <option value="sell-price">Sell price</option>
-            <option value="name">Name</option>
-          </select>
-        </FilterField>
+          type="search"
+          name="q"
+          defaultValue={params.q}
+          placeholder="e.g. ectoplasm…"
+          maxLength={100}
+        />
+        <NumberField
+          label="Min profit (copper)"
+          id="spread-min-profit"
+          name="minProfit"
+          defaultValue={params.minProfit ?? ""}
+          inputClassName="w-32"
+        />
+        <NumberField
+          label="Min ROI %"
+          id="spread-min-roi"
+          name="minRoi"
+          defaultValue={params.minRoi ?? ""}
+          step="any"
+          inputClassName="w-24"
+        />
+        <NumberField
+          label="Min supply/demand (both sides)"
+          id="spread-min-supply-demand"
+          name="minQuantity"
+          defaultValue={params.minQuantity ?? ""}
+          min={0}
+          inputClassName="w-32"
+        />
+        <SelectField
+          label="Sort"
+          id="spread-sort"
+          name="sort"
+          defaultValue={params.sort}
+          options={[
+            { value: "profit", label: "Profit" },
+            { value: "roi", label: "ROI" },
+            { value: "buy-price", label: "Buy price" },
+            { value: "sell-price", label: "Sell price" },
+            { value: "name", label: "Name" },
+          ]}
+        />
         <CheckboxField
           name="profitable"
           label="Profitable only"
@@ -178,88 +168,87 @@ export default async function SpreadPage({
           freshnessStatus={freshness.status}
           datasetEmpty={page.datasetEmpty}
           noDataTitle="No prices yet"
-          noDataMessage="No tradable item has both a buy order and a sell listing yet, so there are no spreads to show. Rows appear once trading-post prices are recorded."
+          noDataMessage="No tradable item has both demand and supply yet, so there are no spreads to show. Rows appear once trading-post prices are recorded."
           noMatchTitle="No items match"
           noMatchMessage={
             params.profitable
-              ? "Nothing is profitable under these filters right now. Uncheck \u201cProfitable only\u201d to see every spread, or lower the profit, ROI, or quantity filters."
-              : "Try lowering the profit, ROI, or quantity filters, or clear the search."
+              ? "Nothing is profitable under these filters right now. Uncheck \u201cProfitable only\u201d to see every spread, or lower the profit, ROI, or supply/demand filters."
+              : "Try lowering the profit, ROI, or supply/demand filters, or clear the search."
           }
         />
       ) : (
         <>
-          <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
-            <Table className="min-w-[64rem]">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className={stickyFirstHeadClassName}>
-                    Item
-                  </TableHead>
-                  <TableHead className="text-right">Buy order</TableHead>
-                  <TableHead className="text-right">Buy qty</TableHead>
-                  <TableHead className="text-right">Sell list</TableHead>
-                  <TableHead className="text-right">Sell qty</TableHead>
-                  <TableHead className="text-right">Net proceeds</TableHead>
-                  <TableHead className="text-right">Profit</TableHead>
-                  <TableHead className="text-right">ROI</TableHead>
-                  <TableHead className="text-right">Relists covered</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {page.rows.map((row) => (
-                  <TableRow key={row.itemId}>
-                    <TableCell className={stickyNameCellClassName}>
-                      <ItemLink
-                        id={row.itemId}
-                        name={row.name}
-                        icon={row.icon}
-                        rarity={row.rarity}
-                      />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Money copper={row.buyPrice} />
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatCount(row.buyQuantity)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Money copper={row.sellPrice} />
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatCount(row.sellQuantity)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Money copper={row.netProceeds} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Money copper={row.profit} signed />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <PercentCell value={row.roi} fraction />
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatCount(row.relistsAffordable)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <Pagination
-            basePath="/spread"
-            params={{
-              q: params.q || undefined,
-              profitable: params.profitable ? undefined : "false",
-              minProfit: params.minProfit?.toString(),
-              minRoi: params.minRoi?.toString(),
-              minQuantity: params.minQuantity?.toString(),
-              sort: params.sort === "profit" ? undefined : params.sort,
+          <DataTable
+            className="min-w-[64rem]"
+            pagination={{
+              mode: "server",
+              basePath: "/spread",
+              params: {
+                q: params.q || undefined,
+                profitable: params.profitable ? undefined : "false",
+                minProfit: params.minProfit?.toString(),
+                minRoi: params.minRoi?.toString(),
+                minQuantity: params.minQuantity?.toString(),
+                sort: params.sort === "profit" ? undefined : params.sort,
+              },
+              page: params.page,
+              total: page.total,
+              pageSize: PAGE_SIZE,
+              noun: "item",
             }}
-            page={params.page}
-            total={page.total}
-            pageSize={PAGE_SIZE}
-            noun="item"
-          />
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead className={stickyFirstHeadClassName}>Item</TableHead>
+                <TableHead className="text-right">Buy order</TableHead>
+                <TableHead className="text-right">Demand</TableHead>
+                <TableHead className="text-right">Sell list</TableHead>
+                <TableHead className="text-right">Supply</TableHead>
+                <TableHead className="text-right">Net proceeds</TableHead>
+                <TableHead className="text-right">Profit</TableHead>
+                <TableHead className="text-right">ROI</TableHead>
+                <TableHead className="text-right">Relists covered</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {page.rows.map((row) => (
+                <TableRow key={row.itemId}>
+                  <TableCell className={stickyNameCellClassName}>
+                    <ItemLink
+                      id={row.itemId}
+                      name={row.name}
+                      icon={row.icon}
+                      rarity={row.rarity}
+                    />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money copper={row.buyPrice} />
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatCount(row.buyQuantity)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money copper={row.sellPrice} />
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatCount(row.sellQuantity)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money copper={row.netProceeds} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money copper={row.profit} signed />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <PercentCell value={row.roi} fraction />
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatCount(row.relistsAffordable)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </DataTable>
           <NoteCallout title="Reading this table">
             <p>
               Profit assumes your buy order fills and your relist sells before

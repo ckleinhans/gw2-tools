@@ -3,8 +3,8 @@
 import { coinsToGems, gemQuoteFromApi, gemsToCoins } from "@gw2-tools/core";
 import { useMemo, useState } from "react";
 
+import { GoldField, NumberField } from "@/components/filter-form";
 import { Money } from "@/components/money";
-import { Input } from "@/components/ui/input";
 import { formatCount } from "@/lib/format";
 import type { GemQuoteDto } from "@/lib/tool-types";
 
@@ -53,65 +53,49 @@ export function GemConverter({ quotes }: { quotes: GemQuoteDto[] }) {
 
   return (
     <div className="flex flex-wrap items-end gap-4">
-      <div>
-        <label
-          htmlFor="gem-sell-amount"
-          className="mb-1 block text-sm font-medium"
-        >
-          Sell gems
-        </label>
-        <div className="flex items-center gap-2">
-          <Input
-            id="gem-sell-amount"
-            type="number"
-            min={0}
-            value={gems}
-            onChange={(event) => setGems(event.target.value)}
-            className="w-32"
-          />
-          <span aria-hidden>→</span>
-          <span className="font-medium">
-            {soldFor !== null ? <Money copper={soldFor} /> : "no quote"}
-          </span>
-        </div>
-        {sellQuote && (
-          <p className="mt-1 text-xs text-muted-foreground">
-            at {sellQuote.coinsPerGem.toFixed(2)}c/gem (quoted for{" "}
-            {formatCount(sellQuote.quantity)} gems)
-          </p>
-        )}
-      </div>
-      <div>
-        <label
-          htmlFor="gem-buy-amount"
-          className="mb-1 block text-sm font-medium"
-        >
-          Buy gems with gold
-        </label>
-        <div className="flex items-center gap-2">
-          <Input
-            id="gem-buy-amount"
-            type="number"
-            min={0}
-            step="any"
-            value={gold}
-            onChange={(event) => setGold(event.target.value)}
-            className="w-32"
-          />
-          <span aria-hidden>→</span>
-          <span className="font-medium tabular-nums">
-            {boughtGems !== null
-              ? `${formatCount(boughtGems)} gems`
-              : "no quote"}
-          </span>
-        </div>
-        {buyQuote && (
-          <p className="mt-1 text-xs text-muted-foreground">
-            at {buyQuote.coinsPerGem.toFixed(2)}c/gem (quoted for{" "}
-            {formatCount(buyQuote.quantity)} copper)
-          </p>
-        )}
-      </div>
+      <NumberField
+        label="Sell gems"
+        id="gem-sell-amount"
+        min={0}
+        value={gems}
+        onChange={setGems}
+        inputClassName="w-32"
+        hint={
+          sellQuote
+            ? `at ${sellQuote.coinsPerGem.toFixed(2)}c/gem (quoted for ${formatCount(sellQuote.quantity)} gems)`
+            : undefined
+        }
+        suffix={
+          <>
+            <span aria-hidden>→</span>
+            <span className="font-medium">
+              {soldFor !== null ? <Money copper={soldFor} /> : "no quote"}
+            </span>
+          </>
+        }
+      />
+      <GoldField
+        label="Buy gems with gold"
+        id="gem-buy-amount"
+        value={gold}
+        onChange={setGold}
+        inputClassName="w-32"
+        hint={
+          buyQuote
+            ? `at ${buyQuote.coinsPerGem.toFixed(2)}c/gem (quoted for ${formatCount(buyQuote.quantity)} copper)`
+            : undefined
+        }
+        suffix={
+          <>
+            <span aria-hidden>→</span>
+            <span className="font-medium tabular-nums">
+              {boughtGems !== null
+                ? `${formatCount(boughtGems)} gems`
+                : "no quote"}
+            </span>
+          </>
+        }
+      />
     </div>
   );
 }

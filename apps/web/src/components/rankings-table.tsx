@@ -8,17 +8,16 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
+  SortableTableHead,
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -183,51 +182,24 @@ export function RankingsTable({
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
-              {group.headers.map((header) => {
-                const sorted = header.column.getIsSorted();
-                return (
-                  <TableHead
-                    key={header.id}
-                    aria-sort={
-                      sorted === "asc"
-                        ? "ascending"
-                        : sorted === "desc"
-                          ? "descending"
-                          : undefined
-                    }
-                    className={cn(
-                      header.column.id !== "name" && "text-right",
-                      // Keep rank + item in view while the price
-                      // columns scroll sideways on narrow screens.
-                      header.column.id === "rank" &&
-                        "sticky left-0 z-30 bg-card bg-clip-padding",
-                      header.column.id === "name" &&
-                        "sticky left-10 z-30 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={header.column.getToggleSortingHandler()}
-                      className={cn(
-                        "inline-flex min-h-10 items-center gap-1 whitespace-nowrap hover:text-foreground sm:min-h-0",
-                        header.column.id !== "name" && "flex-row-reverse",
-                      )}
-                    >
-                      <table.FlexRender header={header} />
-                      {sorted === "asc" ? (
-                        <ArrowUp className="size-3" aria-hidden />
-                      ) : sorted === "desc" ? (
-                        <ArrowDown className="size-3" aria-hidden />
-                      ) : (
-                        <ArrowUpDown
-                          className="size-3 opacity-40"
-                          aria-hidden
-                        />
-                      )}
-                    </button>
-                  </TableHead>
-                );
-              })}
+              {group.headers.map((header) => (
+                <SortableTableHead
+                  key={header.id}
+                  sorted={header.column.getIsSorted()}
+                  onToggle={header.column.getToggleSortingHandler()}
+                  align={header.column.id === "name" ? "left" : "right"}
+                  className={cn(
+                    // Keep rank + item in view while the price
+                    // columns scroll sideways on narrow screens.
+                    header.column.id === "rank" &&
+                      "sticky left-0 z-30 bg-card bg-clip-padding",
+                    header.column.id === "name" &&
+                      "sticky left-10 z-30 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
+                  )}
+                >
+                  <table.FlexRender header={header} />
+                </SortableTableHead>
+              ))}
             </TableRow>
           ))}
         </TableHeader>

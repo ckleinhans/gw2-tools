@@ -10,13 +10,14 @@ import {
   type Rational,
 } from "@gw2-tools/core";
 
+import { GoldField, NumberField } from "@/components/filter-form";
 import { Money } from "@/components/money";
 import { NoteCallout } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -56,47 +57,6 @@ function toCopper(value: Rational): number {
 
 function percent(fraction: number, digits = 1): string {
   return `${(fraction * 100).toFixed(digits)}%`;
-}
-
-function Field({
-  id,
-  label,
-  value,
-  onChange,
-  min,
-  max,
-  step = "any",
-  hint,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  min?: number;
-  max?: number;
-  step?: string;
-  hint?: string;
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium">
-        {label}
-      </label>
-      <Input
-        id={id}
-        type="number"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-36"
-      />
-      {hint && (
-        <p className="mt-1 max-w-44 text-xs text-muted-foreground">{hint}</p>
-      )}
-    </div>
-  );
 }
 
 function StatGrid({
@@ -177,7 +137,7 @@ export function PrecursorSimulator() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start gap-3">
-        <Field
+        <GoldField
           id="sim-forge-cost"
           label="Forge cost (gold)"
           value={forgeCostGold}
@@ -185,7 +145,7 @@ export function PrecursorSimulator() {
           min={0}
           hint="All four input weapons together."
         />
-        <Field
+        <GoldField
           id="sim-precursor-value"
           label="Precursor value (gold)"
           value={precursorGold}
@@ -193,7 +153,7 @@ export function PrecursorSimulator() {
           min={0}
           hint="What it is worth to you, after fees if selling."
         />
-        <Field
+        <GoldField
           id="sim-consolation"
           label="Failed forge returns (gold)"
           value={consolationGold}
@@ -201,7 +161,7 @@ export function PrecursorSimulator() {
           min={0}
           hint="Sell, salvage, or re-forge value of the weapon you get back."
         />
-        <Field
+        <NumberField
           id="sim-chance"
           label="Precursor chance % / forge"
           value={chancePercent}
@@ -209,8 +169,9 @@ export function PrecursorSimulator() {
           min={0.0001}
           max={100}
           hint="0.83% is a player-research estimate, not a published rate. Older estimates say ~0.72%."
+          inputClassName="w-36"
         />
-        <Field
+        <NumberField
           id="sim-attempts"
           label="Planned forges"
           value={attemptsText}
@@ -218,8 +179,9 @@ export function PrecursorSimulator() {
           min={1}
           max={MAX_ATTEMPTS}
           step="1"
+          inputClassName="w-36"
         />
-        <Field
+        <GoldField
           id="sim-bankroll"
           label="Bankroll (gold)"
           value={bankrollGold}
@@ -227,13 +189,14 @@ export function PrecursorSimulator() {
           min={0}
           hint="Gold you can afford to watch disappear."
         />
-        <Field
+        <NumberField
           id="sim-seed"
           label="Simulation seed"
           value={seedText}
           onChange={setSeedText}
           step="1"
           hint="Same seed, same simulated chases."
+          inputClassName="w-36"
         />
       </div>
 
@@ -329,7 +292,7 @@ export function PrecursorSimulator() {
         <h2 id="sim-percentiles-heading" className="text-xl font-semibold">
           How long a chase can run
         </h2>
-        <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+        <TableCard>
           <Table>
             <caption className="px-3 py-2 text-left font-medium">
               Forges to the first precursor, and what you have spent if it lands
@@ -361,7 +324,7 @@ export function PrecursorSimulator() {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </TableCard>
         <p className="text-sm text-muted-foreground">
           Half of chases finish by the median, but the unlucky tail is long: one
           chase in ten runs past the 90% line, and there is no forge count where
