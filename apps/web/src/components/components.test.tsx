@@ -1,31 +1,49 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { ToolEmptyState, emptyReason } from "@/components/empty-state";
+import {
+  EmptyState,
+  ToolEmptyState,
+  emptyReason,
+} from "@/components/empty-state";
 import { FreshnessLine } from "@/components/freshness";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
-import { Money } from "@/components/money";
+import { Money, ProfitMoney } from "@/components/money";
+import { StatTile, StatTileGrid } from "@/components/stat-tile";
 import { RankingsTable } from "@/components/rankings-table";
 import { SearchResults } from "@/components/search-results";
 import { Sparkline } from "@/components/sparkline";
 import {
   CheckboxField,
   FilterForm,
-  Pagination,
+  GoldField,
+  NumberField,
+  SelectField,
+  TextField,
+  selectClassName,
+} from "@/components/filter-form";
+import {
+  PageHeader,
+  SectionHeading,
   ToolHeader,
   listCellClassName,
   nameCellClassName,
-  selectClassName,
 } from "@/components/tool-ui";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
+  DataTable,
+  SortableTableHead,
   Table,
+  TableCard,
   TableCell,
   TableHead,
   TableHeader,
+  TablePagination,
   TableRow,
+  pageHref,
 } from "@/components/ui/table";
 import {
   formatAge,
@@ -56,14 +74,19 @@ describe("money formatting (gold/silver/copper)", () => {
     expect(html).toContain("text-coin-copper");
   });
 
-  it("renders dash for missing amounts and colors signed values", () => {
+  it("renders dash for missing amounts; ProfitMoney colors by sign", () => {
     expect(renderToString(<Money copper={null} />)).toContain("—");
-    expect(renderToString(<Money copper={100} signed />)).toContain(
+    expect(renderToString(<Money copper={100} />)).not.toContain("text-profit");
+    expect(renderToString(<ProfitMoney copper={100} />)).toContain(
       "text-profit",
     );
-    expect(renderToString(<Money copper={-100} signed />)).toContain(
+    expect(renderToString(<ProfitMoney copper={-100} />)).toContain(
       "text-loss",
     );
+    const zero = renderToString(<ProfitMoney copper={0} />);
+    expect(zero).not.toContain("text-profit");
+    expect(zero).not.toContain("text-loss");
+    expect(renderToString(<ProfitMoney copper={null} />)).toContain("—");
   });
 });
 
@@ -212,7 +235,7 @@ describe("item search price cells", () => {
       />,
     );
     expect(html).toContain("Not tradable");
-    expect(html).toContain("No buy orders");
+    expect(html).toContain("No demand");
     // Fixed grid tracks shared by header and rows; auto tracks sized
     // per row and the price columns wandered out of alignment.
     expect(html).toContain("grid-cols-[minmax(0,1fr)_7rem_7rem]");
@@ -456,15 +479,266 @@ describe("mobile-friendly layout", () => {
     expect(html).toContain("w-full sm:w-auto");
     expect(html).toContain("min-h-11");
     const pages = renderToString(
-      <Pagination
-        basePath="/spread"
-        params={{}}
-        page={2}
-        total={120}
-        pageSize={50}
-        noun="result"
+      <TablePagination
+        config={{
+          mode: "server",
+          basePath: "/spread",
+          params: {},
+          page: 2,
+          total: 120,
+          pageSize: 50,
+          noun: "result",
+        }}
       />,
     );
     expect(pages).toContain("h-10");
+  });
+});
+
+describe("standard table components", () => {
+  it("TableCard keeps the width constraints and merges extra classes", () => {
+    const html = renderToString(
+      <TableCard className="mt-2 bg-card">rows</TableCard>,
+    );
+    expect(html).toContain(
+      "min-w-0 max-w-full overflow-clip rounded-xl border",
+    );
+    expect(html).toContain("mt-2");
+    expect(html).toContain("bg-card");
+  });
+
+  it("DataTable pagination is opt-in and server links preserve params", () => {
+    const table = (
+      <TableHeader>
+        <TableRow>
+          <TableHead>Item</TableHead>
+        </TableRow>
+      </TableHeader>
+    );
+    const paged = renderToString(
+      <DataTable
+        pagination={{
+          mode: "server",
+          basePath: "/spread",
+          params: { q: "ecto", sort: undefined },
+          page: 2,
+          total: 120,
+          pageSize: 50,
+          noun: "result",
+        }}
+      >
+        {table}
+      </DataTable>,
+    );
+    expect(paged).toContain("overflow-clip rounded-xl border");
+    expect(paged.replaceAll("<!-- -->", "")).toContain(
+      "120 results · page 2 of 3",
+    );
+    expect(paged).toContain('href="/spread?q=ecto"');
+    expect(paged).toContain('href="/spread?q=ecto&amp;page=3"');
+
+    const unpaged = renderToString(
+      <DataTable pagination={false}>{table}</DataTable>,
+    );
+    expect(unpaged).not.toContain("of<!-- -->");
+    const disabled = renderToString(
+      <TablePagination
+        config={{
+          enabled: false,
+          page: 1,
+          total: 500,
+          pageSize: 50,
+          noun: "result",
+        }}
+      />,
+    );
+    expect(disabled).toBe("");
+  });
+
+  it("client pagination renders buttons and hrefForPage overrides links", () => {
+    const client = renderToString(
+      <TablePagination
+        config={{
+          mode: "client",
+          page: 1,
+          total: 30,
+          pageSize: 10,
+          noun: "row",
+          onPageChange: () => {},
+        }}
+      />,
+    );
+    expect(client).toContain("Next →");
+    expect(client).not.toContain("href=");
+    const custom = renderToString(
+      <TablePagination
+        config={{
+          page: 1,
+          total: 30,
+          pageSize: 10,
+          noun: "row",
+          hrefForPage: (page) => `/custom/${page}`,
+        }}
+      />,
+    );
+    expect(custom).toContain('href="/custom/2"');
+    expect(pageHref("/items", { q: "ecto" }, 1)).toBe("/items?q=ecto");
+    expect(pageHref("/items", {}, 3)).toBe("/items?page=3");
+  });
+
+  it("sortable headers expose aria-sort and can opt out", () => {
+    const html = renderToString(
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <SortableTableHead sorted="desc" align="right">
+              Profit
+            </SortableTableHead>
+            <SortableTableHead sortable={false}>Notes</SortableTableHead>
+          </TableRow>
+        </TableHeader>
+      </Table>,
+    );
+    expect(html).toContain('aria-sort="descending"');
+    expect(html).toContain("flex-row-reverse");
+    expect(html).toContain("Notes");
+    expect(html.match(/<button/g)).toHaveLength(1);
+  });
+});
+
+describe("standard filter fields", () => {
+  it("render the field names that become URL params", () => {
+    const html = renderToString(
+      <FilterForm action="/spread" label="Spread filters">
+        <TextField label="Search" id="q" name="q" type="search" />
+        <SelectField
+          label="Sort"
+          id="sort"
+          name="sort"
+          defaultValue="profit"
+          options={[
+            { value: "profit", label: "Profit" },
+            { value: "name", label: "Name" },
+          ]}
+        />
+        <NumberField label="Min ROI" id="roi" name="minRoi" step="any" />
+        <GoldField label="Price (gold)" id="price" name="price" />
+        <CheckboxField name="profitable" label="Profitable only" />
+        <CheckboxField
+          name="tradable"
+          label="Tradable only"
+          hiddenValue={false}
+        />
+      </FilterForm>,
+    );
+    for (const name of ["q", "sort", "minRoi", "price", "profitable"]) {
+      expect(html).toContain(`name="${name}"`);
+    }
+    expect(html).toContain('for="sort"');
+    expect(html).toContain(
+      '<option value="profit" selected="">Profit</option>',
+    );
+    // Gold fields are non-negative fractional numbers.
+    expect(html).toContain('min="0"');
+    expect(html).toContain('step="any"');
+    // Hidden false twin only where the param must always submit.
+    expect(html.match(/type="hidden"/g)).toHaveLength(1);
+    expect(html).toContain('name="tradable" value="true"');
+  });
+
+  it("labels search quantities as demand and supply", () => {
+    const html = renderToString(
+      <SearchResults
+        results={[
+          {
+            id: 1,
+            name: "Iron Ingot",
+            type: "CraftingMaterial",
+            rarity: "Fine",
+            level: 0,
+            icon: null,
+            tradable: true,
+            buyPrice: 10,
+            sellPrice: 20,
+            buyQuantity: 300,
+            sellQuantity: 500,
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain("300 demand");
+    expect(html).toContain("500 supply");
+    expect(html).toContain("Buy order");
+    expect(html).toContain("Sell list");
+  });
+});
+
+describe("visual standardization components", () => {
+  it("StatTile renders label/value tiles in both variants", () => {
+    const tile = renderToString(
+      <StatTileGrid className="sm:grid-cols-3">
+        <StatTile label="Total cost">
+          <Money copper={10_000} />
+        </StatTile>
+      </StatTileGrid>,
+    );
+    expect(tile).toContain("<dl");
+    expect(tile).toContain("grid gap-3 sm:grid-cols-3");
+    expect(tile).toContain("rounded-xl border px-3 py-2");
+    expect(tile).toContain("<dt");
+    expect(tile).toContain("Total cost");
+    expect(tile).toContain("<dd");
+    const card = renderToString(
+      <StatTile variant="card" label="Sell list" sub="12 supply">
+        <Money copper={500} />
+      </StatTile>,
+    );
+    expect(card).toContain("uppercase tracking-wide");
+    expect(card).toContain("text-lg font-semibold");
+    expect(card).toContain("12 supply");
+  });
+
+  it("page and section headings share one size each", () => {
+    const page = renderToString(
+      <PageHeader title="Events" description="Intro." />,
+    );
+    expect(page).toContain("text-2xl font-bold tracking-tight sm:text-3xl");
+    expect(page).not.toContain("Prices as of");
+    const tool = renderToString(
+      <ToolHeader
+        title="Recipes"
+        description="Intro."
+        freshness={UNAVAILABLE_FRESHNESS}
+      />,
+    );
+    expect(tool).toContain("text-2xl font-bold tracking-tight sm:text-3xl");
+    const section = renderToString(
+      <SectionHeading id="bands-heading">Bands</SectionHeading>,
+    );
+    expect(section).toContain('id="bands-heading"');
+    expect(section).toContain("text-xl font-semibold");
+  });
+
+  it("empty states share padding; rankings table uses EmptyState", () => {
+    const empty = renderToString(
+      <EmptyState title="Nothing here yet">This fills in later.</EmptyState>,
+    );
+    expect(empty).toContain("rounded-xl border border-dashed px-4 py-8");
+    expect(empty).toContain("Nothing here yet");
+    const rankings = renderToString(
+      <RankingsTable rows={[]} metricKind="copper" metricLabel="Profit" />,
+    );
+    expect(rankings).toContain("Nothing here yet");
+    expect(rankings).toContain("This fills in once prices are in.");
+    expect(rankings).toContain("border-dashed");
+  });
+
+  it("badge sizing lives in variants, not call-site classes", () => {
+    const badge = renderToString(<Badge nowrap>On now</Badge>);
+    expect(badge).toContain("shrink-0 whitespace-nowrap");
+    expect(badge).toContain("[&amp;_svg]:size-3");
+    expect(renderToString(<Badge>Done</Badge>)).not.toContain(
+      "whitespace-nowrap",
+    );
   });
 });
