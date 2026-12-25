@@ -202,7 +202,7 @@ export function RankingsTable({
                       header.column.id === "rank" &&
                         "sticky left-0 z-30 bg-card bg-clip-padding",
                       header.column.id === "name" &&
-                        "sticky left-10 z-30 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
+                        "sticky left-10 z-30 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
                     )}
                   >
                     <button
@@ -241,7 +241,7 @@ export function RankingsTable({
                     cell.column.id !== "name" &&
                       "whitespace-nowrap text-right tabular-nums",
                     cell.column.id === "name" &&
-                      "sticky left-10 z-10 max-w-0 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
+                      "sticky left-10 z-10 max-w-0 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
                     cell.column.id === "rank" &&
                       "sticky left-0 z-10 bg-card bg-clip-padding",
                   )}

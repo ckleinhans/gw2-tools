@@ -168,6 +168,18 @@
   }
 }
 
+/*
+ * Pinned first-column cells carry an opaque bg-card so scrolled
+ * columns pass underneath. On row hover the rest of the row tints
+ * (hover:bg-muted/50 over the card surface); tint pinned cells the
+ * same way so the column does not stand out as a seam.
+ */
+@media (hover: hover) {
+  tbody tr:hover td.sticky {
+    background-color: color-mix(in oklab, var(--muted) 50%, var(--card));
+  }
+}
+
 @layer utilities {
   /* Thin, theme-colored scrollbars for scrolling tables and lists,
      both axes: the default chunky bar clashes with the card surface. */

@@ -48,6 +48,9 @@ function PriceCell({
 /**
  * Virtualized search results (TanStack Virtual): only visible rows
  * mount, so a 50-row page with icons stays cheap to render/scroll.
+ * Header and rows share fixed grid tracks (never auto): each row is
+ * its own grid, so auto tracks sized to that row's prices and the
+ * columns wandered row to row, misaligned with the header.
  */
 export function SearchResults({ results }: { results: ItemSummary[] }) {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -64,9 +67,9 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
   });
 
   return (
-    <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+    <div className="min-w-0 max-w-full overflow-clip rounded-xl border bg-card">
       <div
-        className="grid grid-cols-[1fr_auto_auto] gap-2 border-b bg-muted/50 px-3 py-2 text-sm font-medium text-muted-foreground sm:grid-cols-[1fr_10rem_10rem] sm:gap-4 sm:px-4"
+        className="grid grid-cols-[minmax(0,1fr)_7rem_7rem] gap-2 border-b bg-card px-2 py-2 text-sm font-medium text-muted-foreground sm:grid-cols-[minmax(0,1fr)_10rem_10rem] sm:gap-4 sm:px-3"
         aria-hidden
       >
         <span>Item</span>
@@ -89,7 +92,7 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
               <div
                 key={item.id}
                 role="listitem"
-                className="absolute left-0 top-0 grid w-full grid-cols-[1fr_auto_auto] items-center gap-2 border-b px-3 last:border-0 hover:bg-muted/50 sm:grid-cols-[1fr_10rem_10rem] sm:gap-4 sm:px-4"
+                className="absolute left-0 top-0 grid w-full grid-cols-[minmax(0,1fr)_7rem_7rem] items-center gap-2 border-b px-2 last:border-0 hover:bg-muted/50 sm:grid-cols-[minmax(0,1fr)_10rem_10rem] sm:gap-4 sm:px-3"
                 style={{
                   height: ROW_HEIGHT,
                   transform: `translateY(${virtualRow.start}px)`,

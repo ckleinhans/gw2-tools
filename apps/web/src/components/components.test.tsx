@@ -213,6 +213,10 @@ describe("item search price cells", () => {
     );
     expect(html).toContain("Not tradable");
     expect(html).toContain("No buy orders");
+    // Fixed grid tracks shared by header and rows; auto tracks sized
+    // per row and the price columns wandered out of alignment.
+    expect(html).toContain("grid-cols-[minmax(0,1fr)_7rem_7rem]");
+    expect(html).not.toContain("grid-cols-[1fr_auto_auto]");
   });
 });
 
@@ -402,6 +406,9 @@ describe("mobile-friendly layout", () => {
     );
     expect(html).toContain("sticky left-0");
     expect(html).toContain("sticky left-10");
+    // Card surface on the table itself, so pinned bg-card cells match
+    // the row instead of showing a lighter seam.
+    expect(html).toContain("border-spacing-0 bg-card");
     // Sort headers are tappable, not just the label text.
     expect(html).toContain("min-h-10");
   });

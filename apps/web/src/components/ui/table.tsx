@@ -8,6 +8,12 @@ import type {
 import { TableScroll } from "@/components/ui/table-scroll";
 import { cn } from "@/lib/utils";
 
+/**
+ * Shared table surface: card background on the table itself, so every
+ * table looks the same whether it sits in a Card or a plain bordered
+ * div, and pinned (sticky) cells with bg-card match the row exactly
+ * instead of showing a lighter seam.
+ */
 export function Table({
   className,
   ...props
@@ -16,7 +22,7 @@ export function Table({
     <TableScroll>
       <table
         className={cn(
-          "w-full border-separate border-spacing-0 caption-bottom text-sm",
+          "w-full border-separate border-spacing-0 bg-card caption-bottom text-sm",
           className,
         )}
         {...props}
