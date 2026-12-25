@@ -406,6 +406,11 @@ describe("mobile-friendly layout", () => {
     );
     expect(html).toContain("sticky left-0");
     expect(html).toContain("sticky left-10");
+    // Header separator is a border on every th, sticky ones included:
+    // an inset shadow was overridden by the pinned column's edge shadow.
+    const heads = html.match(/<th[\s>][^>]*class="([^"]*)"/g) ?? [];
+    expect(heads.length).toBeGreaterThan(0);
+    for (const head of heads) expect(head).toContain("border-b");
     // Card surface on the table itself, so pinned bg-card cells match
     // the row instead of showing a lighter seam.
     expect(html).toContain("border-spacing-0 bg-card");
