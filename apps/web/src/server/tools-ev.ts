@@ -299,7 +299,11 @@ export async function listContainers(
   for (const group of groups.values()) {
     const container = values.get(group.containerItemId);
     if (!matches(params.q, container?.name)) continue;
-    const cost = container?.acquisitionCost ?? null;
+    // Unbuyable: no acquisition price (or a zero one). Profit is
+    // null (dash) and sorts last; EV still shows. Treating cost as
+    // zero made unbuyable bags top the profit ranking at full EV.
+    const rawCost = container?.acquisitionCost ?? null;
+    const cost = rawCost !== null && rawCost.numerator > 0n ? rawCost : null;
     const resolvedRows = resolveDropInputs(group.rows, new Date());
     const completeness = contentsCompleteness(
       contentsByContainer.get(group.containerItemId) ?? [],
@@ -510,7 +514,9 @@ export async function listSalvage(
       unpriced = ev.unpriced.length;
       contributions = ev.contributions;
     }
-    const itemCost = item?.acquisitionCost ?? null;
+    const rawItemCost = item?.acquisitionCost ?? null;
+    const itemCost =
+      rawItemCost !== null && rawItemCost.numerator > 0n ? rawItemCost : null;
     const profit =
       netValue !== null && itemCost !== null && unpriced === 0
         ? sub(netValue, itemCost)

@@ -84,9 +84,8 @@ export default async function DeltaPage({
           ...(params.minReference !== undefined
             ? { minReferencePrice: params.minReference }
             : {}),
-          ...(params.minQuantity !== undefined
-            ? { minSellQuantity: params.minQuantity }
-            : {}),
+          // Same thin-market guard as Spread: default min supply 10.
+          minSellQuantity: params.minQuantity ?? 10,
           sort: params.sort,
           limit: PAGE_SIZE,
           offset,
@@ -180,7 +179,7 @@ export default async function DeltaPage({
           label="Min supply"
           id="delta-min-supply"
           name="minQuantity"
-          defaultValue={params.minQuantity ?? ""}
+          defaultValue={params.minQuantity ?? 10}
           min={0}
           inputClassName="w-28"
         />
@@ -232,7 +231,10 @@ export default async function DeltaPage({
                   params.direction === "all" ? undefined : params.direction,
                 minPercent: params.minPercent?.toString(),
                 minReference: params.minReference?.toString(),
-                minQuantity: params.minQuantity?.toString(),
+                minQuantity:
+                  params.minQuantity === undefined || params.minQuantity === 10
+                    ? undefined
+                    : params.minQuantity.toString(),
                 sort: params.sort === "percent-desc" ? undefined : params.sort,
               },
               page: params.page,

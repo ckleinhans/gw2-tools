@@ -858,7 +858,7 @@ export function materializeEvRankings(
     if (targets.length === 0) bump("salvageNoTargetGroups");
     for (const itemId of targets) {
       const itemCost = prepared.results.get(itemId)?.unitCost;
-      if (!itemCost) continue;
+      if (!itemCost || itemCost.numerator <= 0n) continue;
       salvageCandidates.push({
         itemId,
         profit: sub(ev.netValue, itemCost),
@@ -940,7 +940,7 @@ export function materializeEvRankings(
       bump("containerUnlistedYieldDrops");
     }
     const containerCost = prepared.results.get(group.containerItemId)?.unitCost;
-    if (!containerCost) {
+    if (!containerCost || containerCost.numerator <= 0n) {
       bump("containerUnpricedCostGroups");
       continue;
     }

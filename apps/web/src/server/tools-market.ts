@@ -196,8 +196,8 @@ export interface SpreadParams {
   minProfit?: number;
   /** Minimum ROI as a fraction (0.1 = 10%). */
   minRoi?: number;
-  /** Minimum order-book quantity on both sides. */
-  minQuantity?: number;
+  /** Minimum demand (units in buy orders). */
+  minDemand?: number;
   sort: SpreadSort;
   limit: number;
   offset: number;
@@ -232,11 +232,8 @@ export async function listSpread(
     clauses.push(sql`s.profit >= ${params.minProfit}`);
   }
   if (params.minRoi !== undefined) clauses.push(sql`s.roi >= ${params.minRoi}`);
-  if (params.minQuantity !== undefined) {
-    clauses.push(
-      sql`coalesce(s.buy_quantity, 0) >= ${params.minQuantity}
-          and coalesce(s.sell_quantity, 0) >= ${params.minQuantity}`,
-    );
+  if (params.minDemand !== undefined) {
+    clauses.push(sql`coalesce(s.buy_quantity, 0) >= ${params.minDemand}`);
   }
   const where = sql.join(clauses, sql` and `);
   const order =
