@@ -225,7 +225,7 @@ describe("item search price cells", () => {
     expect(html).toContain("No demand");
     // Fixed grid tracks shared by header and rows; auto tracks sized
     // per row and the price columns wandered out of alignment.
-    expect(html).toContain("grid-cols-[minmax(0,1fr)_6rem_6rem]");
+    expect(html).toContain("grid-cols-[minmax(0,1fr)_5.5rem_5.5rem]");
     // Same font size as shared tables; rows used to inherit 16px.
     expect(html).toContain("bg-card text-sm");
     expect(html).not.toContain("grid-cols-[1fr_auto_auto]");
