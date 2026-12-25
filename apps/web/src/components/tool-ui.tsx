@@ -60,7 +60,7 @@ export function ToolHeader({
  * layout with a colgroup, where max-w-0 is correct.
  */
 export const nameCellClassName =
-  "min-w-40 max-w-[50vw] sm:min-w-56 sm:max-w-80";
+  "w-[50vw] min-w-40 max-w-[50vw] sm:w-auto sm:min-w-56 sm:max-w-80";
 
 /**
  * First-column cells in wide tables pin to the left while the rest
@@ -74,7 +74,7 @@ export const stickyFirstHeadClassName = pinnedFirstHeadClassName();
 
 /** Ingredient/drop list cells: same squeeze risk, slightly narrower. */
 export const listCellClassName =
-  "min-w-36 max-w-[50vw] sm:min-w-48 sm:max-w-72";
+  "w-[50vw] min-w-36 max-w-[50vw] sm:w-auto sm:min-w-48 sm:max-w-72";
 
 export const selectClassName =
   "h-11 max-w-full rounded-md border border-input bg-background px-2 text-base sm:h-9 sm:text-sm";
