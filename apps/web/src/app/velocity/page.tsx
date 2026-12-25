@@ -268,7 +268,7 @@ export default async function VelocityPageRoute({
             <TableBody>
               {page.rows.map((row) => (
                 <TableRow key={row.itemId}>
-                  <TableCell className={`max-w-0 ${stickyFirstCellClassName}`}>
+                  <TableCell className={stickyFirstCellClassName}>
                     <ItemLink
                       id={row.itemId}
                       name={row.name}

@@ -105,7 +105,10 @@ export function TableHead({
  * min-w-56/max-w-80, up to 82% of a 390px phone); names truncate
  * past the cap. Pass a different cap class to configure per table.
  */
-export const pinnedColumnCapClassName = "max-w-[50vw] sm:max-w-xs";
+// width, not just max-width: auto table layout ignores max-width
+// on cells, so the cap never engaged and long names took 85%.
+export const pinnedColumnCapClassName =
+  "w-[50vw] max-w-[50vw] sm:w-auto sm:max-w-80";
 
 export function pinnedFirstCellClassName(
   capClassName: string = pinnedColumnCapClassName,
