@@ -181,11 +181,11 @@ export default async function WizardsVaultPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead
-                      className={`w-12 text-right ${stickyFirstHeadClassName}`}
+                      className={`${stickyFirstHeadClassName} w-12 text-right`}
                     >
                       Rank
                     </TableHead>
-                    <TableHead className="left-12 z-30 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]">
+                    <TableHead className="left-12 z-30 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]">
                       Reward
                     </TableHead>
                     <TableHead>Shelf</TableHead>
@@ -201,13 +201,13 @@ export default async function WizardsVaultPage() {
                   {data.rows.map((row) => (
                     <TableRow key={row.id}>
                       <TableCell
-                        className={`w-12 text-right tabular-nums ${stickyFirstCellClassName}`}
+                        className={`${stickyFirstCellClassName} pinned-narrow w-12 text-right tabular-nums`}
                       >
                         {row.rank ?? (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="sticky left-12 z-10 max-w-0 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]">
+                      <TableCell className="sticky left-12 z-10 max-w-0 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]">
                         <ItemLink
                           id={row.itemId}
                           name={row.itemName}

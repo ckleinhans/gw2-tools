@@ -28,7 +28,18 @@ export function TableScroll({
     const wrapper = ref.current;
     const table = wrapper?.querySelector("table");
     if (!wrapper || !table) return;
-    const measure = () => setFits(table.scrollWidth <= wrapper.clientWidth + 1);
+    const measure = () => {
+      // Measure the uncapped natural width via a hidden clone: the
+      // pinned-column cap only applies to scrollable tables, so
+      // measuring the capped table would flip fits on and off.
+      const clone = table.cloneNode(true) as HTMLTableElement;
+      clone.classList.add("table-measure");
+      clone.removeAttribute("id");
+      document.body.appendChild(clone);
+      const natural = clone.offsetWidth;
+      clone.remove();
+      setFits(natural <= wrapper.clientWidth + 1);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(wrapper);

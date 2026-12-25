@@ -213,6 +213,12 @@ describe("item search price cells", () => {
     );
     expect(html).toContain("Not tradable");
     expect(html).toContain("No buy orders");
+    // Fixed grid tracks shared by header and rows; auto tracks sized
+    // per row and the price columns wandered out of alignment.
+    expect(html).toContain("grid-cols-[minmax(0,1fr)_5.5rem_5.5rem]");
+    // Same font size as shared tables; rows used to inherit 16px.
+    expect(html).toContain("bg-card text-sm");
+    expect(html).not.toContain("grid-cols-[1fr_auto_auto]");
   });
 });
 
@@ -220,11 +226,17 @@ describe("name column + intro width (screenshot regressions)", () => {
   it("gives name and list cells a real minimum width, never max-w-0", () => {
     // max-w-0 on an auto-layout table cell lets the column shrink to
     // the icon plus one character; the minimum is the actual fix.
-    expect(nameCellClassName).toContain("min-w-56");
-    expect(nameCellClassName).toContain("max-w-80");
+    expect(nameCellClassName).toContain("sm:min-w-56");
     expect(nameCellClassName).not.toContain("max-w-0");
-    expect(listCellClassName).toContain("min-w-48");
+    expect(listCellClassName).toContain("sm:min-w-48");
     expect(listCellClassName).not.toContain("max-w-0");
+    // No unconditional cap: globals.css caps these only when their
+    // table scrolls sideways (data-table-fits="false"), so fitting
+    // tables keep the first column uncapped.
+    expect(nameCellClassName).toContain("table-name-cell");
+    expect(nameCellClassName).not.toContain("50vw");
+    expect(listCellClassName).toContain("table-list-cell");
+    expect(listCellClassName).not.toContain("50vw");
   });
 
   it("renders the tool intro at full content width", () => {
@@ -402,6 +414,14 @@ describe("mobile-friendly layout", () => {
     );
     expect(html).toContain("sticky left-0");
     expect(html).toContain("sticky left-10");
+    // Header separator is a border on every th, sticky ones included:
+    // an inset shadow was overridden by the pinned column's edge shadow.
+    const heads = html.match(/<th[\s>][^>]*class="([^"]*)"/g) ?? [];
+    expect(heads.length).toBeGreaterThan(0);
+    for (const head of heads) expect(head).toContain("border-b");
+    // Card surface on the table itself, so pinned bg-card cells match
+    // the row instead of showing a lighter seam.
+    expect(html).toContain("border-spacing-0 bg-card");
     // Sort headers are tappable, not just the label text.
     expect(html).toContain("min-h-10");
   });

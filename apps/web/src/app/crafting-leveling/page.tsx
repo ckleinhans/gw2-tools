@@ -190,7 +190,7 @@ export default async function CraftingLevelingPage({
               <h2 id="segments-heading" className="font-semibold">
                 By segment
               </h2>
-              <Table className="text-xs sm:text-sm">
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Rating</TableHead>
@@ -226,7 +226,7 @@ export default async function CraftingLevelingPage({
                 <summary className="cursor-pointer text-sm text-muted-foreground">
                   Per-tier breakdown
                 </summary>
-                <Table className="text-xs sm:text-sm">
+                <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Rating</TableHead>

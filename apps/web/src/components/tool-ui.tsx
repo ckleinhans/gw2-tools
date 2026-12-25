@@ -6,6 +6,10 @@ import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { Button } from "@/components/ui/button";
 import {
+  pinnedFirstCellClassName,
+  pinnedFirstHeadClassName,
+} from "@/components/ui/table";
+import {
   formatCount,
   formatFractionPercent,
   formatPercent,
@@ -55,22 +59,22 @@ export function ToolHeader({
  * past the maximum. RankingsTable is the exception: it uses fixed
  * layout with a colgroup, where max-w-0 is correct.
  */
-export const nameCellClassName = "min-w-56 max-w-80";
+// No width cap here: globals.css caps name/list cells only when
+// their table scrolls horizontally (data-table-fits="false").
+export const nameCellClassName = "table-name-cell min-w-40 sm:min-w-56";
 
 /**
  * First-column cells in wide tables pin to the left while the rest
- * scrolls sideways, so the item/container name stays visible. Solid
- * background so scrolled columns pass underneath.
+ * scrolls sideways, so the item/container name stays visible. The
+ * cap (50vw on phones, scrollable tables only) is in globals.css.
  */
-export const stickyFirstCellClassName =
-  "sticky left-0 z-10 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]";
+export const stickyFirstCellClassName = pinnedFirstCellClassName();
 export const stickyNameCellClassName = `${nameCellClassName} ${stickyFirstCellClassName}`;
 /** Header counterpart: above the pinned cells, below the site header. */
-export const stickyFirstHeadClassName =
-  "left-0 z-30 bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]";
+export const stickyFirstHeadClassName = pinnedFirstHeadClassName();
 
 /** Ingredient/drop list cells: same squeeze risk, slightly narrower. */
-export const listCellClassName = "min-w-48 max-w-72";
+export const listCellClassName = "table-list-cell min-w-36 sm:min-w-48";
 
 export const selectClassName =
   "h-11 max-w-full rounded-md border border-input bg-background px-2 text-base sm:h-9 sm:text-sm";

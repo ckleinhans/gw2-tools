@@ -6,7 +6,14 @@ import { Money } from "@/components/money";
 import { NoteCallout, selectClassName } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   PRECURSOR_PRESETS,
   SENSITIVITY_PROBABILITIES,
@@ -210,50 +217,42 @@ export function PrecursorCalculator() {
         ))}
       </dl>
 
-      <TableScroll className="rounded-xl border">
-        <table className="w-full border-separate border-spacing-0 caption-bottom text-sm">
+      <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+        <Table>
           <caption className="px-3 py-2 text-left font-medium">
             Sensitivity: expected net cost per precursor by assumed rate
           </caption>
-          <thead className="sm:sticky sm:top-0 sm:z-20">
-            <tr className="border-b">
-              <th className="sticky top-[var(--site-header-height)] z-20 bg-card bg-clip-padding px-3 sm:top-0 py-2 text-left font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
-                Assumed chance
-              </th>
-              <th className="sticky top-[var(--site-header-height)] z-20 bg-card bg-clip-padding px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
-                Expected attempts
-              </th>
-              <th className="sticky top-[var(--site-header-height)] z-20 bg-card bg-clip-padding px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
-                Expected net cost
-              </th>
-              <th className="sticky top-[var(--site-header-height)] z-20 bg-card bg-clip-padding px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
-                Expected saving
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Assumed chance</TableHead>
+              <TableHead className="text-right">Expected attempts</TableHead>
+              <TableHead className="text-right">Expected net cost</TableHead>
+              <TableHead className="text-right">Expected saving</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {SENSITIVITY_PROBABILITIES.map((rate) => {
               const row = precursorGamble({ ...inputs, probability: rate });
               return (
-                <tr key={rate} className="border-b last:border-0">
-                  <td className="px-3 py-2 tabular-nums">
+                <TableRow key={rate}>
+                  <TableCell className="tabular-nums">
                     {(rate * 100).toFixed(2)}%
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {formatCount(Math.round(row.expectedAttempts))}
-                  </td>
-                  <td className="px-3 py-2 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <Money copper={row.expectedNetCostCopper} />
-                  </td>
-                  <td className="px-3 py-2 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <Money copper={row.expectedSavingCopper} signed />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
-      </TableScroll>
+          </TableBody>
+        </Table>
+      </div>
 
       <NoteCallout title="Variance is the point">
         <p>

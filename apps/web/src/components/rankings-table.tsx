@@ -170,10 +170,12 @@ export function RankingsTable({
           and truncates; numeric columns keep their width and never wrap
           or collide. min-w keeps columns usable on narrow screens via
           the wrapper's horizontal scroll. */}
-      <Table className="min-w-[44rem] table-fixed">
+      <Table className="min-w-[calc(50vw+30rem)] table-fixed sm:min-w-[44rem]">
         <colgroup>
           <col className="w-10" />
-          <col />
+          {/* Pinned rank + item capped at half the phone viewport,
+              matching the shared pinned-column cap. */}
+          <col className="w-[calc(50vw-2.5rem)] sm:w-auto" />
           <col className="w-28" />
           <col className="w-24" />
           <col className="w-24" />
@@ -202,7 +204,7 @@ export function RankingsTable({
                       header.column.id === "rank" &&
                         "sticky left-0 z-30 bg-card bg-clip-padding",
                       header.column.id === "name" &&
-                        "sticky left-10 z-30 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
+                        "sticky left-10 z-30 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
                     )}
                   >
                     <button
@@ -241,7 +243,7 @@ export function RankingsTable({
                     cell.column.id !== "name" &&
                       "whitespace-nowrap text-right tabular-nums",
                     cell.column.id === "name" &&
-                      "sticky left-10 z-10 max-w-0 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
+                      "sticky left-10 z-10 max-w-0 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
                     cell.column.id === "rank" &&
                       "sticky left-0 z-10 bg-card bg-clip-padding",
                   )}

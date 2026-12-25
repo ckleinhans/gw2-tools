@@ -14,7 +14,14 @@ import { Money } from "@/components/money";
 import { NoteCallout } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatCount } from "@/lib/format";
 
 /**
@@ -322,45 +329,39 @@ export function PrecursorSimulator() {
         <h2 id="sim-percentiles-heading" className="text-xl font-semibold">
           How long a chase can run
         </h2>
-        <TableScroll className="rounded-xl border">
-          <table className="w-full border-separate border-spacing-0 caption-bottom text-sm">
+        <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+          <Table>
             <caption className="px-3 py-2 text-left font-medium">
               Forges to the first precursor, and what you have spent if it lands
               exactly then
             </caption>
-            <thead className="sm:sticky sm:top-0 sm:z-20">
-              <tr className="border-b">
-                <th className="sticky top-[var(--site-header-height)] z-20 bg-card bg-clip-padding px-3 sm:top-0 py-2 text-left font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
-                  Chase
-                </th>
-                <th className="sticky top-[var(--site-header-height)] z-20 bg-card bg-clip-padding px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
-                  Forges
-                </th>
-                <th className="sticky top-[var(--site-header-height)] z-20 bg-card bg-clip-padding px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
-                  Net spend by then
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Chase</TableHead>
+                <TableHead className="text-right">Forges</TableHead>
+                <TableHead className="text-right">Net spend by then</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {percentileRows.map((row) => (
-                <tr key={row.label} className="border-b last:border-0">
-                  <td className="px-3 py-2">{row.label}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">
+                <TableRow key={row.label}>
+                  <TableCell>{row.label}</TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {formatCount(row.forges)}
-                  </td>
-                  <td className="px-3 py-2 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <Money
                       copper={
                         row.forges * inputs.forgeCostCopper -
                         (row.forges - 1) * inputs.consolationValueCopper
                       }
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </TableScroll>
+            </TableBody>
+          </Table>
+        </div>
         <p className="text-sm text-muted-foreground">
           Half of chases finish by the median, but the unlucky tail is long: one
           chase in ten runs past the 90% line, and there is no forge count where
