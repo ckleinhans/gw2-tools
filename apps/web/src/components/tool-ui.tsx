@@ -63,11 +63,11 @@ export const nameCellClassName = "min-w-56 max-w-80";
  * background so scrolled columns pass underneath.
  */
 export const stickyFirstCellClassName =
-  "sticky left-0 z-10 bg-card shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]";
+  "sticky left-0 z-10 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]";
 export const stickyNameCellClassName = `${nameCellClassName} ${stickyFirstCellClassName}`;
 /** Header counterpart: above the pinned cells, below the site header. */
 export const stickyFirstHeadClassName =
-  "left-0 z-30 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]";
+  "left-0 z-30 bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]";
 
 /** Ingredient/drop list cells: same squeeze risk, slightly narrower. */
 export const listCellClassName = "min-w-48 max-w-72";

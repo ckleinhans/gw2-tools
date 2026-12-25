@@ -165,7 +165,7 @@ export function RankingsTable({
   }
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       {/* Fixed layout + explicit widths: the item column absorbs slack
           and truncates; numeric columns keep their width and never wrap
           or collide. min-w keeps columns usable on narrow screens via
@@ -200,9 +200,9 @@ export function RankingsTable({
                       // Keep rank + item in view while the price
                       // columns scroll sideways on narrow screens.
                       header.column.id === "rank" &&
-                        "sticky left-0 z-30 bg-card",
+                        "sticky left-0 z-30 bg-card bg-clip-padding",
                       header.column.id === "name" &&
-                        "sticky left-10 z-30 bg-card shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
+                        "sticky left-10 z-30 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
                     )}
                   >
                     <button
@@ -241,8 +241,9 @@ export function RankingsTable({
                     cell.column.id !== "name" &&
                       "whitespace-nowrap text-right tabular-nums",
                     cell.column.id === "name" &&
-                      "sticky left-10 z-10 max-w-0 bg-card shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
-                    cell.column.id === "rank" && "sticky left-0 z-10 bg-card",
+                      "sticky left-10 z-10 max-w-0 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.35)]",
+                    cell.column.id === "rank" &&
+                      "sticky left-0 z-10 bg-card bg-clip-padding",
                   )}
                 >
                   <table.FlexRender cell={cell} />

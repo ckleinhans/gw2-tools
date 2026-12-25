@@ -237,7 +237,7 @@ export default async function VelocityPageRoute({
         </EmptyState>
       ) : (
         <>
-          <div className="overflow-clip rounded-xl border">
+          <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
             <Table className="min-w-[72rem]">
               <TableHeader>
                 <TableRow>

@@ -192,7 +192,7 @@ export default async function CurrenciesPage() {
               {formatCount(data.edgeCounts.tradingPost)} Trading Post,{" "}
               {formatCount(data.edgeCounts.merchant)} merchant).
             </p>
-            <div className="overflow-clip rounded-xl border">
+            <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
               <Table className="min-w-[52rem]">
                 <TableHeader>
                   <TableRow>

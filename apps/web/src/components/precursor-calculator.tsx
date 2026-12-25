@@ -211,22 +211,22 @@ export function PrecursorCalculator() {
       </dl>
 
       <TableScroll className="rounded-xl border">
-        <table className="w-full caption-bottom text-sm">
+        <table className="w-full border-separate border-spacing-0 caption-bottom text-sm">
           <caption className="px-3 py-2 text-left font-medium">
             Sensitivity: expected net cost per precursor by assumed rate
           </caption>
           <thead className="sm:sticky sm:top-0 sm:z-20">
             <tr className="border-b">
-              <th className="sticky top-[var(--site-header-height)] z-20 transform-gpu bg-card px-3 sm:top-0 py-2 text-left font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+              <th className="sticky top-[var(--site-header-height)] z-20 bg-card bg-clip-padding px-3 sm:top-0 py-2 text-left font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Assumed chance
               </th>
-              <th className="sticky top-[var(--site-header-height)] z-20 transform-gpu bg-card px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+              <th className="sticky top-[var(--site-header-height)] z-20 bg-card bg-clip-padding px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Expected attempts
               </th>
-              <th className="sticky top-[var(--site-header-height)] z-20 transform-gpu bg-card px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+              <th className="sticky top-[var(--site-header-height)] z-20 bg-card bg-clip-padding px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Expected net cost
               </th>
-              <th className="sticky top-[var(--site-header-height)] z-20 transform-gpu bg-card px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+              <th className="sticky top-[var(--site-header-height)] z-20 bg-card bg-clip-padding px-3 sm:top-0 py-2 text-right font-medium text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
                 Expected saving
               </th>
             </tr>

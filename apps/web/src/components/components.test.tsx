@@ -18,6 +18,7 @@ import {
   selectClassName,
 } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -360,7 +361,22 @@ describe("mobile-friendly layout", () => {
     // Header row sticks below the site header on mobile, to the top of
     // the capped scroll region on desktop.
     expect(html).toContain("sticky top-[var(--site-header-height)]");
+    // Wide tables drop that offset on mobile via globals.css; the
+    // wrapper reports fit so the rule can target them. Separate
+    // borders keep Safari sticky cells repainting cleanly.
+    expect(html).toContain('data-table-fits="false"');
+    expect(html).toContain("border-separate");
     expect(html).toContain("sm:top-0");
+    // Scroll wrapper and card must shrink below the table's
+    // min-content width, or the card runs off a phone viewport and
+    // the table scrolls outside it instead of inside it.
+    expect(html).toContain("min-w-0");
+    const card = renderToString(
+      <Card>
+        <CardContent>Table</CardContent>
+      </Card>,
+    );
+    expect(card.match(/min-w-0 max-w-full/g)).toHaveLength(2);
   });
 
   it("keeps the rankings item column pinned while prices scroll", () => {

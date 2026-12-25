@@ -232,7 +232,7 @@ export default async function DeltaPage({
               </p>
             </NoteCallout>
           )}
-          <div className="overflow-clip rounded-xl border">
+          <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
             <Table className="min-w-[60rem]">
               <TableHeader>
                 <TableRow>

@@ -39,8 +39,9 @@ export function TableScroll({
   return (
     <div
       ref={ref}
+      data-table-fits={fits}
       className={cn(
-        "scrollbar-thin w-full max-w-full overscroll-x-contain sm:max-h-[70svh] sm:overflow-auto sm:overscroll-contain",
+        "scrollbar-thin w-full min-w-0 max-w-full overscroll-x-contain [-webkit-overflow-scrolling:touch] sm:max-h-[70svh] sm:overflow-auto sm:overscroll-contain",
         fits ? "overflow-x-clip" : "overflow-x-auto",
         className,
       )}
