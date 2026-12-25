@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 
+import { GoldField, NumberField, SelectField } from "@/components/filter-form";
 import { Money } from "@/components/money";
-import { NoteCallout, selectClassName } from "@/components/tool-ui";
+import { NoteCallout } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -27,35 +28,6 @@ import { formatCount } from "@/lib/format";
  * sensitivity table because the true rate is not published by
  * ArenaNet and small rate changes swing the answer.
  */
-
-function GoldField({
-  id,
-  label,
-  value,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium">
-        {label}
-      </label>
-      <Input
-        id={id}
-        type="number"
-        min={0}
-        step="any"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-36"
-      />
-    </div>
-  );
-}
 
 function parseGold(value: string): number {
   const gold = Number(value);
@@ -102,73 +74,47 @@ export function PrecursorCalculator() {
           value={consolationGold}
           onChange={setConsolationGold}
         />
-        <div>
-          <label
-            htmlFor="precursor-preset"
-            className="mb-1 block text-sm font-medium"
-          >
-            Rate preset
-          </label>
-          <select
-            id="precursor-preset"
-            value={presetId}
-            onChange={(event) => {
-              const next = PRECURSOR_PRESETS.find(
-                (entry) => entry.id === event.target.value,
-              );
-              setPresetId(event.target.value);
-              if (next) {
-                setProbabilityPercent(String(next.probability * 100));
-              }
-            }}
-            className={selectClassName}
-          >
-            {PRECURSOR_PRESETS.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.label}
-              </option>
-            ))}
-            <option value="custom">Custom rate</option>
-          </select>
-        </div>
-        <div>
-          <label
-            htmlFor="precursor-probability"
-            className="mb-1 block text-sm font-medium"
-          >
-            Precursor chance % / attempt
-          </label>
-          <Input
-            id="precursor-probability"
-            type="number"
-            min={0.001}
-            max={50}
-            step="any"
-            value={probabilityPercent}
-            onChange={(event) => {
-              setProbabilityPercent(event.target.value);
-              setPresetId("custom");
-            }}
-            className="w-36"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="precursor-attempts"
-            className="mb-1 block text-sm font-medium"
-          >
-            Attempts
-          </label>
-          <Input
-            id="precursor-attempts"
-            type="number"
-            min={1}
-            max={100000}
-            value={attempts}
-            onChange={(event) => setAttempts(event.target.value)}
-            className="w-28"
-          />
-        </div>
+        <SelectField
+          label="Rate preset"
+          id="precursor-preset"
+          value={presetId}
+          onChange={(value) => {
+            const next = PRECURSOR_PRESETS.find((entry) => entry.id === value);
+            setPresetId(value);
+            if (next) {
+              setProbabilityPercent(String(next.probability * 100));
+            }
+          }}
+          options={[
+            ...PRECURSOR_PRESETS.map((entry) => ({
+              value: entry.id,
+              label: entry.label,
+            })),
+            { value: "custom", label: "Custom rate" },
+          ]}
+        />
+        <NumberField
+          label="Precursor chance % / attempt"
+          id="precursor-probability"
+          min={0.001}
+          max={50}
+          step="any"
+          value={probabilityPercent}
+          onChange={(value) => {
+            setProbabilityPercent(value);
+            setPresetId("custom");
+          }}
+          inputClassName="w-36"
+        />
+        <NumberField
+          label="Attempts"
+          id="precursor-attempts"
+          min={1}
+          max={100000}
+          value={attempts}
+          onChange={setAttempts}
+          inputClassName="w-28"
+        />
       </div>
 
       {preset && (
@@ -217,7 +163,7 @@ export function PrecursorCalculator() {
         ))}
       </dl>
 
-      <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+      <TableCard>
         <Table>
           <caption className="px-3 py-2 text-left font-medium">
             Sensitivity: expected net cost per precursor by assumed rate
@@ -252,7 +198,7 @@ export function PrecursorCalculator() {
             })}
           </TableBody>
         </Table>
-      </div>
+      </TableCard>
 
       <NoteCallout title="Variance is the point">
         <p>

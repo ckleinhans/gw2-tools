@@ -392,7 +392,7 @@ export default async function ItemPage({
           label="Sell list"
           sub={
             item.price?.sellQuantity != null
-              ? `${formatCount(item.price.sellQuantity)} listed`
+              ? `${formatCount(item.price.sellQuantity)} supply`
               : undefined
           }
         >
@@ -402,7 +402,7 @@ export default async function ItemPage({
           label="Buy order"
           sub={
             item.price?.buyQuantity != null
-              ? `${formatCount(item.price.buyQuantity)} orders`
+              ? `${formatCount(item.price.buyQuantity)} demand`
               : undefined
           }
         >
@@ -438,19 +438,19 @@ export default async function ItemPage({
             </Badge>
           </CardTitle>
           <CardDescription>
-            Supply is units listed for sale, demand is units in buy orders. The
-            game does not publish completed sales, so units/day is estimated
-            from listed-quantity changes over 3 days, not observed sales.
+            Supply is units for sale, demand is units wanted. The game does not
+            publish completed sales, so units/day is estimated from supply
+            changes over 3 days, not observed sales.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-            <StatCard label="Supply (listed)">
+            <StatCard label="Supply">
               <span className="tabular-nums">
                 {liq.supply === null ? "—" : formatCount(liq.supply)}
               </span>
             </StatCard>
-            <StatCard label="Demand (buy orders)">
+            <StatCard label="Demand">
               <span className="tabular-nums">
                 {liq.demand === null ? "—" : formatCount(liq.demand)}
               </span>

@@ -13,6 +13,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -192,7 +193,7 @@ export default async function CurrenciesPage() {
               {formatCount(data.edgeCounts.tradingPost)} Trading Post,{" "}
               {formatCount(data.edgeCounts.merchant)} merchant).
             </p>
-            <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+            <TableCard>
               <Table className="min-w-[52rem]">
                 <TableHeader>
                   <TableRow>
@@ -237,7 +238,7 @@ export default async function CurrenciesPage() {
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </TableCard>
           </>
         )}
         {data.hasWikiRoutes && <WikiAttribution />}

@@ -2,25 +2,25 @@ import type { Metadata } from "next";
 import { z } from "zod";
 
 import { ToolEmptyState, WikiAttribution } from "@/components/empty-state";
+import {
+  CheckboxField,
+  FilterForm,
+  SelectField,
+  TextField,
+} from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
-  CheckboxField,
   DropsDetails,
-  FilterField,
-  FilterForm,
   NoteCallout,
-  Pagination,
   ToolHeader,
   listCellClassName,
   stickyFirstHeadClassName,
   stickyNameCellClassName,
-  selectClassName,
 } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import {
-  Table,
+  DataTable,
   TableBody,
   TableCell,
   TableHead,
@@ -95,32 +95,27 @@ export default async function BagsPage({
       />
 
       <FilterForm action="/bags" label="Bag filters">
-        <FilterField
+        <TextField
           label="Search container"
-          htmlFor="bags-q"
+          id="bags-q"
           className="min-w-48 flex-1"
-        >
-          <Input
-            id="bags-q"
-            name="q"
-            type="search"
-            defaultValue={params.q}
-            placeholder="e.g. bag of gear, champion…"
-            maxLength={100}
-          />
-        </FilterField>
-        <FilterField label="Sort" htmlFor="bags-sort">
-          <select
-            id="bags-sort"
-            name="sort"
-            defaultValue={params.sort}
-            className={selectClassName}
-          >
-            <option value="profit">Profit</option>
-            <option value="ev">Expected value</option>
-            <option value="name">Name</option>
-          </select>
-        </FilterField>
+          type="search"
+          name="q"
+          defaultValue={params.q}
+          placeholder="e.g. bag of gear, champion…"
+          maxLength={100}
+        />
+        <SelectField
+          label="Sort"
+          id="bags-sort"
+          name="sort"
+          defaultValue={params.sort}
+          options={[
+            { value: "profit", label: "Profit" },
+            { value: "ev", label: "Expected value" },
+            { value: "name", label: "Name" },
+          ]}
+        />
         <CheckboxField
           name="profitable"
           label="Profitable only"
@@ -139,80 +134,81 @@ export default async function BagsPage({
         />
       ) : (
         <>
-          <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
-            <Table className="min-w-[48rem]">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className={stickyFirstHeadClassName}>
-                    Container
-                  </TableHead>
-                  <TableHead>Contents (expected)</TableHead>
-                  <TableHead className="text-right">Expected value</TableHead>
-                  <TableHead className="text-right">Container cost</TableHead>
-                  <TableHead className="text-right">Profit</TableHead>
-                  <TableHead className="text-right">Min sample</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {page.rows.map((row) => (
-                  <TableRow key={row.containerItemId}>
-                    <TableCell className={stickyNameCellClassName}>
-                      <ItemLink
-                        id={row.containerItemId}
-                        name={row.name}
-                        icon={row.icon}
-                        rarity={row.rarity}
-                      />
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        sources: {row.source} · {row.confidence} confidence
-                        {row.stale ? " · stale yields" : ""}
-                      </p>
-                    </TableCell>
-                    <TableCell className={listCellClassName}>
-                      <DropsDetails drops={row.drops} />
-                      {row.missingYieldContents > 0 && (
-                        <Badge variant="warning" className="mt-1">
-                          {row.missingYieldContents} known content
-                          {row.missingYieldContents === 1 ? "" : "s"} without
-                          yield data — EV partial
-                        </Badge>
-                      )}
-                      {row.unpricedDrops > 0 && (
-                        <Badge variant="warning" className="mt-1">
-                          {row.unpricedDrops} unpriced drop
-                          {row.unpricedDrops === 1 ? "" : "s"} — EV partial
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Money copper={row.expectedValue} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Money copper={row.containerCost} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Money copper={row.profit} signed />
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatCount(row.minSampleSize)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <Pagination
-            basePath="/bags"
-            params={{
-              q: params.q || undefined,
-              profitable: params.profitable ? "true" : undefined,
-              sort: params.sort === "profit" ? undefined : params.sort,
+          <DataTable
+            className="min-w-[48rem]"
+            pagination={{
+              mode: "server",
+              basePath: "/bags",
+              params: {
+                q: params.q || undefined,
+                profitable: params.profitable ? "true" : undefined,
+                sort: params.sort === "profit" ? undefined : params.sort,
+              },
+              page: params.page,
+              total: page.total,
+              pageSize: PAGE_SIZE,
+              noun: "container",
             }}
-            page={params.page}
-            total={page.total}
-            pageSize={PAGE_SIZE}
-            noun="container"
-          />
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead className={stickyFirstHeadClassName}>
+                  Container
+                </TableHead>
+                <TableHead>Contents (expected)</TableHead>
+                <TableHead className="text-right">Expected value</TableHead>
+                <TableHead className="text-right">Container cost</TableHead>
+                <TableHead className="text-right">Profit</TableHead>
+                <TableHead className="text-right">Min sample</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {page.rows.map((row) => (
+                <TableRow key={row.containerItemId}>
+                  <TableCell className={stickyNameCellClassName}>
+                    <ItemLink
+                      id={row.containerItemId}
+                      name={row.name}
+                      icon={row.icon}
+                      rarity={row.rarity}
+                    />
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      sources: {row.source} · {row.confidence} confidence
+                      {row.stale ? " · stale yields" : ""}
+                    </p>
+                  </TableCell>
+                  <TableCell className={listCellClassName}>
+                    <DropsDetails drops={row.drops} />
+                    {row.missingYieldContents > 0 && (
+                      <Badge variant="warning" className="mt-1">
+                        {row.missingYieldContents} known content
+                        {row.missingYieldContents === 1 ? "" : "s"} without
+                        yield data — EV partial
+                      </Badge>
+                    )}
+                    {row.unpricedDrops > 0 && (
+                      <Badge variant="warning" className="mt-1">
+                        {row.unpricedDrops} unpriced drop
+                        {row.unpricedDrops === 1 ? "" : "s"} — EV partial
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money copper={row.expectedValue} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money copper={row.containerCost} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Money copper={row.profit} signed />
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatCount(row.minSampleSize)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </DataTable>
           <NoteCallout title="Drop rates are estimates">
             <p>
               Drop rates come from players opening lots of bags and writing down

@@ -3,9 +3,9 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
 
-import { tableTextClassName } from "@/components/ui/table";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
+import { TableCard, tableTextClassName } from "@/components/ui/table";
 import { formatCount } from "@/lib/format";
 import type { ItemSummary } from "@/lib/types";
 
@@ -14,7 +14,7 @@ const ROW_HEIGHT = 57;
 /**
  * One price cell. A missing price says why in words instead of a bare
  * dash: non-tradable items can never have trading-post prices, and a
- * tradable item with no orders or listings is a different thing.
+ * tradable item with no demand or supply is a different thing.
  */
 function PriceCell({
   copper,
@@ -71,9 +71,7 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
   });
 
   return (
-    <div
-      className={`min-w-0 max-w-full overflow-clip rounded-xl border bg-card ${tableTextClassName}`}
-    >
+    <TableCard className={`bg-card ${tableTextClassName}`}>
       <div
         className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] gap-2 border-b bg-card px-2 py-2 text-sm font-medium text-muted-foreground sm:grid-cols-[minmax(0,1fr)_7rem_7rem] sm:gap-4 sm:px-3"
         aria-hidden
@@ -120,22 +118,22 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
                 <PriceCell
                   copper={item.buyPrice}
                   quantity={item.buyQuantity}
-                  quantityLabel="orders"
+                  quantityLabel="demand"
                   tradable={item.tradable}
-                  missingLabel="No buy orders"
+                  missingLabel="No demand"
                 />
                 <PriceCell
                   copper={item.sellPrice}
                   quantity={item.sellQuantity}
-                  quantityLabel="listed"
+                  quantityLabel="supply"
                   tradable={item.tradable}
-                  missingLabel="No sell listings"
+                  missingLabel="No supply"
                 />
               </div>
             );
           })}
         </div>
       </div>
-    </div>
+    </TableCard>
   );
 }

@@ -22,6 +22,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -161,7 +162,7 @@ export default async function ExchangePage() {
               : "Currency values show up once trading-post prices are in and the compute cycle has valued each currency through its best conversion route. Until then there is nothing to convert with, which is a data gap, not a filter."}
           </EmptyState>
         ) : (
-          <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+          <TableCard>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -198,7 +199,7 @@ export default async function ExchangePage() {
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </TableCard>
         )}
         {data.unpricedCurrencies.length > 0 && (
           <NoteCallout title="Unpriced currencies">
@@ -225,7 +226,7 @@ export default async function ExchangePage() {
               : "No vendor conversion can be valued yet. Routes appear once vendor offers are imported and the items they give have trading-post prices."}
           </EmptyState>
         ) : (
-          <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+          <TableCard>
             <Table className="min-w-[44rem]">
               <TableHeader>
                 <TableRow>
@@ -274,7 +275,7 @@ export default async function ExchangePage() {
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </TableCard>
         )}
         <WikiAttribution />
       </section>
@@ -302,7 +303,7 @@ export default async function ExchangePage() {
             input/output shape.
           </EmptyState>
         ) : (
-          <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+          <TableCard>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -329,7 +330,7 @@ export default async function ExchangePage() {
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </TableCard>
         )}
       </section>
     </div>

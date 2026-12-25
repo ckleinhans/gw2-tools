@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { z } from "zod";
 
 import { EmptyState } from "@/components/empty-state";
+import {
+  CheckboxField,
+  FilterForm,
+  SelectField,
+  TextField,
+} from "@/components/filter-form";
 import { FreshnessLine } from "@/components/freshness";
 import { SearchResults } from "@/components/search-results";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { TablePagination } from "@/components/ui/table";
 import { UNAVAILABLE_FRESHNESS } from "@/lib/types";
 import { getDb } from "@/server/db";
 import { getFreshness, searchItems } from "@/server/queries";
@@ -32,16 +36,6 @@ const paramsSchema = z.object({
     .catch(false),
   page: z.coerce.number().int().min(1).max(200).catch(1),
 });
-
-function pageHref(params: z.infer<typeof paramsSchema>, page: number): string {
-  const search = new URLSearchParams();
-  if (params.q) search.set("q", params.q);
-  if (params.sort !== "relevance") search.set("sort", params.sort);
-  if (params.tradable) search.set("tradable", "true");
-  if (page > 1) search.set("page", String(page));
-  const query = search.toString();
-  return query ? `/items?${query}` : "/items";
-}
 
 export default async function ItemsPage({
   searchParams,
@@ -82,58 +76,41 @@ export default async function ItemsPage({
         <h1 className="text-3xl font-bold tracking-tight">Items</h1>
         <p className="w-full text-muted-foreground">
           Search any item for price history and craft-versus-buy cost. Buy order
-          is the top bid; sell listing is the cheapest ask.
+          is the top bid; sell list is the cheapest ask.
         </p>
         <FreshnessLine freshness={freshness} />
       </div>
 
-      <form
-        method="get"
-        action="/items"
-        role="search"
-        className="flex flex-wrap items-end gap-2"
-      >
-        <div className="min-w-56 flex-1">
-          <label htmlFor="item-q" className="mb-1 block text-sm font-medium">
-            Search by name
-          </label>
-          <Input
-            id="item-q"
-            name="q"
-            type="search"
-            defaultValue={params.q}
-            placeholder="e.g. iron ingot, ectoplasm, dawn…"
-            maxLength={100}
-          />
-        </div>
-        <div>
-          <label htmlFor="item-sort" className="mb-1 block text-sm font-medium">
-            Sort
-          </label>
-          <select
-            id="item-sort"
-            name="sort"
-            defaultValue={params.sort}
-            className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-          >
-            <option value="relevance">Relevance</option>
-            <option value="name">Name</option>
-            <option value="sell-price">Sell price</option>
-            <option value="buy-price">Buy price</option>
-          </select>
-        </div>
-        <label className="flex h-9 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="tradable"
-            value="true"
-            defaultChecked={params.tradable}
-            className="size-4 accent-primary"
-          />
-          Tradable only
-        </label>
-        <Button type="submit">Search</Button>
-      </form>
+      <FilterForm action="/items" submitLabel="Search">
+        <TextField
+          label="Search by name"
+          id="item-q"
+          className="min-w-56 flex-1"
+          type="search"
+          name="q"
+          defaultValue={params.q}
+          placeholder="e.g. iron ingot, ectoplasm, dawn…"
+          maxLength={100}
+        />
+        <SelectField
+          label="Sort"
+          id="item-sort"
+          name="sort"
+          defaultValue={params.sort}
+          options={[
+            { value: "relevance", label: "Relevance" },
+            { value: "name", label: "Name" },
+            { value: "sell-price", label: "Sell price" },
+            { value: "buy-price", label: "Buy price" },
+          ]}
+        />
+        <CheckboxField
+          name="tradable"
+          label="Tradable only"
+          defaultChecked={params.tradable}
+          hiddenValue={false}
+        />
+      </FilterForm>
 
       {page.total === 0 ? (
         <EmptyState
@@ -162,29 +139,24 @@ export default async function ItemsPage({
             {totalPages.toLocaleString("en-US")}
           </p>
           <SearchResults results={page.results} />
-          {totalPages > 1 && (
-            <nav
-              aria-label="Search result pages"
-              className="flex items-center justify-between"
-            >
-              {params.page > 1 ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={pageHref(params, params.page - 1)}>
-                    ← Previous
-                  </Link>
-                </Button>
-              ) : (
-                <span />
-              )}
-              {params.page < totalPages ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={pageHref(params, params.page + 1)}>Next →</Link>
-                </Button>
-              ) : (
-                <span />
-              )}
-            </nav>
-          )}
+          <TablePagination
+            config={{
+              mode: "server",
+              basePath: "/items",
+              params: {
+                q: params.q || undefined,
+                sort: params.sort === "relevance" ? undefined : params.sort,
+                tradable: params.tradable ? "true" : undefined,
+              },
+              page: params.page,
+              total: page.total,
+              pageSize: PAGE_SIZE,
+              noun: "item",
+              ariaLabel: "Search result pages",
+              // Status line sits above the results on this page.
+              status: false,
+            }}
+          />
         </>
       )}
     </div>

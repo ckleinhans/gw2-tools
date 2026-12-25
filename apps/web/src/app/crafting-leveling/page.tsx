@@ -3,16 +3,10 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/empty-state";
+import { FilterForm, NumberField, SelectField } from "@/components/filter-form";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import {
-  FilterField,
-  NoteCallout,
-  ToolHeader,
-  selectClassName,
-} from "@/components/tool-ui";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NoteCallout, ToolHeader } from "@/components/tool-ui";
 import {
   Table,
   TableBody,
@@ -68,56 +62,43 @@ export default async function CraftingLevelingPage({
         description="Fast or cheap leveling paths per discipline from official recipes and current prices."
         freshness={freshness}
       />
-      <form method="get" className="flex flex-wrap items-end gap-3">
-        <FilterField label="Discipline" htmlFor="discipline">
-          <select
-            id="discipline"
-            name="discipline"
-            defaultValue={discipline}
-            className={selectClassName}
-          >
-            {DISCIPLINES.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </FilterField>
-        <FilterField label="Path" htmlFor="mode">
-          <select
-            id="mode"
-            name="mode"
-            defaultValue={mode}
-            className={selectClassName}
-          >
-            <option value="cheap">Cheap (least gold)</option>
-            <option value="fast">Fast (fewer crafts)</option>
-          </select>
-        </FilterField>
-        <FilterField label="Start rating (blank = account)" htmlFor="start">
-          <Input
-            id="start"
-            name="start"
-            type="number"
-            min={0}
-            max={500}
-            defaultValue={one("start") ?? ""}
-            className="w-36"
-          />
-        </FilterField>
-        <FilterField label="Target rating" htmlFor="target">
-          <Input
-            id="target"
-            name="target"
-            type="number"
-            min={0}
-            max={500}
-            defaultValue={one("target") ?? ""}
-            className="w-32"
-          />
-        </FilterField>
-        <Button type="submit">Build plan</Button>
-      </form>
+      <FilterForm submitLabel="Build plan" className="gap-3 sm:gap-3">
+        <SelectField
+          label="Discipline"
+          id="discipline"
+          name="discipline"
+          defaultValue={discipline}
+          options={[...DISCIPLINES.map((d) => ({ value: d, label: d }))]}
+        />
+        <SelectField
+          label="Path"
+          id="mode"
+          name="mode"
+          defaultValue={mode}
+          options={[
+            { value: "cheap", label: "Cheap (least gold)" },
+            { value: "fast", label: "Fast (fewer crafts)" },
+          ]}
+        />
+        <NumberField
+          label="Start rating (blank = account)"
+          id="start"
+          name="start"
+          defaultValue={one("start") ?? ""}
+          min={0}
+          max={500}
+          inputClassName="w-36"
+        />
+        <NumberField
+          label="Target rating"
+          id="target"
+          name="target"
+          defaultValue={one("target") ?? ""}
+          min={0}
+          max={500}
+          inputClassName="w-32"
+        />
+      </FilterForm>
 
       {!data?.account.personalized && (
         <p className="text-sm text-muted-foreground">

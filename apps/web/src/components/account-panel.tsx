@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -263,7 +264,7 @@ export function AccountPanel({
               Needs the wallet permission.
             </p>
           ) : (
-            <div className="mt-2 min-w-0 max-w-full overflow-clip rounded-xl border">
+            <TableCard className="mt-2">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -290,7 +291,7 @@ export function AccountPanel({
                     ))}
                 </TableBody>
               </Table>
-            </div>
+            </TableCard>
           )}
         </section>
 

@@ -1,10 +1,8 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { FreshnessLine } from "@/components/freshness";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import { Button } from "@/components/ui/button";
 import {
   pinnedFirstCellClassName,
   pinnedFirstHeadClassName,
@@ -20,11 +18,11 @@ import type { Freshness } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
- * Shared chrome for the tool pages: header with data-age line, GET
- * filter forms (shareable URLs, no client JS required), pagination,
- * and small table cell helpers. Pages stay server-rendered; only
- * genuinely interactive islands (craft list, calculators) are client
- * components.
+ * Shared chrome for the tool pages: header with data-age line and
+ * small table cell helpers. Filter fields live in filter-form.tsx,
+ * table card/pagination/sort in ui/table.tsx. Pages stay
+ * server-rendered; only genuinely interactive islands (craft list,
+ * calculators) are client components.
  */
 
 export function ToolHeader({
@@ -75,144 +73,6 @@ export const stickyFirstHeadClassName = pinnedFirstHeadClassName();
 
 /** Ingredient/drop list cells: same squeeze risk, slightly narrower. */
 export const listCellClassName = "table-list-cell min-w-36 sm:min-w-48";
-
-export const selectClassName =
-  "h-11 max-w-full rounded-md border border-input bg-background px-2 text-base sm:h-9 sm:text-sm";
-
-export function FilterField({
-  label,
-  htmlFor,
-  children,
-  className,
-}: {
-  label: string;
-  htmlFor: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={cn("min-w-0 max-w-full", className)}>
-      <label htmlFor={htmlFor} className="mb-1 block text-sm font-medium">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
-
-export function FilterForm({
-  action,
-  label,
-  children,
-}: {
-  action: string;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <form
-      method="get"
-      action={action}
-      role="search"
-      aria-label={label}
-      className="flex flex-wrap items-end gap-x-2 gap-y-3 sm:gap-2"
-    >
-      {children}
-      <Button type="submit" className="w-full sm:w-auto">
-        Apply
-      </Button>
-    </form>
-  );
-}
-
-export function CheckboxField({
-  name,
-  label,
-  defaultChecked,
-}: {
-  name: string;
-  label: string;
-  defaultChecked?: boolean;
-}) {
-  return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-2 pr-2 text-sm sm:h-9 sm:min-h-0">
-      <input type="hidden" name={name} value="false" />
-      <input
-        type="checkbox"
-        name={name}
-        value="true"
-        defaultChecked={defaultChecked}
-        className="size-5 shrink-0 accent-primary sm:size-4"
-      />
-      {label}
-    </label>
-  );
-}
-
-/** Build a page href preserving the current filter params. */
-export function pageHref(
-  basePath: string,
-  params: Record<string, string | undefined>,
-  page: number,
-): string {
-  const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== "") search.set(key, value);
-  }
-  if (page > 1) search.set("page", String(page));
-  else search.delete("page");
-  const query = search.toString();
-  return query ? `${basePath}?${query}` : basePath;
-}
-
-export function Pagination({
-  basePath,
-  params,
-  page,
-  total,
-  pageSize,
-  noun,
-}: {
-  basePath: string;
-  params: Record<string, string | undefined>;
-  page: number;
-  total: number;
-  pageSize: number;
-  noun: string;
-}) {
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted-foreground" role="status">
-        {formatCount(total)} {noun}
-        {total === 1 ? "" : "s"} · page {page} of {formatCount(totalPages)}
-      </p>
-      {totalPages > 1 && (
-        <nav
-          aria-label={`${noun} pages`}
-          className="flex items-center justify-between gap-2"
-        >
-          {page > 1 ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href={pageHref(basePath, params, page - 1)}>
-                ← Previous
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-          {page < totalPages ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href={pageHref(basePath, params, page + 1)}>Next →</Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
-    </div>
-  );
-}
 
 export function NoteCallout({
   title,

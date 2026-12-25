@@ -20,6 +20,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -176,7 +177,7 @@ export default async function WizardsVaultPage() {
                 </p>
               </NoteCallout>
             )}
-            <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+            <TableCard>
               <Table className="min-w-[48rem]">
                 <TableHeader>
                   <TableRow>
@@ -240,7 +241,7 @@ export default async function WizardsVaultPage() {
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </TableCard>
             <NoteCallout title="Read the fine print before you spend">
               <div className="flex flex-col gap-2">
                 {unpricedCount > 0 && (
@@ -289,7 +290,7 @@ export default async function WizardsVaultPage() {
                 drawn from the modes you pick and the expansions you own — but
                 this is the menu they come from, and what each kind pays.
               </p>
-              <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+              <TableCard>
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -320,7 +321,7 @@ export default async function WizardsVaultPage() {
                     ))}
                   </TableBody>
                 </Table>
-              </div>
+              </TableCard>
             </section>
           )}
         </>

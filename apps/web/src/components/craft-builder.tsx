@@ -11,20 +11,22 @@ import {
 } from "react";
 
 import { EmptyState } from "@/components/empty-state";
+import {
+  CheckboxField,
+  SelectField,
+  TextField,
+} from "@/components/filter-form";
 import { FreshnessLine } from "@/components/freshness";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import {
-  NoteCallout,
-  selectClassName,
-  nameCellClassName,
-} from "@/components/tool-ui";
+import { NoteCallout, nameCellClassName } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -265,23 +267,17 @@ export function CraftBuilder({
         <h2 id="craft-add-heading" className="text-lg font-semibold">
           Add items
         </h2>
-        <div className="max-w-md">
-          <label
-            htmlFor="craft-search"
-            className="mb-1 block text-sm font-medium"
-          >
-            Search by name
-          </label>
-          <Input
-            id="craft-search"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="e.g. iron ingot, berserker's…"
-            maxLength={100}
-            autoComplete="off"
-          />
-        </div>
+        <TextField
+          label="Search by name"
+          id="craft-search"
+          className="max-w-md"
+          type="search"
+          value={search}
+          onChange={setSearch}
+          placeholder="e.g. iron ingot, berserker's…"
+          maxLength={100}
+          autoComplete="off"
+        />
         {debounced.length >= 2 && (
           <div className="max-w-md overflow-hidden rounded-md border">
             {searchQuery.isPending ? (
@@ -349,7 +345,7 @@ export function CraftBuilder({
           </EmptyState>
         ) : (
           <>
-            <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+            <TableCard>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -400,48 +396,40 @@ export function CraftBuilder({
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </TableCard>
             <div className="flex flex-wrap items-end gap-3">
-              <div>
-                <label
-                  htmlFor="craft-price-mode"
-                  className="mb-1 block text-sm font-medium"
-                >
-                  Ingredient pricing
-                </label>
-                <select
-                  id="craft-price-mode"
-                  value={priceMode}
-                  onChange={(event) =>
-                    setPriceMode(event.target.value as CraftPriceMode)
-                  }
-                  className={selectClassName}
-                >
-                  <option value="buy-order">Buy orders (patient)</option>
-                  <option value="instant-buy">
-                    Instant buy (sell listings)
-                  </option>
-                </select>
-              </div>
-              <label className="flex h-9 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={useAccount && accountConnected === true}
-                  disabled={accountConnected !== true}
-                  onChange={(event) => setUseAccount(event.target.checked)}
-                  className="size-4 accent-primary"
-                />
-                Use my account inventory
-                {accountConnected !== true && (
-                  <span className="text-muted-foreground">
-                    (
-                    <Link href="/account" className="underline">
-                      connect API key
-                    </Link>
-                    )
-                  </span>
-                )}
-              </label>
+              <SelectField
+                label="Ingredient pricing"
+                id="craft-price-mode"
+                value={priceMode}
+                onChange={(value) => setPriceMode(value as CraftPriceMode)}
+                options={[
+                  { value: "buy-order", label: "Buy orders (patient)" },
+                  {
+                    value: "instant-buy",
+                    label: "Instant buy (sell listings)",
+                  },
+                ]}
+              />
+              <CheckboxField
+                label={
+                  <>
+                    Use my account inventory
+                    {accountConnected !== true && (
+                      <span className="text-muted-foreground">
+                        (
+                        <Link href="/account" className="underline">
+                          connect API key
+                        </Link>
+                        )
+                      </span>
+                    )}
+                  </>
+                }
+                checked={useAccount && accountConnected === true}
+                disabled={accountConnected !== true}
+                onChange={setUseAccount}
+              />
               <Button
                 type="button"
                 disabled={solving}
@@ -564,7 +552,7 @@ export function CraftBuilder({
             </div>
           </dl>
 
-          <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+          <TableCard>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -609,7 +597,7 @@ export function CraftBuilder({
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </TableCard>
 
           {result.result.shoppingList.length > 0 && (
             <div className="flex flex-col gap-2">
@@ -617,7 +605,7 @@ export function CraftBuilder({
                 <h3 className="font-medium">Buy on the trading post</h3>
                 <CopyTextButton text={shoppingText} label="Copy list" />
               </div>
-              <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
+              <TableCard>
                 <Table className="min-w-[36rem]">
                   <TableHeader>
                     <TableRow>
@@ -655,7 +643,7 @@ export function CraftBuilder({
                     ))}
                   </TableBody>
                 </Table>
-              </div>
+              </TableCard>
             </div>
           )}
 
