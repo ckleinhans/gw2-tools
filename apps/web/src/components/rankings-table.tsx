@@ -158,10 +158,12 @@ export function RankingsTable({
           and truncates; numeric columns keep their width and never wrap
           or collide. min-w keeps columns usable on narrow screens via
           the wrapper's horizontal scroll. */}
-      <Table className="min-w-[44rem] table-fixed">
+      <Table className="min-w-[calc(50vw+30rem)] table-fixed sm:min-w-[44rem]">
         <colgroup>
           <col className="w-10" />
-          <col />
+          {/* Pinned rank + item capped at half the phone viewport,
+              matching the shared pinned-column cap. */}
+          <col className="w-[calc(50vw-2.5rem)] sm:w-auto" />
           <col className="w-28" />
           <col className="w-24" />
           <col className="w-24" />
