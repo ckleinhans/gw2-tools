@@ -165,7 +165,7 @@ export function RankingsTable({
   }
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       {/* Fixed layout + explicit widths: the item column absorbs slack
           and truncates; numeric columns keep their width and never wrap
           or collide. min-w keeps columns usable on narrow screens via

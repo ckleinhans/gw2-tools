@@ -64,7 +64,7 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
   });
 
   return (
-    <div className="overflow-clip rounded-xl border">
+    <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
       <div
         className="grid grid-cols-[1fr_auto_auto] gap-2 border-b bg-muted/50 px-3 py-2 text-sm font-medium text-muted-foreground sm:grid-cols-[1fr_10rem_10rem] sm:gap-4 sm:px-4"
         aria-hidden

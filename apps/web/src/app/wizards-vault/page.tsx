@@ -176,7 +176,7 @@ export default async function WizardsVaultPage() {
                 </p>
               </NoteCallout>
             )}
-            <div className="overflow-clip rounded-xl border">
+            <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
               <Table className="min-w-[48rem]">
                 <TableHeader>
                   <TableRow>
@@ -289,7 +289,7 @@ export default async function WizardsVaultPage() {
                 drawn from the modes you pick and the expansions you own — but
                 this is the menu they come from, and what each kind pays.
               </p>
-              <div className="overflow-clip rounded-xl border">
+              <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
                 <Table>
                   <TableHeader>
                     <TableRow>

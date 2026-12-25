@@ -165,7 +165,7 @@ export default async function CraftEverythingPage({
             <h2 id="disciplines-heading" className="text-xl font-semibold">
               Disciplines
             </h2>
-            <div className="overflow-clip rounded-xl border">
+            <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
               <Table className="min-w-[52rem]">
                 <TableHeader>
                   <TableRow>
@@ -259,7 +259,7 @@ export default async function CraftEverythingPage({
                 after compute prices the catalog.
               </EmptyState>
             ) : (
-              <div className="overflow-clip rounded-xl border">
+              <div className="min-w-0 max-w-full overflow-clip rounded-xl border">
                 <Table className="min-w-[52rem]">
                   <TableHeader>
                     <TableRow>

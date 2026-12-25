@@ -49,7 +49,7 @@ export default async function HomePage() {
   const hasAnyRows = categories.some((category) => category.rows.length > 0);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 max-w-full flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight">
           Guild Wars 2 profit rankings
@@ -68,9 +68,12 @@ export default async function HomePage() {
             : "Nothing here yet. Rankings show up once the first batch of prices has been loaded and crunched."}
         </EmptyState>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
           {categories.map((category) => (
-            <Card key={category.category} className="overflow-clip">
+            <Card
+              key={category.category}
+              className="min-w-0 max-w-full overflow-clip"
+            >
               <CardHeader>
                 <CardTitle>{category.title}</CardTitle>
                 <CardDescription>{category.description}</CardDescription>
