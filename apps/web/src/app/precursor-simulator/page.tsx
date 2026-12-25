@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PrecursorSimulator } from "@/components/precursor-simulator";
+import { PageHeader, SectionHeading } from "@/components/tool-ui";
 import {
   Card,
   CardContent,
@@ -22,20 +23,21 @@ export const metadata: Metadata = {
 export default function PrecursorSimulatorPage() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">
-          Precursor simulator
-        </h1>
-        <p className="max-w-3xl text-muted-foreground">
-          Session odds for precursor forging at an estimated 0.83% per forge;
-          each attempt is independent. Enter your own prices. Deterministic
-          recipes are on the{" "}
-          <Link href="/forge" className="underline underline-offset-2">
-            Mystic Forge page
-          </Link>
-          .
-        </p>
-      </div>
+      <PageHeader
+        title="Precursor simulator"
+        descriptionClassName="max-w-3xl"
+        description={
+          <>
+            Session odds for precursor forging at an estimated 0.83% per forge;
+            each attempt is independent. Enter your own prices. Deterministic
+            recipes are on the{" "}
+            <Link href="/forge" className="underline underline-offset-2">
+              Mystic Forge page
+            </Link>
+            .
+          </>
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -55,9 +57,9 @@ export default function PrecursorSimulatorPage() {
         aria-labelledby="sim-how-to-read"
         className="flex flex-col gap-2"
       >
-        <h2 id="sim-how-to-read" className="text-xl font-semibold">
+        <SectionHeading id="sim-how-to-read">
           How to read these numbers
-        </h2>
+        </SectionHeading>
         <div className="flex max-w-3xl flex-col gap-2 text-muted-foreground">
           <p>
             Start with the bankroll section, not the expected profit. The

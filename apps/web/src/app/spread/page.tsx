@@ -10,7 +10,7 @@ import {
   TextField,
 } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
-import { Money } from "@/components/money";
+import { Money, ProfitMoney } from "@/components/money";
 import {
   NoteCallout,
   PercentCell,
@@ -237,7 +237,7 @@ export default async function SpreadPage({
                     <Money copper={row.netProceeds} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Money copper={row.profit} signed />
+                    <ProfitMoney copper={row.profit} />
                   </TableCell>
                   <TableCell className="text-right">
                     <PercentCell value={row.roi} fraction />

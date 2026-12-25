@@ -1,10 +1,15 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { ToolEmptyState, emptyReason } from "@/components/empty-state";
+import {
+  EmptyState,
+  ToolEmptyState,
+  emptyReason,
+} from "@/components/empty-state";
 import { FreshnessLine } from "@/components/freshness";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
-import { Money } from "@/components/money";
+import { Money, ProfitMoney } from "@/components/money";
+import { StatTile, StatTileGrid } from "@/components/stat-tile";
 import { RankingsTable } from "@/components/rankings-table";
 import { SearchResults } from "@/components/search-results";
 import { Sparkline } from "@/components/sparkline";
@@ -18,10 +23,13 @@ import {
   selectClassName,
 } from "@/components/filter-form";
 import {
+  PageHeader,
+  SectionHeading,
   ToolHeader,
   listCellClassName,
   nameCellClassName,
 } from "@/components/tool-ui";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -66,14 +74,19 @@ describe("money formatting (gold/silver/copper)", () => {
     expect(html).toContain("text-coin-copper");
   });
 
-  it("renders dash for missing amounts and colors signed values", () => {
+  it("renders dash for missing amounts; ProfitMoney colors by sign", () => {
     expect(renderToString(<Money copper={null} />)).toContain("—");
-    expect(renderToString(<Money copper={100} signed />)).toContain(
+    expect(renderToString(<Money copper={100} />)).not.toContain("text-profit");
+    expect(renderToString(<ProfitMoney copper={100} />)).toContain(
       "text-profit",
     );
-    expect(renderToString(<Money copper={-100} signed />)).toContain(
+    expect(renderToString(<ProfitMoney copper={-100} />)).toContain(
       "text-loss",
     );
+    const zero = renderToString(<ProfitMoney copper={0} />);
+    expect(zero).not.toContain("text-profit");
+    expect(zero).not.toContain("text-loss");
+    expect(renderToString(<ProfitMoney copper={null} />)).toContain("—");
   });
 });
 
@@ -665,5 +678,75 @@ describe("standard filter fields", () => {
     expect(html).toContain("500 supply");
     expect(html).toContain("Buy order");
     expect(html).toContain("Sell list");
+  });
+});
+
+describe("visual standardization components", () => {
+  it("StatTile renders label/value tiles in both variants", () => {
+    const tile = renderToString(
+      <StatTileGrid className="sm:grid-cols-3">
+        <StatTile label="Total cost">
+          <Money copper={10_000} />
+        </StatTile>
+      </StatTileGrid>,
+    );
+    expect(tile).toContain("<dl");
+    expect(tile).toContain("grid gap-3 sm:grid-cols-3");
+    expect(tile).toContain("rounded-xl border px-3 py-2");
+    expect(tile).toContain("<dt");
+    expect(tile).toContain("Total cost");
+    expect(tile).toContain("<dd");
+    const card = renderToString(
+      <StatTile variant="card" label="Sell list" sub="12 supply">
+        <Money copper={500} />
+      </StatTile>,
+    );
+    expect(card).toContain("uppercase tracking-wide");
+    expect(card).toContain("text-lg font-semibold");
+    expect(card).toContain("12 supply");
+  });
+
+  it("page and section headings share one size each", () => {
+    const page = renderToString(
+      <PageHeader title="Events" description="Intro." />,
+    );
+    expect(page).toContain("text-2xl font-bold tracking-tight sm:text-3xl");
+    expect(page).not.toContain("Prices as of");
+    const tool = renderToString(
+      <ToolHeader
+        title="Recipes"
+        description="Intro."
+        freshness={UNAVAILABLE_FRESHNESS}
+      />,
+    );
+    expect(tool).toContain("text-2xl font-bold tracking-tight sm:text-3xl");
+    const section = renderToString(
+      <SectionHeading id="bands-heading">Bands</SectionHeading>,
+    );
+    expect(section).toContain('id="bands-heading"');
+    expect(section).toContain("text-xl font-semibold");
+  });
+
+  it("empty states share padding; rankings table uses EmptyState", () => {
+    const empty = renderToString(
+      <EmptyState title="Nothing here yet">This fills in later.</EmptyState>,
+    );
+    expect(empty).toContain("rounded-xl border border-dashed px-4 py-8");
+    expect(empty).toContain("Nothing here yet");
+    const rankings = renderToString(
+      <RankingsTable rows={[]} metricKind="copper" metricLabel="Profit" />,
+    );
+    expect(rankings).toContain("Nothing here yet");
+    expect(rankings).toContain("This fills in once prices are in.");
+    expect(rankings).toContain("border-dashed");
+  });
+
+  it("badge sizing lives in variants, not call-site classes", () => {
+    const badge = renderToString(<Badge nowrap>On now</Badge>);
+    expect(badge).toContain("shrink-0 whitespace-nowrap");
+    expect(badge).toContain("[&amp;_svg]:size-3");
+    expect(renderToString(<Badge>Done</Badge>)).not.toContain(
+      "whitespace-nowrap",
+    );
   });
 });

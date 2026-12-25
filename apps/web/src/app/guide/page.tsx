@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { WikiAttribution } from "@/components/empty-state";
-import { ToolHeader } from "@/components/tool-ui";
+import { SectionHeading, ToolHeader } from "@/components/tool-ui";
 import { UNAVAILABLE_FRESHNESS } from "@/lib/types";
 import { getDb } from "@/server/db";
 import { getFreshness } from "@/server/queries";
@@ -28,9 +28,7 @@ function Section({
 }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h2 id={id} className="text-xl font-semibold">
-        {title}
-      </h2>
+      <SectionHeading id={id}>{title}</SectionHeading>
       <div className="flex max-w-3xl flex-col gap-2 text-muted-foreground">
         {children}
       </div>

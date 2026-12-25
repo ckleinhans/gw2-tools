@@ -7,6 +7,7 @@ import { Money } from "@/components/money";
 import {
   NoteCallout,
   PercentCell,
+  SectionHeading,
   ToolHeader,
   nameCellClassName,
   stickyFirstCellClassName,
@@ -152,9 +153,9 @@ export default async function ExchangePage() {
         aria-labelledby="currency-values-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="currency-values-heading" className="text-xl font-semibold">
+        <SectionHeading id="currency-values-heading">
           Currency values
-        </h2>
+        </SectionHeading>
         {!hasCurrencies ? (
           <EmptyState title="No currency values yet">
             {freshness.status === "unavailable"
@@ -216,9 +217,9 @@ export default async function ExchangePage() {
         aria-labelledby="vendor-routes-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="vendor-routes-heading" className="text-xl font-semibold">
+        <SectionHeading id="vendor-routes-heading">
           Best vendor conversion routes
-        </h2>
+        </SectionHeading>
         {data.vendorRoutes.length === 0 ? (
           <EmptyState title="No vendor routes yet">
             {freshness.status === "unavailable"
@@ -284,9 +285,9 @@ export default async function ExchangePage() {
         aria-labelledby="exchange-recipes-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="exchange-recipes-heading" className="text-xl font-semibold">
+        <SectionHeading id="exchange-recipes-heading">
           Exchange recipes
-        </h2>
+        </SectionHeading>
         {data.exchangeRecipesEmpty ? (
           <NoteCallout title="Some conversions are missing">
             <p>

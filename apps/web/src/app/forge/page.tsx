@@ -9,10 +9,11 @@ import {
   TextField,
 } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
-import { Money } from "@/components/money";
+import { Money, ProfitMoney } from "@/components/money";
 import { PrecursorCalculator } from "@/components/precursor-calculator";
 import {
   IngredientsList,
+  SectionHeading,
   ToolHeader,
   listCellClassName,
   stickyFirstHeadClassName,
@@ -104,9 +105,9 @@ export default async function ForgePage({
         aria-labelledby="forge-recipes-heading"
         className="flex flex-col gap-4"
       >
-        <h2 id="forge-recipes-heading" className="text-xl font-semibold">
+        <SectionHeading id="forge-recipes-heading">
           Deterministic recipes
-        </h2>
+        </SectionHeading>
         <FilterForm action="/forge" label="Forge recipe filters">
           <TextField
             label="Search output"
@@ -211,7 +212,7 @@ export default async function ForgePage({
                       <Money copper={row.batchSellValue} />
                     </TableCell>
                     <TableCell className="text-right">
-                      <Money copper={row.profit} signed />
+                      <ProfitMoney copper={row.profit} />
                     </TableCell>
                   </TableRow>
                 ))}

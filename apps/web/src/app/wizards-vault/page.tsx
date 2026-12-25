@@ -5,6 +5,7 @@ import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
   NoteCallout,
+  SectionHeading,
   ToolHeader,
   stickyFirstCellClassName,
   stickyFirstHeadClassName,
@@ -116,11 +117,17 @@ export default async function WizardsVaultPage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               {top.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <EmptyState
+                  title={
+                    data.pricesAvailable
+                      ? "No priced rewards yet"
+                      : "Prices are unavailable right now"
+                  }
+                >
                   {data.pricesAvailable
                     ? "None of this season's rewards have a Trading Post price yet, so there is no gold ranking to show. The unpriced rewards below may still be exactly what you want."
-                    : "Prices are unavailable right now, so rewards cannot be ranked. The full list is below; check back once prices are back."}
-                </p>
+                    : "Rewards cannot be ranked. The full list is below; check back once prices are back."}
+                </EmptyState>
               ) : (
                 <ol className="flex flex-col gap-2">
                   {top.map((row) => (
@@ -165,9 +172,9 @@ export default async function WizardsVaultPage() {
             aria-labelledby="vault-rewards-heading"
             className="flex flex-col gap-3"
           >
-            <h2 id="vault-rewards-heading" className="text-xl font-semibold">
+            <SectionHeading id="vault-rewards-heading">
               All rewards this season
-            </h2>
+            </SectionHeading>
             {!data.pricesAvailable && (
               <NoteCallout title="Prices unavailable">
                 <p>
@@ -278,12 +285,9 @@ export default async function WizardsVaultPage() {
               aria-labelledby="vault-objectives-heading"
               className="flex flex-col gap-3"
             >
-              <h2
-                id="vault-objectives-heading"
-                className="text-xl font-semibold"
-              >
+              <SectionHeading id="vault-objectives-heading">
                 Earning the acclaim
-              </h2>
+              </SectionHeading>
               <p className="max-w-3xl text-sm text-muted-foreground">
                 This season&apos;s objective pool, by game mode. You will not be
                 offered all of these — your daily and weekly objectives are

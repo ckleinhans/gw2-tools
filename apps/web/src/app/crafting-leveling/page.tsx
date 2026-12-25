@@ -247,9 +247,9 @@ export default async function CraftingLevelingPage({
               Shopping list
             </h2>
             {data.plan.shoppingList.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <EmptyState title="Nothing to buy">
                 You already own everything this plan needs.
-              </p>
+              </EmptyState>
             ) : (
               <Table>
                 <TableHeader>

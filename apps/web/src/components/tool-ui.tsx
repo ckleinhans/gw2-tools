@@ -25,6 +25,57 @@ import { cn } from "@/lib/utils";
  * calculators) are client components.
  */
 
+/** Page title size for every page, tool or not. */
+export function PageTitle({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <h1
+      className={cn(
+        "break-words text-2xl font-bold tracking-tight sm:text-3xl",
+        className,
+      )}
+    >
+      {children}
+    </h1>
+  );
+}
+
+/**
+ * Page header: title, optional description, optional data-age line.
+ * ToolHeader is the freshness-required form most tool pages use.
+ */
+export function PageHeader({
+  title,
+  description,
+  descriptionClassName,
+  freshness,
+  children,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  descriptionClassName?: string;
+  freshness?: Freshness;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <PageTitle>{title}</PageTitle>
+      {description && (
+        <p className={cn("w-full text-muted-foreground", descriptionClassName)}>
+          {description}
+        </p>
+      )}
+      {freshness && <FreshnessLine freshness={freshness} />}
+      {children}
+    </div>
+  );
+}
+
 export function ToolHeader({
   title,
   description,
@@ -37,14 +88,26 @@ export function ToolHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2">
-      <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">
-        {title}
-      </h1>
-      <p className="w-full text-muted-foreground">{description}</p>
-      <FreshnessLine freshness={freshness} />
+    <PageHeader title={title} description={description} freshness={freshness}>
       {children}
-    </div>
+    </PageHeader>
+  );
+}
+
+/** Section heading size for page-level sections. */
+export function SectionHeading({
+  id,
+  children,
+  className,
+}: {
+  id?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <h2 id={id} className={cn("text-xl font-semibold", className)}>
+      {children}
+    </h2>
   );
 }
 

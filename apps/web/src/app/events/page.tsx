@@ -15,7 +15,7 @@ import {
 } from "@/components/event-timers";
 import { getDb } from "@/server/db";
 import { safe } from "@/server/safe";
-import { NoteCallout } from "@/components/tool-ui";
+import { NoteCallout, PageHeader } from "@/components/tool-ui";
 
 export const metadata: Metadata = {
   title: "Events",
@@ -102,16 +102,11 @@ export default async function EventsPage() {
   ]);
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Events</h1>
-        <p className="max-w-3xl text-muted-foreground">
-          World bosses and map metas on a fixed daily clock, in your local time
-          with countdowns. A world boss is one big fight; a meta is a map-wide
-          event chain. No party needed, rewards are mostly daily, and
-          progress-based metas have no fixed time, so they are omitted. Click an
-          event for details.
-        </p>
-      </div>
+      <PageHeader
+        title="Events"
+        descriptionClassName="max-w-3xl"
+        description="World bosses and map metas on a fixed daily clock, in your local time with countdowns. A world boss is one big fight; a meta is a map-wide event chain. No party needed, rewards are mostly daily, and progress-based metas have no fixed time, so they are omitted. Click an event for details."
+      />
 
       <EventTimers
         rewardItems={rewardItems}

@@ -11,8 +11,9 @@ import {
 } from "@gw2-tools/core";
 
 import { GoldField, NumberField } from "@/components/filter-form";
-import { Money } from "@/components/money";
-import { NoteCallout } from "@/components/tool-ui";
+import { Money, ProfitMoney } from "@/components/money";
+import { StatTile, StatTileGrid } from "@/components/stat-tile";
+import { NoteCallout, SectionHeading } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -65,14 +66,13 @@ function StatGrid({
   entries: { label: string; value: ReactNode }[];
 }) {
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <StatTileGrid className="sm:grid-cols-2 lg:grid-cols-4">
       {entries.map((entry) => (
-        <div key={entry.label} className="rounded-xl border px-3 py-2">
-          <dt className="text-xs text-muted-foreground">{entry.label}</dt>
-          <dd className="mt-0.5 font-medium tabular-nums">{entry.value}</dd>
-        </div>
+        <StatTile key={entry.label} label={entry.label}>
+          {entry.value}
+        </StatTile>
       ))}
-    </dl>
+    </StatTileGrid>
   );
 }
 
@@ -204,9 +204,9 @@ export function PrecursorSimulator() {
         aria-labelledby="sim-analytic-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="sim-analytic-heading" className="text-xl font-semibold">
+        <SectionHeading id="sim-analytic-heading">
           The math, exactly
-        </h2>
+        </SectionHeading>
         <StatGrid
           entries={[
             {
@@ -218,16 +218,15 @@ export function PrecursorSimulator() {
             {
               label: "Expected profit / forge",
               value: (
-                <Money
+                <ProfitMoney
                   copper={toCopper(analytic.expectedProfitPerForge)}
-                  signed
                 />
               ),
             },
             {
               label: `Expected profit over ${formatCount(inputs.attempts)} forges`,
               value: (
-                <Money copper={toCopper(analytic.expectedProfitTotal)} signed />
+                <ProfitMoney copper={toCopper(analytic.expectedProfitTotal)} />
               ),
             },
             {
@@ -289,9 +288,9 @@ export function PrecursorSimulator() {
         aria-labelledby="sim-percentiles-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="sim-percentiles-heading" className="text-xl font-semibold">
+        <SectionHeading id="sim-percentiles-heading">
           How long a chase can run
-        </h2>
+        </SectionHeading>
         <TableCard>
           <Table>
             <caption className="px-3 py-2 text-left font-medium">
@@ -337,9 +336,7 @@ export function PrecursorSimulator() {
         aria-labelledby="sim-bankroll-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="sim-bankroll-heading" className="text-xl font-semibold">
-          Bankroll risk
-        </h2>
+        <SectionHeading id="sim-bankroll-heading">Bankroll risk</SectionHeading>
         <StatGrid
           entries={[
             {
@@ -380,9 +377,9 @@ export function PrecursorSimulator() {
         aria-labelledby="sim-monte-carlo-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="sim-monte-carlo-heading" className="text-xl font-semibold">
+        <SectionHeading id="sim-monte-carlo-heading">
           Simulated chases
-        </h2>
+        </SectionHeading>
         <p className="text-sm text-muted-foreground">
           {formatCount(TRIALS)} chases replayed with seed {seed}. Each one
           starts with your bankroll, pays for forges up front, banks the
@@ -406,33 +403,33 @@ export function PrecursorSimulator() {
             },
             {
               label: "Average profit / chase",
-              value: <Money copper={Math.round(sim.meanProfitCopper)} signed />,
+              value: <ProfitMoney copper={Math.round(sim.meanProfitCopper)} />,
             },
             {
               label: "Median profit / chase",
               value: (
-                <Money copper={Math.round(sim.profitPercentiles.p50)} signed />
+                <ProfitMoney copper={Math.round(sim.profitPercentiles.p50)} />
               ),
             },
             {
               label: "Bad-luck profit (5th percentile)",
               value: (
-                <Money copper={Math.round(sim.profitPercentiles.p5)} signed />
+                <ProfitMoney copper={Math.round(sim.profitPercentiles.p5)} />
               ),
             },
             {
               label: "Good-luck profit (95th percentile)",
               value: (
-                <Money copper={Math.round(sim.profitPercentiles.p95)} signed />
+                <ProfitMoney copper={Math.round(sim.profitPercentiles.p95)} />
               ),
             },
             {
               label: "Worst simulated chase",
-              value: <Money copper={Math.round(sim.minProfitCopper)} signed />,
+              value: <ProfitMoney copper={Math.round(sim.minProfitCopper)} />,
             },
             {
               label: "Best simulated chase",
-              value: <Money copper={Math.round(sim.maxProfitCopper)} signed />,
+              value: <ProfitMoney copper={Math.round(sim.maxProfitCopper)} />,
             },
             {
               label: "Chases that ran out of bankroll early",

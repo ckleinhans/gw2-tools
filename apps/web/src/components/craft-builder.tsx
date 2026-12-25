@@ -19,6 +19,7 @@ import {
 import { FreshnessLine } from "@/components/freshness";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
+import { StatTile, StatTileGrid } from "@/components/stat-tile";
 import { NoteCallout, nameCellClassName } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -508,49 +509,36 @@ export function CraftBuilder({
             </NoteCallout>
           )}
 
-          <dl className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border px-3 py-2">
-              <dt className="text-xs text-muted-foreground">
-                Total cost (incl. currency value)
-              </dt>
-              <dd className="mt-0.5 font-medium">
-                <Money copper={result.result.totalCost} />
-              </dd>
-            </div>
-            <div className="rounded-xl border px-3 py-2">
-              <dt className="text-xs text-muted-foreground">
-                Trading-post purchases
-              </dt>
-              <dd className="mt-0.5 font-medium">
-                <Money copper={result.result.shoppingTotal} />
-              </dd>
-            </div>
-            <div className="rounded-xl border px-3 py-2">
-              <dt className="text-xs text-muted-foreground">Currency spent</dt>
-              <dd className="mt-0.5 font-medium">
-                {result.result.currencySpent.length === 0 ? (
-                  "—"
-                ) : (
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    {result.result.currencySpent.map((spent, index) => (
-                      <span
-                        key={index}
-                        className="inline-flex items-center gap-x-1.5"
-                      >
-                        <span className="tabular-nums">
-                          {formatCount(Math.round(spent.amount))}
-                        </span>
-                        <CurrencyLabel
-                          name={spent.currencyName ?? spent.currencyId}
-                          icon={spent.currencyIcon}
-                        />
+          <StatTileGrid className="sm:grid-cols-3">
+            <StatTile label="Total cost (incl. currency value)">
+              <Money copper={result.result.totalCost} />
+            </StatTile>
+            <StatTile label="Trading-post purchases">
+              <Money copper={result.result.shoppingTotal} />
+            </StatTile>
+            <StatTile label="Currency spent">
+              {result.result.currencySpent.length === 0 ? (
+                "—"
+              ) : (
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {result.result.currencySpent.map((spent, index) => (
+                    <span
+                      key={index}
+                      className="inline-flex items-center gap-x-1.5"
+                    >
+                      <span className="tabular-nums">
+                        {formatCount(Math.round(spent.amount))}
                       </span>
-                    ))}
-                  </span>
-                )}
-              </dd>
-            </div>
-          </dl>
+                      <CurrencyLabel
+                        name={spent.currencyName ?? spent.currencyId}
+                        icon={spent.currencyIcon}
+                      />
+                    </span>
+                  ))}
+                </span>
+              )}
+            </StatTile>
+          </StatTileGrid>
 
           <TableCard>
             <Table>

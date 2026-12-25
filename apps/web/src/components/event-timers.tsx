@@ -20,6 +20,7 @@ import {
 } from "react";
 
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
+import { SectionHeading } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -280,7 +281,7 @@ export function EventTimers({
         </p>
         {EVENT_CATEGORY_ORDER.map((category) => (
           <section key={category} className="flex flex-col gap-2">
-            <h2 className="text-xl font-semibold">{category}</h2>
+            <SectionHeading>{category}</SectionHeading>
             <ul className="text-sm text-muted-foreground">
               {SCHEDULED_EVENTS.filter((e) => e.category === category).map(
                 (event) => (
@@ -315,7 +316,7 @@ export function EventTimers({
       <span
         className={`inline-flex flex-col gap-1 whitespace-nowrap sm:flex-row sm:items-center sm:gap-2 ${alignEnd ? "items-end" : "items-start"}`}
       >
-        <Badge className="shrink-0 whitespace-nowrap">On now</Badge>
+        <Badge nowrap>On now</Badge>
         <span className="whitespace-nowrap tabular-nums">
           ends in {formatCountdown(occurrence.msUntilEnd)}
         </span>
@@ -375,9 +376,7 @@ export function EventTimers({
                           {localTime.format(occurrence.startsAt)}
                         </time>
                         {occurrence.status === "in-progress" ? (
-                          <Badge className="shrink-0 whitespace-nowrap">
-                            On now
-                          </Badge>
+                          <Badge nowrap>On now</Badge>
                         ) : null}
                       </span>
                       <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
@@ -407,12 +406,11 @@ export function EventTimers({
           aria-labelledby={`events-${category.replaceAll(" ", "-").toLowerCase()}`}
           className="flex flex-col gap-3"
         >
-          <h2
+          <SectionHeading
             id={`events-${category.replaceAll(" ", "-").toLowerCase()}`}
-            className="text-xl font-semibold"
           >
             {category}
-          </h2>
+          </SectionHeading>
           <TableCard>
             <Table>
               <TableHeader>

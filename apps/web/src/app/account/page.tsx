@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AccountPanel } from "@/components/account-panel";
+import { PageHeader } from "@/components/tool-ui";
 
 export const metadata: Metadata = {
   title: "Account",
@@ -20,12 +21,10 @@ export const dynamic = "force-dynamic";
 export default function AccountPage() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Account</h1>
-        <p className="w-full text-muted-foreground">
-          Optional: connect an API key so craft lists subtract what you own.
-        </p>
-      </div>
+      <PageHeader
+        title="Account"
+        description="Optional: connect an API key so craft lists subtract what you own."
+      />
 
       <section
         aria-labelledby="account-privacy-heading"

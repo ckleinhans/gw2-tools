@@ -76,7 +76,7 @@ export function FreshnessLine({
           variant="warning"
           title={freshness.provisionalReasons.map(provisionalLabel).join("; ")}
         >
-          <AlertTriangle className="size-3" aria-hidden />
+          <AlertTriangle aria-hidden />
           Provisional
           {freshness.provisionalReasons.length > 0 &&
             `: ${freshness.provisionalReasons.map(provisionalLabel).join(", ")}`}

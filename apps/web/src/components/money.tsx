@@ -5,16 +5,36 @@ import { cn } from "@/lib/utils";
  * Gold/silver/copper display. Higher units appear only when non-zero;
  * lower units zero-pad when a higher unit is shown ("1g 02s 03c").
  * Plain text is exposed via aria-label/title for screen readers and
- * copy-paste contexts.
+ * copy-paste contexts. ProfitMoney is the signed variant: positive
+ * green, negative red, for profit/change columns.
  */
 export function Money({
+  copper,
+  className,
+}: {
+  copper: number | null | undefined;
+  className?: string;
+}) {
+  return <MoneyText copper={copper} className={className} />;
+}
+
+export function ProfitMoney({
+  copper,
+  className,
+}: {
+  copper: number | null | undefined;
+  className?: string;
+}) {
+  return <MoneyText copper={copper} className={className} signed />;
+}
+
+function MoneyText({
   copper,
   className,
   signed = false,
 }: {
   copper: number | null | undefined;
-  className?: string;
-  /** Color positive green / negative red (profit columns). */
+  className?: string | undefined;
   signed?: boolean;
 }) {
   if (copper === null || copper === undefined) {
