@@ -226,6 +226,7 @@ export default async function VelocityPageRoute({
       ) : (
         <>
           <DataTable
+            card={false}
             className="min-w-[72rem]"
             pagination={{
               mode: "server",

@@ -128,6 +128,7 @@ export default async function BagsPage({
       ) : (
         <>
           <DataTable
+            card={false}
             className="min-w-[48rem]"
             pagination={{
               mode: "server",

@@ -224,6 +224,7 @@ export default async function DeltaPage({
             </NoteCallout>
           )}
           <DataTable
+            card={false}
             className="min-w-[60rem]"
             pagination={{
               mode: "server",

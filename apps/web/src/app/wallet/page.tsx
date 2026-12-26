@@ -8,7 +8,6 @@ import { NoteCallout, SectionHeading, ToolHeader } from "@/components/tool-ui";
 import {
   Table,
   TableBody,
-  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -188,48 +187,44 @@ export default async function CurrenciesPage() {
               {formatCount(data.edgeCounts.tradingPost)} Trading Post,{" "}
               {formatCount(data.edgeCounts.merchant)} merchant).
             </p>
-            <TableCard>
-              <Table className="min-w-[52rem]">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead sticky>Currency</TableHead>
-                    <TableHead align="right">Value / unit</TableHead>
-                    <TableHead align="right">Value / 1,000</TableHead>
-                    <TableHead>Best route to gold</TableHead>
-                    <TableHead>Limit</TableHead>
+            <Table variant="page" className="min-w-[52rem]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead sticky>Currency</TableHead>
+                  <TableHead align="right">Value / unit</TableHead>
+                  <TableHead align="right">Value / 1,000</TableHead>
+                  <TableHead>Best route to gold</TableHead>
+                  <TableHead>Limit</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.currencies.map((row) => (
+                  <TableRow key={row.currencyId}>
+                    <TableCell sticky className="font-medium">
+                      <CurrencyLabel
+                        name={row.name}
+                        icon={row.icon}
+                        iconSize={24}
+                      />
+                    </TableCell>
+                    <TableCell align="right">
+                      {copperPerUnit(row.copperPerUnit)}
+                    </TableCell>
+                    <TableCell align="right">
+                      {row.copperPerUnit === null ? (
+                        <span className="text-muted-foreground">—</span>
+                      ) : (
+                        <Money copper={Math.round(row.copperPerUnit * 1000)} />
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <RouteSteps steps={row.steps} />
+                    </TableCell>
+                    <TableCell>{capCell(row)}</TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.currencies.map((row) => (
-                    <TableRow key={row.currencyId}>
-                      <TableCell sticky className="font-medium">
-                        <CurrencyLabel
-                          name={row.name}
-                          icon={row.icon}
-                          iconSize={24}
-                        />
-                      </TableCell>
-                      <TableCell align="right">
-                        {copperPerUnit(row.copperPerUnit)}
-                      </TableCell>
-                      <TableCell align="right">
-                        {row.copperPerUnit === null ? (
-                          <span className="text-muted-foreground">—</span>
-                        ) : (
-                          <Money
-                            copper={Math.round(row.copperPerUnit * 1000)}
-                          />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <RouteSteps steps={row.steps} />
-                      </TableCell>
-                      <TableCell>{capCell(row)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableCard>
+                ))}
+              </TableBody>
+            </Table>
           </>
         )}
         {data.hasWikiRoutes && <WikiAttribution />}

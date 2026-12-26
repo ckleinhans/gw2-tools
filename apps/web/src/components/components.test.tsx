@@ -375,7 +375,7 @@ describe("mobile-friendly layout", () => {
     expect(selectClassName).toContain("max-w-full");
   });
 
-  it("wraps tables in a scrolling region with a frozen header row", () => {
+  it("card tables scroll sideways with no sticky header", () => {
     const html = renderToString(
       <Table className="min-w-[48rem]">
         <TableHeader>
@@ -396,15 +396,15 @@ describe("mobile-friendly layout", () => {
     expect(html).toContain("scrollbar-thin");
     expect(html).toContain("max-w-full");
     expect(html).toContain("min-w-[48rem]");
-    // Header row sticks below the site header on mobile (cloned bar
-    // for wide tables), to the top of the capped region on desktop.
-    expect(html).toContain("sticky top-[var(--site-header-height)]");
-    // Wide tables drop that offset on mobile via globals.css; the
-    // wrapper reports fit so the rule can target them. Separate
-    // borders keep Safari sticky cells repainting cleanly.
+    expect(html).toContain('data-table-variant="card"');
+    // No sticky header in cards (that needed a cloned bar, which
+    // lagged sideways scroll); pinned columns still stick sideways.
+    expect(html).not.toContain("sticky top-");
+    // The wrapper reports fit so globals.css can cap pinned columns
+    // only on sideways-scrolling tables. Separate borders keep
+    // Safari sticky cells repainting cleanly.
     expect(html).toContain('data-table-fits="false"');
     expect(html).toContain("border-separate");
-    expect(html).toContain("sm:top-0");
     // Scroll wrapper and card must shrink below the table's
     // min-content width, or the card runs off a phone viewport and
     // the table scrolls outside it instead of inside it.
@@ -553,6 +553,17 @@ describe("standard table components", () => {
       <DataTable pagination={false}>{table}</DataTable>,
     );
     expect(unpaged).not.toContain("of<!-- -->");
+    // Single-table pages: no card, full-screen region whose real
+    // header row sticks (globals.css keys on the variant).
+    const page = renderToString(
+      <DataTable card={false} pagination={false}>
+        {table}
+      </DataTable>,
+    );
+    expect(page).not.toContain("overflow-clip rounded-xl border");
+    expect(page).toContain('data-table-variant="page"');
+    expect(page).toContain("max-h-[calc(100svh-var(--site-header-height))]");
+    expect(page).toContain("overflow-y-auto");
     const disabled = renderToString(
       <TablePagination
         config={{

@@ -184,6 +184,7 @@ export default async function SpreadPage({
       ) : (
         <>
           <DataTable
+            card={false}
             className="min-w-[64rem]"
             pagination={{
               mode: "server",

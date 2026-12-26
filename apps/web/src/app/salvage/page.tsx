@@ -162,6 +162,7 @@ export default async function SalvagePage({
       ) : (
         <>
           <DataTable
+            card={false}
             className="min-w-[72rem]"
             pagination={{
               mode: "server",

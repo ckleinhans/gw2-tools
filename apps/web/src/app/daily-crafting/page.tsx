@@ -122,7 +122,7 @@ export default async function DailyCraftingPage() {
           thread, and thick Elonian cord.
         </EmptyState>
       ) : (
-        <Table>
+        <Table variant="page">
           <TableHeader>
             <TableRow>
               <TableHead>Daily craft</TableHead>

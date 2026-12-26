@@ -146,6 +146,7 @@ export default async function ForgePage({
         ) : (
           <>
             <DataTable
+              card={false}
               className="min-w-[48rem]"
               pagination={{
                 mode: "server",

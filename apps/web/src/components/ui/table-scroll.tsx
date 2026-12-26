@@ -1,60 +1,49 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-type HeaderClone = {
-  html: string;
-  widths: number[];
-  total: number;
-  pinned: { index: number; left: number; width: number; html: string }[];
-};
+/** card: table among other content. page: the page's one main
+ * table, in a full-screen scroll region with a real sticky header. */
+export type TableVariant = "card" | "page";
 
 /**
- * Table scroll wrapper. A wide table needs overflow-x-auto, which
- * makes the wrapper a scroll container on both axes: a sticky header
- * row then anchors inside the wrapper instead of the viewport, so on
- * mobile it scrolls away with the page (and capping the wrapper
- * height traps vertical scroll inside the card, which iOS Safari
- * repaints badly). Instead, wide tables on mobile get a cloned
- * header bar outside the scroller: it sticks under the site header
- * in normal page scroll, translates sideways in sync with the
- * wrapper, and pinned header cells overlay at their left offsets.
- * The original thead hides; a colgroup pins column widths so hiding
- * it does not reflow the body. Tables that fit keep the real sticky
- * header (wrapper clips, no scroll container), and desktop keeps
- * the capped scroll region with top-0 headers.
+ * Table scroll wrapper.
+ *
+ * Page variant: the wrapper is a scroll region capped at the
+ * viewport below the site header (svh, so the mobile URL bar
+ * collapsing does not resize it). The real header row sticks to
+ * its top and scrolls sideways with the body natively, pinned
+ * columns included; no cloned header to keep in sync.
+ *
+ * Card variant: plain sideways scroll (capped region on desktop).
+ * The header does not stick; a header that sticks in page scroll
+ * would need a clone, which lags sideways touch scroll.
+ *
+ * Either way, a wide table is pinned to its natural capped width:
+ * min-width floors sized for desktop otherwise inflate it past its
+ * content on a phone, and the slack lands in the columns as blank
+ * space you can scroll into. Tables that fit clip instead of
+ * scrolling, which also drops the pinned-column cap (globals.css
+ * keys it on data-table-fits) so names use the spare width.
  */
 export function TableScroll({
+  variant = "card",
   className,
   children,
 }: {
+  variant?: TableVariant | undefined;
   className?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const headerInnerRef = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState(false);
-  const [clone, setClone] = useState<HeaderClone | null>(null);
 
   useEffect(() => {
     const wrapper = ref.current;
     const table = wrapper?.querySelector("table");
     if (!wrapper || !table) return;
-    const mobile = window.matchMedia("(max-width: 639px)");
-
-    const clearClone = () => {
-      table.querySelector("colgroup[data-clone-cols]")?.remove();
-      table.style.tableLayout = "";
-      table.style.width = "";
-    };
 
     const measure = () => {
       // Measure the uncapped natural width via a hidden clone: the
@@ -63,161 +52,72 @@ export function TableScroll({
       const measureClone = table.cloneNode(true) as HTMLTableElement;
       measureClone.classList.add("table-measure");
       measureClone.removeAttribute("id");
-      measureClone.querySelector("colgroup[data-clone-cols]")?.remove();
+      measureClone.removeAttribute("style");
       document.body.appendChild(measureClone);
       const natural = measureClone.offsetWidth;
       measureClone.remove();
       const nowFits = natural <= wrapper.clientWidth + 1;
       setFits(nowFits);
-
-      const thead = table.querySelector("thead");
-      if (nowFits || !mobile.matches || !thead) {
-        clearClone();
-        setClone((prev) => (prev === null ? prev : null));
-        return;
+      if (nowFits) {
+        // Fill the wrapper; no min-width floor wider than it.
+        table.style.width = "";
+        table.style.minWidth = "0px";
+        table.style.maxWidth = "";
+      } else {
+        // Pin the table to its capped content width, so the
+        // wrapper's scroll width is the table width and nothing
+        // more. A min-width floor still counts where it is below
+        // the content width (fixed-layout rankings squeeze their
+        // item column to the floor), and a table whose min-content
+        // fits the wrapper squeezes to it instead of scrolling a
+        // few pixels for one wide text column.
+        table.style.width = "";
+        table.style.minWidth = "";
+        table.style.maxWidth = "";
+        const floor = parseFloat(getComputedStyle(table).minWidth) || 0;
+        table.style.minWidth = "0px";
+        table.style.maxWidth = "none";
+        table.style.width = "max-content";
+        const total = table.offsetWidth;
+        table.style.width = "min-content";
+        const minContent = table.offsetWidth;
+        table.style.width =
+          minContent <= wrapper.clientWidth + 1 && floor <= wrapper.clientWidth
+            ? ""
+            : `${Math.min(total, Math.max(wrapper.clientWidth, floor))}px`;
       }
-      const heads = [...thead.querySelectorAll("th")];
-      const widths = heads.map((th) => th.offsetWidth);
-      // A re-measure after the clone hid the original thead reads
-      // 0px widths; keep the existing clone instead of rebuilding.
-      if (widths.some((width) => width === 0)) return;
-      const total = widths.reduce((sum, w) => sum + w, 0);
-      const pinned = heads.flatMap((th, index) => {
-        const style = getComputedStyle(th);
-        if (style.position !== "sticky" || style.left === "auto") return [];
-        return [
-          {
-            index,
-            left: parseFloat(style.left) || 0,
-            width: widths[index]!,
-            html: th.outerHTML,
-          },
-        ];
-      });
-      const html = thead.outerHTML;
-      // Pin body column widths before the original thead hides.
-      clearClone();
-      const colgroup = document.createElement("colgroup");
-      colgroup.dataset.cloneCols = "";
-      for (const width of widths) {
-        const col = document.createElement("col");
-        col.style.width = `${width}px`;
-        colgroup.appendChild(col);
-      }
-      table.insertBefore(colgroup, thead);
-      table.style.tableLayout = "fixed";
-      table.style.width = `${total}px`;
-      setClone((prev) =>
-        prev &&
-        prev.html === html &&
-        prev.total === total &&
-        prev.widths.join() === widths.join()
-          ? prev
-          : { html, widths, total, pinned },
-      );
     };
     measure();
     let lastWidth = wrapper.clientWidth;
     const observer = new ResizeObserver(() => {
-      // Height-only resizes (clone bar mounting, rows loading) must
-      // not re-measure: the hidden thead would read 0px widths.
       if (wrapper.clientWidth === lastWidth) return;
       lastWidth = wrapper.clientWidth;
-      // Restore the original thead so widths measure real again.
-      clearClone();
-      setClone(null);
       requestAnimationFrame(measure);
     });
     observer.observe(wrapper);
-    mobile.addEventListener("change", measure);
     return () => {
       observer.disconnect();
-      mobile.removeEventListener("change", measure);
-      clearClone();
+      table.style.width = "";
+      table.style.minWidth = "";
+      table.style.maxWidth = "";
     };
   }, []);
 
-  const syncHeader = () => {
-    const wrapper = ref.current;
-    const inner = headerInnerRef.current;
-    if (wrapper && inner) {
-      inner.style.transform = `translateX(${-wrapper.scrollLeft}px)`;
-    }
-  };
-
-  // Sortable headers live in the hidden original thead; forward
-  // clicks from the clone to the matching original button.
-  const forwardClick = (event: MouseEvent) => {
-    const button = (event.target as HTMLElement).closest("button");
-    if (!button) return;
-    const bar = event.currentTarget as HTMLElement;
-    const index = [...bar.querySelectorAll("button")].indexOf(button);
-    const original = ref.current
-      ?.querySelector("thead")
-      ?.querySelectorAll("button")[index];
-    original?.click();
-  };
-
   return (
-    <>
-      {clone && (
-        <div
-          aria-hidden
-          onClick={forwardClick}
-          className="table-header-clone sticky top-[var(--site-header-height)] z-30 overflow-hidden bg-card sm:hidden"
-        >
-          <div
-            ref={headerInnerRef}
-            style={{ width: clone.total }}
-            className="will-change-transform"
-          >
-            <table
-              className="border-separate border-spacing-0 bg-card text-sm"
-              style={{ width: clone.total, tableLayout: "fixed" }}
-            >
-              <colgroup>
-                {clone.widths.map((width, i) => (
-                  <col key={i} style={{ width }} />
-                ))}
-              </colgroup>
-              <thead
-                dangerouslySetInnerHTML={{
-                  __html: clone.html.replace(/^<thead[^>]*>|<\/thead>$/g, ""),
-                }}
-              />
-            </table>
-          </div>
-          {clone.pinned.map((cell) => (
-            <div
-              key={cell.index}
-              className="absolute top-0 bg-card"
-              style={{ left: cell.left, width: cell.width }}
-            >
-              <table
-                className="border-separate border-spacing-0 bg-card text-sm"
-                style={{ width: cell.width, tableLayout: "fixed" }}
-              >
-                <thead>
-                  <tr dangerouslySetInnerHTML={{ __html: cell.html }} />
-                </thead>
-              </table>
-            </div>
-          ))}
-        </div>
+    <div
+      ref={ref}
+      data-table-fits={fits}
+      data-table-variant={variant}
+      className={cn(
+        "scrollbar-thin w-full min-w-0 max-w-full overscroll-x-contain [-webkit-overflow-scrolling:touch]",
+        variant === "page"
+          ? "max-h-[calc(100svh-var(--site-header-height))] overflow-y-auto"
+          : "sm:max-h-[70svh] sm:overflow-auto sm:overscroll-contain",
+        fits ? "overflow-x-clip" : "overflow-x-auto",
+        className,
       )}
-      <div
-        ref={ref}
-        data-table-fits={fits}
-        data-header-clone={clone ? true : undefined}
-        onScroll={syncHeader}
-        className={cn(
-          "scrollbar-thin w-full min-w-0 max-w-full overscroll-x-contain [-webkit-overflow-scrolling:touch] sm:max-h-[70svh] sm:overflow-auto sm:overscroll-contain",
-          fits ? "overflow-x-clip" : "overflow-x-auto",
-          className,
-        )}
-      >
-        {children}
-      </div>
-    </>
+    >
+      {children}
+    </div>
   );
 }

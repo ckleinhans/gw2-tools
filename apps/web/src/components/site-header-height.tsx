@@ -4,8 +4,8 @@ import { useEffect } from "react";
 
 /**
  * Publishes the sticky site header's measured height as
- * --site-header-height so sticky table headers can sit directly below
- * it on mobile. The CSS fallback in globals.css covers first paint.
+ * --site-header-height so full-screen table regions can size to the
+ * viewport below it. The CSS fallback covers first paint.
  */
 export function SiteHeaderHeight() {
   useEffect(() => {
