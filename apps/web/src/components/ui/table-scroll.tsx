@@ -11,8 +11,11 @@ import { cn } from "@/lib/utils";
  * wrapper is not a scroll container: overflow-x-auto silently breaks
  * position: sticky for the header. So when the table fits the wrapper
  * width, the wrapper clips instead of scrolling and the header sticks
- * under the site header. Wide tables keep horizontal scrolling (and no
- * sticky header on mobile) rather than clipping columns away.
+ * under the site header. Wide tables scroll in a region capped to
+ * the viewport below the site header, so the header row sticks at
+ * the top of that region on both axes (an uncapped overflow-x-auto
+ * wrapper is a scroll container that never scrolls vertically, so
+ * sticky headers scroll away with the page).
  */
 export function TableScroll({
   className,
@@ -53,7 +56,9 @@ export function TableScroll({
       data-table-fits={fits}
       className={cn(
         "scrollbar-thin w-full min-w-0 max-w-full overscroll-x-contain [-webkit-overflow-scrolling:touch] sm:max-h-[70svh] sm:overflow-auto sm:overscroll-contain",
-        fits ? "overflow-x-clip" : "overflow-x-auto",
+        fits
+          ? "overflow-x-clip"
+          : "max-h-[calc(100svh-var(--site-header-height))] overflow-auto sm:static sm:max-h-[70svh]",
         className,
       )}
     >

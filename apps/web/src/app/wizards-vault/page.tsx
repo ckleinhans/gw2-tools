@@ -189,11 +189,11 @@ export default async function WizardsVaultPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead
-                      className={`${stickyFirstHeadClassName} w-12 text-right`}
+                      className={`${stickyFirstHeadClassName} pinned-narrow w-12 text-right`}
                     >
                       Rank
                     </TableHead>
-                    <TableHead className="left-12 z-30 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]">
+                    <TableHead className="pinned-second left-12 z-30 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]">
                       Reward
                     </TableHead>
                     <TableHead>Shelf</TableHead>
@@ -215,7 +215,7 @@ export default async function WizardsVaultPage() {
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="sticky left-12 z-10 max-w-0 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]">
+                      <TableCell className="pinned-second sticky left-12 z-10 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]">
                         <ItemLink
                           id={row.itemId}
                           name={row.itemName}

@@ -44,11 +44,9 @@ export function TableHeader({
   className,
   ...props
 }: HTMLAttributes<HTMLTableSectionElement>) {
-  // Not sticky on mobile: the th cells stick on their own, and sticky
-  // on both thead and th stacks their offsets.
-  return (
-    <thead className={cn("sm:sticky sm:top-0 sm:z-20", className)} {...props} />
-  );
+  // th cells stick on their own; sticky on both thead and th stacks
+  // their offsets and the header drifts.
+  return <thead className={className} {...props} />;
 }
 
 export function TableBody({
@@ -152,7 +150,7 @@ export function TableCard({
   return (
     <div
       className={cn(
-        "min-w-0 max-w-full overflow-clip rounded-xl border",
+        "table-card min-w-0 max-w-full overflow-clip rounded-xl border",
         className,
       )}
       {...props}

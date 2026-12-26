@@ -56,6 +56,7 @@ const paramsSchema = z.object({
   minPercent: optionalNumberParam(0, 100_000),
   minReference: optionalIntParam(0, 1_000_000_000),
   minQuantity: optionalIntParam(0, 1_000_000_000),
+  minDemand: optionalIntParam(0, 1_000_000_000),
   sort: z
     .enum(["percent-desc", "percent-asc", "abs-desc", "combo", "name"])
     .catch("percent-desc"),
@@ -84,8 +85,9 @@ export default async function DeltaPage({
           ...(params.minReference !== undefined
             ? { minReferencePrice: params.minReference }
             : {}),
-          // Same thin-market guard as Spread: default min supply 10.
+          // Same thin-market guard as Spread: both default 10.
           minSellQuantity: params.minQuantity ?? 10,
+          minBuyQuantity: params.minDemand ?? 10,
           sort: params.sort,
           limit: PAGE_SIZE,
           offset,
@@ -183,6 +185,14 @@ export default async function DeltaPage({
           min={0}
           inputClassName="w-28"
         />
+        <NumberField
+          label="Min demand"
+          id="delta-min-demand"
+          name="minDemand"
+          defaultValue={params.minDemand ?? 10}
+          min={0}
+          inputClassName="w-28"
+        />
         <SelectField
           label="Sort"
           id="delta-sort"
@@ -235,6 +245,10 @@ export default async function DeltaPage({
                   params.minQuantity === undefined || params.minQuantity === 10
                     ? undefined
                     : params.minQuantity.toString(),
+                minDemand:
+                  params.minDemand === undefined || params.minDemand === 10
+                    ? undefined
+                    : params.minDemand.toString(),
                 sort: params.sort === "percent-desc" ? undefined : params.sort,
               },
               page: params.page,
@@ -248,6 +262,7 @@ export default async function DeltaPage({
                 <TableHead className={stickyFirstHeadClassName}>Item</TableHead>
                 <TableHead className="text-right">Sell now</TableHead>
                 <TableHead className="text-right">Supply</TableHead>
+                <TableHead className="text-right">Demand</TableHead>
                 <TableHead className="text-right">Reference</TableHead>
                 <TableHead className="text-right">Reference age</TableHead>
                 <TableHead className="text-right">Change</TableHead>
@@ -271,6 +286,9 @@ export default async function DeltaPage({
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {formatCount(row.sellQuantity)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatCount(row.buyQuantity)}
                   </TableCell>
                   <TableCell className="text-right">
                     <Money copper={row.referenceSellPrice} />

@@ -163,8 +163,32 @@
  * keeps top-0 inside the capped scroll region.
  */
 @media (max-width: 639px) {
+  /* Wide tables scroll inside a capped region (TableScroll), so the
+     header sticks at the region top, below the site header. */
   [data-table-fits="false"] thead th {
-    top: auto;
+    top: 0;
+  }
+  /* Keep the capped scroll region below the site header while the
+     page scrolls, so its sticky header row is never covered. */
+  .table-card:has(> [data-table-fits="false"]) {
+    position: sticky;
+    top: var(--site-header-height);
+  }
+  /* Second pinned column (Wizard's Vault Reward after Rank): the
+     50vw cap covers both pinned columns together. */
+  [data-table-fits="false"] .pinned-second {
+    width: calc(50vw - 3rem);
+    max-width: calc(50vw - 3rem);
+  }
+}
+@media (min-width: 640px) {
+  .table-card {
+    position: sticky;
+    top: var(--site-header-height);
+  }
+  .pinned-second {
+    width: 20rem;
+    max-width: 20rem;
   }
 }
 
@@ -200,6 +224,7 @@
   min-width: 0 !important;
 }
 .table-measure .pinned-first,
+.table-measure .pinned-second,
 .table-measure .table-name-cell,
 .table-measure .table-list-cell {
   width: auto !important;

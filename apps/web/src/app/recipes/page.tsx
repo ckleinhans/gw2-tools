@@ -28,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatCount } from "@/lib/format";
 import { DISCIPLINES } from "@/lib/tool-types";
 import {
   PAGE_SIZE,
@@ -59,6 +60,8 @@ const paramsSchema = z.object({
   maxRating: optionalIntParam(0, 500),
   profitable: boolParam(false),
   cheapest: boolParam(true),
+  minSupply: optionalIntParam(0, 1_000_000_000),
+  minDemand: optionalIntParam(0, 1_000_000_000),
   sort: z.enum(["profit", "roi", "rating", "name", "cost"]).catch("profit"),
   page: pageParam,
 });
@@ -86,6 +89,10 @@ export default async function RecipesPage({
             : {}),
           profitableOnly: params.profitable,
           cheapestOnly: params.cheapest,
+          // Output-item liquidity floors, both default 10: a
+          // supply-of-1 listing at 10,000g otherwise tops profit.
+          minSupply: params.minSupply ?? 10,
+          minDemand: params.minDemand ?? 10,
           sort: params.sort,
           limit: PAGE_SIZE,
           offset,
@@ -151,6 +158,22 @@ export default async function RecipesPage({
           max={500}
           inputClassName="w-24"
         />
+        <NumberField
+          label="Min supply"
+          id="recipe-min-supply"
+          name="minSupply"
+          defaultValue={params.minSupply ?? 10}
+          min={0}
+          inputClassName="w-28"
+        />
+        <NumberField
+          label="Min demand"
+          id="recipe-min-demand"
+          name="minDemand"
+          defaultValue={params.minDemand ?? 10}
+          min={0}
+          inputClassName="w-28"
+        />
         <SelectField
           label="Sort"
           id="recipe-sort"
@@ -203,6 +226,14 @@ export default async function RecipesPage({
                 maxRating: params.maxRating?.toString(),
                 profitable: params.profitable ? "true" : undefined,
                 cheapest: params.cheapest ? undefined : "false",
+                minSupply:
+                  params.minSupply === undefined || params.minSupply === 10
+                    ? undefined
+                    : params.minSupply.toString(),
+                minDemand:
+                  params.minDemand === undefined || params.minDemand === 10
+                    ? undefined
+                    : params.minDemand.toString(),
                 sort: params.sort === "profit" ? undefined : params.sort,
               },
               page: params.page,
@@ -222,6 +253,8 @@ export default async function RecipesPage({
                 <TableHead className="text-right">Sell value</TableHead>
                 <TableHead className="text-right">Profit</TableHead>
                 <TableHead className="text-right">ROI</TableHead>
+                <TableHead className="text-right">Supply</TableHead>
+                <TableHead className="text-right">Demand</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -277,6 +310,12 @@ export default async function RecipesPage({
                   </TableCell>
                   <TableCell className="text-right">
                     <PercentCell value={row.roi} fraction />
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatCount(row.supply)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatCount(row.demand)}
                   </TableCell>
                 </TableRow>
               ))}

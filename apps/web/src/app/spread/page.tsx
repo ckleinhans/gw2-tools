@@ -57,6 +57,7 @@ const paramsSchema = z.object({
   minProfit: optionalIntParam(-1_000_000_000, 1_000_000_000),
   minRoi: optionalNumberParam(-1000, 100_000),
   minDemand: optionalIntParam(0, 1_000_000_000),
+  minSupply: optionalIntParam(0, 1_000_000_000),
   sort: z
     .enum(["profit", "roi", "name", "buy-price", "sell-price"])
     .catch("profit"),
@@ -84,9 +85,11 @@ export default async function SpreadPage({
           ...(params.minRoi !== undefined
             ? { minRoi: params.minRoi / 100 }
             : {}),
-          // Default 10: thin markets (demand of 1 at a huge list
-          // price) otherwise top the profit sort. Set 0 to see all.
+          // Defaults 10/10: thin markets (supply of 1 at a 10,000g
+          // list, or demand of 1) otherwise top the profit sort.
+          // Set either to 0 to see all.
           minDemand: params.minDemand ?? 10,
+          minSupply: params.minSupply ?? 10,
           sort: params.sort,
           limit: PAGE_SIZE,
           offset,
@@ -143,6 +146,14 @@ export default async function SpreadPage({
           min={0}
           inputClassName="w-32"
         />
+        <NumberField
+          label="Min supply"
+          id="spread-min-supply"
+          name="minSupply"
+          defaultValue={params.minSupply ?? 10}
+          min={0}
+          inputClassName="w-32"
+        />
         <SelectField
           label="Sort"
           id="spread-sort"
@@ -172,8 +183,8 @@ export default async function SpreadPage({
           noMatchTitle="No items match"
           noMatchMessage={
             params.profitable
-              ? "Nothing is profitable under these filters right now. Uncheck \u201cProfitable only\u201d to see every spread, or lower the profit, ROI, or demand filters."
-              : "Try lowering the profit, ROI, or demand filters, or clear the search."
+              ? "Nothing is profitable under these filters right now. Uncheck \u201cProfitable only\u201d to see every spread, or lower the profit, ROI, supply, or demand filters."
+              : "Try lowering the profit, ROI, supply, or demand filters, or clear the search."
           }
         />
       ) : (
@@ -192,6 +203,10 @@ export default async function SpreadPage({
                   params.minDemand === undefined || params.minDemand === 10
                     ? undefined
                     : params.minDemand.toString(),
+                minSupply:
+                  params.minSupply === undefined || params.minSupply === 10
+                    ? undefined
+                    : params.minSupply.toString(),
                 sort: params.sort === "profit" ? undefined : params.sort,
               },
               page: params.page,

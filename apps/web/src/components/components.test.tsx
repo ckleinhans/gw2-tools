@@ -388,7 +388,8 @@ describe("mobile-friendly layout", () => {
         </tbody>
       </Table>,
     );
-    expect(html).toContain("overflow-x-auto");
+    expect(html).toContain("overflow-auto");
+    expect(html).toContain("max-h-[calc(100svh-var(--site-header-height))]");
     expect(html).toContain("sm:max-h-[70svh]");
     expect(html).toContain("scrollbar-thin");
     expect(html).toContain("max-w-full");
