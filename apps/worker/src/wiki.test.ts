@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import containerFixture from "./fixtures/wiki-container.json";
 import forgeFixture from "./fixtures/wiki-forge.json";
 import vendorFixture from "./fixtures/wiki-vendor.json";
-import { syncWiki } from "./jobs/wiki.js";
+import { currencySlugByWikiName, syncWiki } from "./jobs/wiki.js";
 import {
   fakeContext,
   fakeWiki,
@@ -478,5 +478,27 @@ describe("sync-wiki", () => {
     const result = await syncWiki(ctx, { wikiMinCounts: TEST_MIN });
     expect(await db.select().from(forgeRecipes)).toHaveLength(3);
     expect(result.details.treasures).toMatchObject({ fallback: "wiki" });
+  });
+});
+
+describe("currencySlugByWikiName", () => {
+  it("resolves wiki cost names to currency slugs", () => {
+    const byName = currencySlugByWikiName([
+      { id: "coin", name: "Coin" },
+      { id: "laurel", name: "Laurel" },
+      { id: "wvw-skirmish-ticket", name: "WvW Skirmish Claim Ticket" },
+      { id: "gaeting-crystal", name: "Gaeting Crystal" },
+      { id: "ascended-shards-of-glory", name: "Ascended Shards of Glory" },
+    ]);
+    // Exact API/wiki name, preserved-slug spelling, and plurals.
+    expect(byName.get("gaeting crystal")).toBe("gaeting-crystal");
+    expect(byName.get("wvw skirmish claim ticket")).toBe("wvw-skirmish-ticket");
+    expect(byName.get("wvw skirmish ticket")).toBe("wvw-skirmish-ticket");
+    expect(byName.get("laurels")).toBe("laurel");
+    expect(byName.get("coins")).toBe("coin");
+    expect(byName.get("ascended shard of glory")).toBeUndefined();
+    expect(byName.get("ascended shards of glory")).toBe(
+      "ascended-shards-of-glory",
+    );
   });
 });

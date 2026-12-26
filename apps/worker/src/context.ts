@@ -2,6 +2,7 @@ import { appState, type Db } from "@gw2-tools/db";
 import type {
   BulkResult,
   Gw2Build,
+  Gw2Currency,
   Gw2Exchange,
   Gw2Item,
   Gw2Price,
@@ -24,6 +25,8 @@ export interface Gw2ApiLike {
   recipes(ids: readonly number[]): Promise<BulkResult<Gw2Recipe>>;
   priceIds(): Promise<number[]>;
   prices(ids: readonly number[]): Promise<BulkResult<Gw2Price>>;
+  currencyIds(): Promise<number[]>;
+  currencies(ids: readonly number[]): Promise<BulkResult<Gw2Currency>>;
   coinsToGems(quantity: number): Promise<Gw2Exchange>;
   gemsToCoins(quantity: number): Promise<Gw2Exchange>;
 }

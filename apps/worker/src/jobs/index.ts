@@ -7,6 +7,7 @@ import {
   computeFrontPage,
   computeSalvage,
 } from "./compute.js";
+import { syncCurrencies } from "./currencies.js";
 import { downsampleHistory } from "./downsample.js";
 import { syncExchange } from "./exchange.js";
 import { syncItems } from "./items.js";
@@ -68,6 +69,11 @@ export function createJobs(lock: LockProvider): JobDefinition[] {
       name: "sync-exchange",
       description: "Record gem/gold exchange quotes (both directions)",
       fn: syncExchange,
+    },
+    {
+      name: "sync-currencies",
+      description: "Mirror /v2/currencies into the currencies table (by slug)",
+      fn: syncCurrencies,
     },
     {
       name: "sync-wiki",

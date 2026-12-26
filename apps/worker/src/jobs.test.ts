@@ -1,5 +1,6 @@
 import {
   appState,
+  currencies,
   exchangeRates,
   items,
   jobRuns,
@@ -11,6 +12,11 @@ import {
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
+import {
+  currencySlug,
+  slugifyCurrencyName,
+  syncCurrencies,
+} from "./jobs/currencies.js";
 import { syncExchange } from "./jobs/exchange.js";
 import { syncItems } from "./jobs/items.js";
 import { makeSyncPrices, syncPrices } from "./jobs/prices.js";
@@ -20,6 +26,7 @@ import {
   bulk,
   fakeApi,
   fakeContext,
+  fakeCurrency,
   fakeItem,
   fakePrice,
   fakeRecipe,
@@ -508,5 +515,68 @@ describe("sync-prices compute trigger", () => {
     expect(result.rowsProcessed).toBe(1);
     expect(result.details).toMatchObject({ triggeredCompute: "error" });
     expect(await db.select().from(pricesCurrent)).toHaveLength(1);
+  });
+});
+
+describe("sync-currencies", () => {
+  it("slugifies names but preserves seeded slugs", () => {
+    expect(slugifyCurrencyName("Lump of Aurillium")).toBe("lump-of-aurillium");
+    expect(slugifyCurrencyName("PvP League Ticket")).toBe("pvp-league-ticket");
+    expect(currencySlug("WvW Skirmish Claim Ticket")).toBe(
+      "wvw-skirmish-ticket",
+    );
+    expect(currencySlug("Coin")).toBe("coin");
+    expect(currencySlug("Fractal Relic")).toBe("fractal-relic");
+  });
+
+  it("mirrors /v2/currencies, skipping empty and duplicate names", async () => {
+    const db = await freshDb();
+    await seedCurrencies(db);
+    const catalog = [
+      fakeCurrency(1, "Coin", "https://example.com/coin.png"),
+      fakeCurrency(7, "Fractal Relic"),
+      fakeCurrency(26, "WvW Skirmish Claim Ticket"),
+      fakeCurrency(39, "Gaeting Crystal", "https://example.com/gaeting.png"),
+      fakeCurrency(74, ""),
+      fakeCurrency(77, "Gaeting Crystal"),
+      fakeCurrency(80, "Lump of Aurillium"),
+    ];
+    const api = fakeApi({
+      currencyIds: async () => catalog.map((entry) => entry.id),
+      currencies: bulk(catalog),
+    });
+    const ctx = fakeContext(db, { api });
+
+    const result = await syncCurrencies(ctx, {});
+    expect(result.rowsProcessed).toBe(5);
+    expect(result.details).toMatchObject({
+      apiIds: 7,
+      skippedEmptyIds: [74],
+      skippedDuplicates: [{ id: 77, slug: "gaeting-crystal" }],
+    });
+
+    const rows = await db.select().from(currencies).orderBy(asc(currencies.id));
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    // Seeded rows survive under their existing slugs, icon refreshed.
+    expect(byId.get("coin")).toMatchObject({
+      name: "Coin",
+      icon: "https://example.com/coin.png",
+    });
+    expect(byId.get("wvw-skirmish-ticket")?.name).toBe(
+      "WvW Skirmish Claim Ticket",
+    );
+    expect(byId.has("wvw-skirmish-claim-ticket")).toBe(false);
+    // Duplicate Gaeting Crystal collapses to one row (lowest id wins).
+    expect(rows.filter((row) => row.id === "gaeting-crystal")).toHaveLength(1);
+    expect(byId.get("gaeting-crystal")?.icon).toBe(
+      "https://example.com/gaeting.png",
+    );
+    expect(byId.get("lump-of-aurillium")?.name).toBe("Lump of Aurillium");
+    expect(rows.some((row) => row.name === "")).toBe(false);
+
+    // Idempotent: a second run upserts the same set.
+    const again = await syncCurrencies(ctx, {});
+    expect(again.rowsProcessed).toBe(5);
+    expect(await db.select().from(currencies)).toHaveLength(rows.length);
   });
 });

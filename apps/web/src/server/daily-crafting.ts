@@ -11,6 +11,8 @@ import { asc, inArray } from "drizzle-orm";
 
 import {
   craftVsBuy,
+  dailyCraftingEconomics,
+  type DailyCraftingEconomics,
   dailyCraftingItemName,
   FALLBACK_DAILY_CRAFTING_IDS,
   knownDailyCrafting,
@@ -78,6 +80,8 @@ export interface DailyCraftingRow {
   /** Computed direct-buy cost, falling back to the sell listing. */
   directBuy: number | null;
   verdict: CraftVsBuy;
+  /** Bound label, opportunity cost (dash when bound), profit. */
+  economics: DailyCraftingEconomics;
   /** Tradable material this feeds into, when known and catalogued. */
   usedFor: DailyCraftingItemRef | null;
 }
@@ -180,6 +184,11 @@ export async function getDailyCrafting(
         costToCraft: own?.costToCraft ?? null,
         directBuy,
         tradable: own?.item.tradable ?? null,
+      }),
+      economics: dailyCraftingEconomics({
+        tradable: own?.item.tradable ?? null,
+        directBuy,
+        sellValue: usedFor?.sellPrice ?? own?.item.sellPrice ?? null,
       }),
       usedFor,
     };
