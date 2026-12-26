@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { decodeCraftList, encodeCraftList } from "@/lib/craft-share";
 import { PRECURSOR_PRESETS, precursorGamble } from "@/lib/forge-calc";
+import { formatCount } from "@/lib/format";
+
+describe("formatCount", () => {
+  it("adds thousand separators, including int8 strings from pg", () => {
+    expect(formatCount(4329509)).toBe("4,329,509");
+    expect(formatCount("10648764")).toBe("10,648,764");
+    expect(formatCount(null)).toBe("—");
+  });
+});
 
 describe("precursor gamble calculator", () => {
   it("matches hand-computed EV at the wiki research rate", () => {

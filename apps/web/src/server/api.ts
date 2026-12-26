@@ -264,7 +264,7 @@ export const spreadQuerySchema = z.object({
   minProfit: optionalInt(-1_000_000_000, 1_000_000_000),
   /** Minimum ROI in percent (10 means 10%). */
   minRoi: optionalNumber(-1000, 100_000),
-  minQuantity: optionalInt(0, 1_000_000_000),
+  minDemand: optionalInt(0, 1_000_000_000),
   sort: z
     .enum(["profit", "roi", "name", "buy-price", "sell-price"])
     .default("profit"),

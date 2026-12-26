@@ -179,6 +179,24 @@ describe("tool API routes (pglite fixture)", () => {
     expect(oreRow.profit).toBe(0);
   });
 
+  it("spread minDemand filters thin markets", async () => {
+    // Test Bag demand is 100, Iron Ingot 900.
+    const thin = await toolData("/api/tools/spread?minDemand=500");
+    const ids = thin.body.data.rows.map(
+      (row: { itemId: number }) => row.itemId,
+    );
+    expect(ids).toContain(19683);
+    expect(ids).not.toContain(999002);
+    const all = await toolData(
+      "/api/tools/spread?minDemand=0&profitable=false",
+    );
+    expect(
+      all.body.data.rows.some(
+        (row: { itemId: number }) => row.itemId === 999002,
+      ),
+    ).toBe(true);
+  });
+
   it("delta compares against the ~7 day reference bucket", async () => {
     const { body } = await toolData("/api/tools/delta?window=7d&direction=up");
     const ingot = body.data.rows.find(
@@ -295,6 +313,30 @@ describe("tool API routes (pglite fixture)", () => {
       source: "wiki",
     });
     expect(body.data.rows[0].drops).toHaveLength(2);
+  });
+
+  it("unbuyable containers show EV, null profit, and sort last", async () => {
+    const db = await freshSeededDb();
+    // Relic is non-tradable with no computed cost; give it rich drops.
+    await db.insert(containerDrops).values({
+      containerItemId: 999001,
+      dropItemId: 19699,
+      averageCount: 100,
+      sampleSize: 1000,
+      source: "wiki",
+    });
+    const bags = await listContainers(db, {
+      q: "",
+      sort: "profit",
+      limit: 50,
+      offset: 0,
+    });
+    const last = bags.rows[bags.rows.length - 1]!;
+    expect(last.containerItemId).toBe(999001);
+    expect(last.profit).toBeNull();
+    expect(last.containerCost).toBeNull();
+    expect(last.expectedValue).toBeGreaterThan(0);
+    expect(bags.rows[0]!.containerItemId).toBe(999002);
   });
 
   it("salvage EV nets kit cost per use", async () => {

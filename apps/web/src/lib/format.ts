@@ -44,9 +44,12 @@ export function formatPercent(percent: number | null): string {
   return `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`;
 }
 
-export function formatCount(value: number | null | undefined): string {
+export function formatCount(value: number | string | null | undefined): string {
   if (value === null || value === undefined) return "—";
-  return value.toLocaleString("en-US");
+  // int8 columns arrive from node-postgres as strings; a string's
+  // toLocaleString is a no-op, which dropped thousand separators.
+  const numeric = typeof value === "string" ? Number(value) : value;
+  return Number.isFinite(numeric) ? numeric.toLocaleString("en-US") : "—";
 }
 
 /** "just now", "12m ago", "3h ago", "5d ago" — data-age display. */

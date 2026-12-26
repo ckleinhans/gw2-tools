@@ -89,8 +89,8 @@ async function toolData(
           ? { minProfit: params.minProfit }
           : {}),
         ...(params.minRoi !== undefined ? { minRoi: params.minRoi / 100 } : {}),
-        ...(params.minQuantity !== undefined
-          ? { minQuantity: params.minQuantity }
+        ...(params.minDemand !== undefined
+          ? { minDemand: params.minDemand }
           : {}),
         sort: params.sort,
         limit: PAGE_SIZE,
