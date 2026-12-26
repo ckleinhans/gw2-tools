@@ -1082,7 +1082,10 @@ export function materializeFrontPageRankings(
       if (craftCost !== null) {
         const profit = craftProfit(craftCost, quote, "list");
         if (profit.profit !== null && profit.profit.numerator > 0n) {
-          if (sellQuantity >= MIN_BOOK_QUANTITY) {
+          if (
+            sellQuantity >= MIN_BOOK_QUANTITY &&
+            buyQuantity >= MIN_BOOK_QUANTITY
+          ) {
             bump("craftEvaluated");
             craftProfitEntries.push({ itemId, metric: profit.profit });
             if (

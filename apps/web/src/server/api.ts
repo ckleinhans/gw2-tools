@@ -254,6 +254,8 @@ export const recipesQuerySchema = z.object({
   maxRating: optionalInt(0, 500),
   profitable: toolBoolParam(false),
   cheapest: toolBoolParam(true),
+  minSupply: optionalInt(0, 1_000_000_000),
+  minDemand: optionalInt(0, 1_000_000_000),
   sort: z.enum(["profit", "roi", "rating", "name", "cost"]).default("profit"),
   page: toolPageParam,
 });
@@ -265,6 +267,7 @@ export const spreadQuerySchema = z.object({
   /** Minimum ROI in percent (10 means 10%). */
   minRoi: optionalNumber(-1000, 100_000),
   minDemand: optionalInt(0, 1_000_000_000),
+  minSupply: optionalInt(0, 1_000_000_000),
   sort: z
     .enum(["profit", "roi", "name", "buy-price", "sell-price"])
     .default("profit"),
@@ -278,6 +281,7 @@ export const deltaQuerySchema = z.object({
   minPercent: optionalNumber(0, 100_000),
   minReference: optionalInt(0, 1_000_000_000),
   minQuantity: optionalInt(0, 1_000_000_000),
+  minDemand: optionalInt(0, 1_000_000_000),
   sort: z
     .enum(["percent-desc", "percent-asc", "abs-desc", "combo", "name"])
     .default("percent-desc"),

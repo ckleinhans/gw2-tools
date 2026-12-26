@@ -11,14 +11,7 @@ import {
 } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money, ProfitMoney } from "@/components/money";
-import {
-  IngredientsList,
-  PercentCell,
-  ToolHeader,
-  listCellClassName,
-  stickyFirstHeadClassName,
-  stickyNameCellClassName,
-} from "@/components/tool-ui";
+import { IngredientsList, PercentCell, ToolHeader } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import {
   DataTable,
@@ -28,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatCount } from "@/lib/format";
 import { DISCIPLINES } from "@/lib/tool-types";
 import {
   PAGE_SIZE,
@@ -59,6 +53,8 @@ const paramsSchema = z.object({
   maxRating: optionalIntParam(0, 500),
   profitable: boolParam(false),
   cheapest: boolParam(true),
+  minSupply: optionalIntParam(0, 1_000_000_000),
+  minDemand: optionalIntParam(0, 1_000_000_000),
   sort: z.enum(["profit", "roi", "rating", "name", "cost"]).catch("profit"),
   page: pageParam,
 });
@@ -86,6 +82,10 @@ export default async function RecipesPage({
             : {}),
           profitableOnly: params.profitable,
           cheapestOnly: params.cheapest,
+          // Output-item liquidity floors, both default 10: a
+          // supply-of-1 listing at 10,000g otherwise tops profit.
+          minSupply: params.minSupply ?? 10,
+          minDemand: params.minDemand ?? 10,
           sort: params.sort,
           limit: PAGE_SIZE,
           offset,
@@ -151,6 +151,22 @@ export default async function RecipesPage({
           max={500}
           inputClassName="w-24"
         />
+        <NumberField
+          label="Min supply"
+          id="recipe-min-supply"
+          name="minSupply"
+          defaultValue={params.minSupply ?? 10}
+          min={0}
+          inputClassName="w-28"
+        />
+        <NumberField
+          label="Min demand"
+          id="recipe-min-demand"
+          name="minDemand"
+          defaultValue={params.minDemand ?? 10}
+          min={0}
+          inputClassName="w-28"
+        />
         <SelectField
           label="Sort"
           id="recipe-sort"
@@ -192,6 +208,7 @@ export default async function RecipesPage({
       ) : (
         <>
           <DataTable
+            card={false}
             className="min-w-[64rem]"
             pagination={{
               mode: "server",
@@ -203,6 +220,14 @@ export default async function RecipesPage({
                 maxRating: params.maxRating?.toString(),
                 profitable: params.profitable ? "true" : undefined,
                 cheapest: params.cheapest ? undefined : "false",
+                minSupply:
+                  params.minSupply === undefined || params.minSupply === 10
+                    ? undefined
+                    : params.minSupply.toString(),
+                minDemand:
+                  params.minDemand === undefined || params.minDemand === 10
+                    ? undefined
+                    : params.minDemand.toString(),
                 sort: params.sort === "profit" ? undefined : params.sort,
               },
               page: params.page,
@@ -213,21 +238,21 @@ export default async function RecipesPage({
           >
             <TableHeader>
               <TableRow>
-                <TableHead className={stickyFirstHeadClassName}>
-                  Output
-                </TableHead>
+                <TableHead sticky>Output</TableHead>
                 <TableHead>Discipline · rating</TableHead>
                 <TableHead>Ingredients</TableHead>
-                <TableHead className="text-right">Craft cost</TableHead>
-                <TableHead className="text-right">Sell value</TableHead>
-                <TableHead className="text-right">Profit</TableHead>
-                <TableHead className="text-right">ROI</TableHead>
+                <TableHead align="right">Craft cost</TableHead>
+                <TableHead align="right">Sell value</TableHead>
+                <TableHead align="right">Profit</TableHead>
+                <TableHead align="right">ROI</TableHead>
+                <TableHead align="right">Supply</TableHead>
+                <TableHead align="right">Demand</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {page.rows.map((row) => (
                 <TableRow key={row.recipeId}>
-                  <TableCell className={stickyNameCellClassName}>
+                  <TableCell sticky column="name">
                     <div className="flex flex-wrap items-center gap-2">
                       <ItemLink
                         id={row.outputItemId}
@@ -263,21 +288,23 @@ export default async function RecipesPage({
                       · {row.minRating}
                     </span>
                   </TableCell>
-                  <TableCell className={listCellClassName}>
+                  <TableCell column="list">
                     <IngredientsList ingredients={row.ingredients} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.costToCraft} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.sellValue} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <ProfitMoney copper={row.profit} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <PercentCell value={row.roi} fraction />
                   </TableCell>
+                  <TableCell align="right">{formatCount(row.supply)}</TableCell>
+                  <TableCell align="right">{formatCount(row.demand)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

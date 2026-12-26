@@ -11,13 +11,7 @@ import {
 } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money, ProfitMoney } from "@/components/money";
-import {
-  NoteCallout,
-  PercentCell,
-  ToolHeader,
-  stickyFirstHeadClassName,
-  stickyNameCellClassName,
-} from "@/components/tool-ui";
+import { NoteCallout, PercentCell, ToolHeader } from "@/components/tool-ui";
 import {
   DataTable,
   TableBody,
@@ -57,6 +51,7 @@ const paramsSchema = z.object({
   minProfit: optionalIntParam(-1_000_000_000, 1_000_000_000),
   minRoi: optionalNumberParam(-1000, 100_000),
   minDemand: optionalIntParam(0, 1_000_000_000),
+  minSupply: optionalIntParam(0, 1_000_000_000),
   sort: z
     .enum(["profit", "roi", "name", "buy-price", "sell-price"])
     .catch("profit"),
@@ -84,9 +79,11 @@ export default async function SpreadPage({
           ...(params.minRoi !== undefined
             ? { minRoi: params.minRoi / 100 }
             : {}),
-          // Default 10: thin markets (demand of 1 at a huge list
-          // price) otherwise top the profit sort. Set 0 to see all.
+          // Defaults 10/10: thin markets (supply of 1 at a 10,000g
+          // list, or demand of 1) otherwise top the profit sort.
+          // Set either to 0 to see all.
           minDemand: params.minDemand ?? 10,
+          minSupply: params.minSupply ?? 10,
           sort: params.sort,
           limit: PAGE_SIZE,
           offset,
@@ -143,6 +140,14 @@ export default async function SpreadPage({
           min={0}
           inputClassName="w-32"
         />
+        <NumberField
+          label="Min supply"
+          id="spread-min-supply"
+          name="minSupply"
+          defaultValue={params.minSupply ?? 10}
+          min={0}
+          inputClassName="w-32"
+        />
         <SelectField
           label="Sort"
           id="spread-sort"
@@ -172,13 +177,14 @@ export default async function SpreadPage({
           noMatchTitle="No items match"
           noMatchMessage={
             params.profitable
-              ? "Nothing is profitable under these filters right now. Uncheck \u201cProfitable only\u201d to see every spread, or lower the profit, ROI, or demand filters."
-              : "Try lowering the profit, ROI, or demand filters, or clear the search."
+              ? "Nothing is profitable under these filters right now. Uncheck \u201cProfitable only\u201d to see every spread, or lower the profit, ROI, supply, or demand filters."
+              : "Try lowering the profit, ROI, supply, or demand filters, or clear the search."
           }
         />
       ) : (
         <>
           <DataTable
+            card={false}
             className="min-w-[64rem]"
             pagination={{
               mode: "server",
@@ -192,6 +198,10 @@ export default async function SpreadPage({
                   params.minDemand === undefined || params.minDemand === 10
                     ? undefined
                     : params.minDemand.toString(),
+                minSupply:
+                  params.minSupply === undefined || params.minSupply === 10
+                    ? undefined
+                    : params.minSupply.toString(),
                 sort: params.sort === "profit" ? undefined : params.sort,
               },
               page: params.page,
@@ -202,21 +212,21 @@ export default async function SpreadPage({
           >
             <TableHeader>
               <TableRow>
-                <TableHead className={stickyFirstHeadClassName}>Item</TableHead>
-                <TableHead className="text-right">Buy order</TableHead>
-                <TableHead className="text-right">Demand</TableHead>
-                <TableHead className="text-right">Sell list</TableHead>
-                <TableHead className="text-right">Supply</TableHead>
-                <TableHead className="text-right">Net proceeds</TableHead>
-                <TableHead className="text-right">Profit</TableHead>
-                <TableHead className="text-right">ROI</TableHead>
-                <TableHead className="text-right">Relists covered</TableHead>
+                <TableHead sticky>Item</TableHead>
+                <TableHead align="right">Buy order</TableHead>
+                <TableHead align="right">Demand</TableHead>
+                <TableHead align="right">Sell list</TableHead>
+                <TableHead align="right">Supply</TableHead>
+                <TableHead align="right">Net proceeds</TableHead>
+                <TableHead align="right">Profit</TableHead>
+                <TableHead align="right">ROI</TableHead>
+                <TableHead align="right">Relists covered</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {page.rows.map((row) => (
                 <TableRow key={row.itemId}>
-                  <TableCell className={stickyNameCellClassName}>
+                  <TableCell sticky column="name">
                     <ItemLink
                       id={row.itemId}
                       name={row.name}
@@ -224,28 +234,28 @@ export default async function SpreadPage({
                       rarity={row.rarity}
                     />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.buyPrice} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(row.buyQuantity)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.sellPrice} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(row.sellQuantity)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.netProceeds} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <ProfitMoney copper={row.profit} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <PercentCell value={row.roi} fraction />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(row.relistsAffordable)}
                   </TableCell>
                 </TableRow>
