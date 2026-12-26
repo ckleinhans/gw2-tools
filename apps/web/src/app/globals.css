@@ -157,23 +157,12 @@
  * sticking at the site-header offset then anchors inside that
  * container instead of the viewport: iOS Safari displaces the header
  * row down into the table and repaints pinned cells at stale offsets
- * while scrolling sideways. Wide tables keep the pinned first column
- * (left offset) and drop the header top offset on mobile; tables
- * that fit keep the sticky header under the site header, and desktop
- * keeps top-0 inside the capped scroll region.
+ * while scrolling sideways. Wide tables on mobile use a cloned
+ * sticky header bar outside the scroller (table-scroll.tsx); tables
+ * that fit keep the real sticky header under the site header, and
+ * desktop keeps top-0 inside the capped scroll region.
  */
 @media (max-width: 639px) {
-  /* Wide tables scroll inside a capped region (TableScroll), so the
-     header sticks at the region top, below the site header. */
-  [data-table-fits="false"] thead th {
-    top: 0;
-  }
-  /* Keep the capped scroll region below the site header while the
-     page scrolls, so its sticky header row is never covered. */
-  .table-card:has(> [data-table-fits="false"]) {
-    position: sticky;
-    top: var(--site-header-height);
-  }
   /* Second pinned column (Wizard's Vault Reward after Rank): the
      50vw cap covers both pinned columns together. */
   [data-table-fits="false"] .pinned-second {
@@ -182,14 +171,23 @@
   }
 }
 @media (min-width: 640px) {
-  .table-card {
-    position: sticky;
-    top: var(--site-header-height);
-  }
   .pinned-second {
     width: 20rem;
     max-width: 20rem;
   }
+}
+
+/*
+ * Mobile wide tables: TableScroll clones the header into a sticky
+ * bar outside the horizontal scroller (see table-scroll.tsx). The
+ * original thead hides, clone cells are static (the bar sticks and
+ * translates), and pinned clone cells overlay at their left offset.
+ */
+[data-header-clone="true"] thead {
+  display: none;
+}
+.table-header-clone th {
+  position: static;
 }
 
 /*

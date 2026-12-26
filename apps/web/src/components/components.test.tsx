@@ -389,13 +389,13 @@ describe("mobile-friendly layout", () => {
       </Table>,
     );
     expect(html).toContain("overflow-auto");
-    expect(html).toContain("max-h-[calc(100svh-var(--site-header-height))]");
+    expect(html).not.toContain("max-h-[calc(100svh");
     expect(html).toContain("sm:max-h-[70svh]");
     expect(html).toContain("scrollbar-thin");
     expect(html).toContain("max-w-full");
     expect(html).toContain("min-w-[48rem]");
-    // Header row sticks below the site header on mobile, to the top of
-    // the capped scroll region on desktop.
+    // Header row sticks below the site header on mobile (cloned bar
+    // for wide tables), to the top of the capped region on desktop.
     expect(html).toContain("sticky top-[var(--site-header-height)]");
     // Wide tables drop that offset on mobile via globals.css; the
     // wrapper reports fit so the rule can target them. Separate
