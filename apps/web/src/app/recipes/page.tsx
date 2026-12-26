@@ -11,14 +11,7 @@ import {
 } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money, ProfitMoney } from "@/components/money";
-import {
-  IngredientsList,
-  PercentCell,
-  ToolHeader,
-  listCellClassName,
-  stickyFirstHeadClassName,
-  stickyNameCellClassName,
-} from "@/components/tool-ui";
+import { IngredientsList, PercentCell, ToolHeader } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import {
   DataTable,
@@ -215,6 +208,7 @@ export default async function RecipesPage({
       ) : (
         <>
           <DataTable
+            card={false}
             className="min-w-[64rem]"
             pagination={{
               mode: "server",
@@ -244,23 +238,21 @@ export default async function RecipesPage({
           >
             <TableHeader>
               <TableRow>
-                <TableHead className={stickyFirstHeadClassName}>
-                  Output
-                </TableHead>
+                <TableHead sticky>Output</TableHead>
                 <TableHead>Discipline · rating</TableHead>
                 <TableHead>Ingredients</TableHead>
-                <TableHead className="text-right">Craft cost</TableHead>
-                <TableHead className="text-right">Sell value</TableHead>
-                <TableHead className="text-right">Profit</TableHead>
-                <TableHead className="text-right">ROI</TableHead>
-                <TableHead className="text-right">Supply</TableHead>
-                <TableHead className="text-right">Demand</TableHead>
+                <TableHead align="right">Craft cost</TableHead>
+                <TableHead align="right">Sell value</TableHead>
+                <TableHead align="right">Profit</TableHead>
+                <TableHead align="right">ROI</TableHead>
+                <TableHead align="right">Supply</TableHead>
+                <TableHead align="right">Demand</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {page.rows.map((row) => (
                 <TableRow key={row.recipeId}>
-                  <TableCell className={stickyNameCellClassName}>
+                  <TableCell sticky column="name">
                     <div className="flex flex-wrap items-center gap-2">
                       <ItemLink
                         id={row.outputItemId}
@@ -296,27 +288,23 @@ export default async function RecipesPage({
                       · {row.minRating}
                     </span>
                   </TableCell>
-                  <TableCell className={listCellClassName}>
+                  <TableCell column="list">
                     <IngredientsList ingredients={row.ingredients} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.costToCraft} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.sellValue} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <ProfitMoney copper={row.profit} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <PercentCell value={row.roi} fraction />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCount(row.supply)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCount(row.demand)}
-                  </TableCell>
+                  <TableCell align="right">{formatCount(row.supply)}</TableCell>
+                  <TableCell align="right">{formatCount(row.demand)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

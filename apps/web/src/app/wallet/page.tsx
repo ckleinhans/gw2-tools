@@ -4,17 +4,10 @@ import Link from "next/link";
 import { EmptyState, WikiAttribution } from "@/components/empty-state";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import {
-  NoteCallout,
-  SectionHeading,
-  ToolHeader,
-  stickyFirstCellClassName,
-  stickyFirstHeadClassName,
-} from "@/components/tool-ui";
+import { NoteCallout, SectionHeading, ToolHeader } from "@/components/tool-ui";
 import {
   Table,
   TableBody,
-  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -196,52 +189,44 @@ export default async function CurrenciesPage() {
               {formatCount(data.edgeCounts.tradingPost)} Trading Post,{" "}
               {formatCount(data.edgeCounts.merchant)} merchant).
             </p>
-            <TableCard>
-              <Table className="min-w-[52rem]">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className={stickyFirstHeadClassName}>
-                      Currency
-                    </TableHead>
-                    <TableHead className="text-right">Value / unit</TableHead>
-                    <TableHead className="text-right">Value / 1,000</TableHead>
-                    <TableHead>Best route to gold</TableHead>
-                    <TableHead>Limit</TableHead>
+            <Table variant="page" className="min-w-[52rem]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead sticky>Currency</TableHead>
+                  <TableHead align="right">Value / unit</TableHead>
+                  <TableHead align="right">Value / 1,000</TableHead>
+                  <TableHead>Best route to gold</TableHead>
+                  <TableHead>Limit</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.currencies.map((row) => (
+                  <TableRow key={row.currencyId}>
+                    <TableCell sticky className="font-medium">
+                      <CurrencyLabel
+                        name={row.name}
+                        icon={row.icon}
+                        iconSize={24}
+                      />
+                    </TableCell>
+                    <TableCell align="right">
+                      {copperPerUnit(row.copperPerUnit)}
+                    </TableCell>
+                    <TableCell align="right">
+                      {row.copperPerUnit === null ? (
+                        <span className="text-muted-foreground">—</span>
+                      ) : (
+                        <Money copper={Math.round(row.copperPerUnit * 1000)} />
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <RouteSteps steps={row.steps} />
+                    </TableCell>
+                    <TableCell>{capCell(row)}</TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.currencies.map((row) => (
-                    <TableRow key={row.currencyId}>
-                      <TableCell
-                        className={`font-medium ${stickyFirstCellClassName}`}
-                      >
-                        <CurrencyLabel
-                          name={row.name}
-                          icon={row.icon}
-                          iconSize={24}
-                        />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {copperPerUnit(row.copperPerUnit)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {row.copperPerUnit === null ? (
-                          <span className="text-muted-foreground">—</span>
-                        ) : (
-                          <Money
-                            copper={Math.round(row.copperPerUnit * 1000)}
-                          />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <RouteSteps steps={row.steps} />
-                      </TableCell>
-                      <TableCell>{capCell(row)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableCard>
+                ))}
+              </TableBody>
+            </Table>
           </>
         )}
         {data.hasWikiRoutes && <WikiAttribution />}

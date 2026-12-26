@@ -5,7 +5,7 @@ import { useRef } from "react";
 
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import { TableCard, tableTextClassName } from "@/components/ui/table";
+import { tableTextClassName } from "@/components/ui/table";
 import { formatCount } from "@/lib/format";
 import type { ItemSummary } from "@/lib/types";
 
@@ -49,12 +49,15 @@ function PriceCell({
 /**
  * Virtualized search results (TanStack Virtual): only visible rows
  * mount, so a 50-row page with icons stays cheap to render/scroll.
- * Header and rows share fixed grid tracks (never auto): each row is
- * its own grid, so auto tracks sized to that row's prices and the
- * columns wandered row to row, misaligned with the header. This
- * table fits the screen (no sideways scroll), so the item column
- * is uncapped and takes all spare width; price tracks are only as
- * wide as a price needs. Font size matches shared tables.
+ * Like other single-table pages it fills a full-screen region below
+ * the site header (svh, so the URL bar collapsing does not resize
+ * it), header row pinned at the region's top. Header and rows share
+ * fixed grid tracks (never auto): each row is its own grid, so auto
+ * tracks sized to that row's prices and the columns wandered row to
+ * row, misaligned with the header. This table fits the screen (no
+ * sideways scroll), so the item column is uncapped and takes all
+ * spare width; price tracks are only as wide as a price needs.
+ * Font size matches shared tables.
  */
 export function SearchResults({ results }: { results: ItemSummary[] }) {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -71,7 +74,9 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
   });
 
   return (
-    <TableCard className={`bg-card ${tableTextClassName}`}>
+    <div
+      className={`flex max-h-[calc(100svh-var(--site-header-height))] flex-col bg-card ${tableTextClassName}`}
+    >
       <div
         className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] gap-2 border-b bg-card px-2 py-2 text-sm font-medium text-muted-foreground sm:grid-cols-[minmax(0,1fr)_7rem_7rem] sm:gap-4 sm:px-3"
         aria-hidden
@@ -82,7 +87,7 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
       </div>
       <div
         ref={parentRef}
-        className="scrollbar-thin max-h-[70vh] overflow-y-auto"
+        className="scrollbar-thin min-h-0 overflow-y-auto"
         role="list"
         aria-label="Search results"
       >
@@ -134,6 +139,6 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
           })}
         </div>
       </div>
-    </TableCard>
+    </div>
   );
 }

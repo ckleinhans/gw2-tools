@@ -122,14 +122,14 @@ export default async function DailyCraftingPage() {
           thread, and thick Elonian cord.
         </EmptyState>
       ) : (
-        <Table>
+        <Table variant="page">
           <TableHeader>
             <TableRow>
               <TableHead>Daily craft</TableHead>
               <TableHead>Today</TableHead>
               <TableHead>Recipe</TableHead>
-              <TableHead className="text-right">Cost to craft</TableHead>
-              <TableHead className="text-right">Opportunity cost</TableHead>
+              <TableHead align="right">Cost to craft</TableHead>
+              <TableHead align="right">Opportunity cost</TableHead>
               <TableHead>Craft or buy?</TableHead>
               <TableHead>Goes into</TableHead>
             </TableRow>
@@ -243,10 +243,10 @@ function DailyCraftingTableRow({ row }: { row: DailyCraftingRow }) {
           <span className="text-muted-foreground">—</span>
         )}
       </TableCell>
-      <TableCell className="text-right align-top">
+      <TableCell align="right" className="align-top">
         <Money copper={row.costToCraft} />
       </TableCell>
-      <TableCell className="text-right align-top">
+      <TableCell align="right" className="align-top">
         {row.economics.accountBound ? (
           <span className="text-muted-foreground">—</span>
         ) : (

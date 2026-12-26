@@ -171,9 +171,9 @@ export function PrecursorCalculator() {
           <TableHeader>
             <TableRow>
               <TableHead>Assumed chance</TableHead>
-              <TableHead className="text-right">Expected attempts</TableHead>
-              <TableHead className="text-right">Expected net cost</TableHead>
-              <TableHead className="text-right">Expected saving</TableHead>
+              <TableHead align="right">Expected attempts</TableHead>
+              <TableHead align="right">Expected net cost</TableHead>
+              <TableHead align="right">Expected saving</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -184,13 +184,13 @@ export function PrecursorCalculator() {
                   <TableCell className="tabular-nums">
                     {(rate * 100).toFixed(2)}%
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(Math.round(row.expectedAttempts))}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.expectedNetCostCopper} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <ProfitMoney copper={row.expectedSavingCopper} />
                   </TableCell>
                 </TableRow>

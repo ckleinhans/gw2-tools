@@ -300,18 +300,16 @@ export function PrecursorSimulator() {
             <TableHeader>
               <TableRow>
                 <TableHead>Chase</TableHead>
-                <TableHead className="text-right">Forges</TableHead>
-                <TableHead className="text-right">Net spend by then</TableHead>
+                <TableHead align="right">Forges</TableHead>
+                <TableHead align="right">Net spend by then</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {percentileRows.map((row) => (
                 <TableRow key={row.label}>
                   <TableCell>{row.label}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCount(row.forges)}
-                  </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">{formatCount(row.forges)}</TableCell>
+                  <TableCell align="right">
                     <Money
                       copper={
                         row.forges * inputs.forgeCostCopper -

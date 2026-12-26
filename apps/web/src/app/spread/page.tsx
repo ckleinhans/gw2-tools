@@ -11,13 +11,7 @@ import {
 } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money, ProfitMoney } from "@/components/money";
-import {
-  NoteCallout,
-  PercentCell,
-  ToolHeader,
-  stickyFirstHeadClassName,
-  stickyNameCellClassName,
-} from "@/components/tool-ui";
+import { NoteCallout, PercentCell, ToolHeader } from "@/components/tool-ui";
 import {
   DataTable,
   TableBody,
@@ -190,6 +184,7 @@ export default async function SpreadPage({
       ) : (
         <>
           <DataTable
+            card={false}
             className="min-w-[64rem]"
             pagination={{
               mode: "server",
@@ -217,21 +212,21 @@ export default async function SpreadPage({
           >
             <TableHeader>
               <TableRow>
-                <TableHead className={stickyFirstHeadClassName}>Item</TableHead>
-                <TableHead className="text-right">Buy order</TableHead>
-                <TableHead className="text-right">Demand</TableHead>
-                <TableHead className="text-right">Sell list</TableHead>
-                <TableHead className="text-right">Supply</TableHead>
-                <TableHead className="text-right">Net proceeds</TableHead>
-                <TableHead className="text-right">Profit</TableHead>
-                <TableHead className="text-right">ROI</TableHead>
-                <TableHead className="text-right">Relists covered</TableHead>
+                <TableHead sticky>Item</TableHead>
+                <TableHead align="right">Buy order</TableHead>
+                <TableHead align="right">Demand</TableHead>
+                <TableHead align="right">Sell list</TableHead>
+                <TableHead align="right">Supply</TableHead>
+                <TableHead align="right">Net proceeds</TableHead>
+                <TableHead align="right">Profit</TableHead>
+                <TableHead align="right">ROI</TableHead>
+                <TableHead align="right">Relists covered</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {page.rows.map((row) => (
                 <TableRow key={row.itemId}>
-                  <TableCell className={stickyNameCellClassName}>
+                  <TableCell sticky column="name">
                     <ItemLink
                       id={row.itemId}
                       name={row.name}
@@ -239,28 +234,28 @@ export default async function SpreadPage({
                       rarity={row.rarity}
                     />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.buyPrice} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(row.buyQuantity)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.sellPrice} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(row.sellQuantity)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.netProceeds} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <ProfitMoney copper={row.profit} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <PercentCell value={row.roi} fraction />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(row.relistsAffordable)}
                   </TableCell>
                 </TableRow>

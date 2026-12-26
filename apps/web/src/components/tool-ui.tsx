@@ -4,10 +4,6 @@ import { FreshnessLine } from "@/components/freshness";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import {
-  pinnedFirstCellClassName,
-  pinnedFirstHeadClassName,
-} from "@/components/ui/table";
-import {
   formatCount,
   formatFractionPercent,
   formatPercent,
@@ -110,32 +106,6 @@ export function SectionHeading({
     </h2>
   );
 }
-
-/**
- * Item-name table cells. Auto table layout plus a truncating ItemLink
- * will happily shrink a name column to the icon plus one character if
- * the cell only caps its width (the old max-w-0 pattern), because the
- * nowrap money/header columns claim their width first. A real minimum
- * keeps names readable; truncation with an ellipsis only kicks in
- * past the maximum. RankingsTable is the exception: it uses fixed
- * layout with a colgroup, where max-w-0 is correct.
- */
-// No width cap here: globals.css caps name/list cells only when
-// their table scrolls horizontally (data-table-fits="false").
-export const nameCellClassName = "table-name-cell min-w-40 sm:min-w-56";
-
-/**
- * First-column cells in wide tables pin to the left while the rest
- * scrolls sideways, so the item/container name stays visible. The
- * cap (50vw on phones, scrollable tables only) is in globals.css.
- */
-export const stickyFirstCellClassName = pinnedFirstCellClassName();
-export const stickyNameCellClassName = `${nameCellClassName} ${stickyFirstCellClassName}`;
-/** Header counterpart: above the pinned cells, below the site header. */
-export const stickyFirstHeadClassName = pinnedFirstHeadClassName();
-
-/** Ingredient/drop list cells: same squeeze risk, slightly narrower. */
-export const listCellClassName = "table-list-cell min-w-36 sm:min-w-48";
 
 export function NoteCallout({
   title,
