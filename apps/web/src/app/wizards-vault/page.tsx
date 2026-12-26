@@ -3,13 +3,7 @@ import type { Metadata } from "next";
 import { EmptyState } from "@/components/empty-state";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import {
-  NoteCallout,
-  SectionHeading,
-  ToolHeader,
-  stickyFirstCellClassName,
-  stickyFirstHeadClassName,
-} from "@/components/tool-ui";
+import { NoteCallout, SectionHeading, ToolHeader } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -189,33 +183,31 @@ export default async function WizardsVaultPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead
-                      className={`${stickyFirstHeadClassName} pinned-narrow w-12 text-right`}
+                      sticky={{ narrow: true, width: "3rem" }}
+                      className="text-right"
                     >
                       Rank
                     </TableHead>
-                    <TableHead className="pinned-second left-12 z-30 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]">
-                      Reward
-                    </TableHead>
+                    <TableHead sticky={{ offset: "3rem" }}>Reward</TableHead>
                     <TableHead>Shelf</TableHead>
-                    <TableHead className="text-right">Acclaim cost</TableHead>
-                    <TableHead className="text-right">TP sell / unit</TableHead>
-                    <TableHead className="text-right">Net if sold</TableHead>
-                    <TableHead className="text-right">
-                      Copper / acclaim
-                    </TableHead>
+                    <TableHead align="right">Acclaim cost</TableHead>
+                    <TableHead align="right">TP sell / unit</TableHead>
+                    <TableHead align="right">Net if sold</TableHead>
+                    <TableHead align="right">Copper / acclaim</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.rows.map((row) => (
                     <TableRow key={row.id}>
                       <TableCell
-                        className={`${stickyFirstCellClassName} pinned-narrow w-12 text-right tabular-nums`}
+                        sticky={{ narrow: true, width: "3rem" }}
+                        className="text-right tabular-nums"
                       >
                         {row.rank ?? (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="pinned-second sticky left-12 z-10 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]">
+                      <TableCell sticky={{ offset: "3rem" }}>
                         <ItemLink
                           id={row.itemId}
                           name={row.itemName}
@@ -232,16 +224,16 @@ export default async function WizardsVaultPage() {
                       <TableCell>
                         <Badge variant="outline">{row.type}</Badge>
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell align="right">
                         {formatCount(row.cost)}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">
                         <Money copper={row.unitSellPrice} />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">
                         <Money copper={row.netValue} />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">
                         {copperPerAcclaim(row)}
                       </TableCell>
                     </TableRow>
@@ -299,12 +291,8 @@ export default async function WizardsVaultPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Track</TableHead>
-                      <TableHead className="text-right">
-                        Objectives in pool
-                      </TableHead>
-                      <TableHead className="text-right">
-                        Acclaim per objective
-                      </TableHead>
+                      <TableHead align="right">Objectives in pool</TableHead>
+                      <TableHead align="right">Acclaim per objective</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -313,10 +301,10 @@ export default async function WizardsVaultPage() {
                         <TableCell className="font-medium">
                           {track.track}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell align="right">
                           {formatCount(track.count)}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell align="right">
                           {track.acclaimRewards
                             .map((reward) => formatCount(reward))
                             .join(", ")}

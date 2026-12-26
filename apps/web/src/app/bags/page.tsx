@@ -10,14 +10,7 @@ import {
 } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money, ProfitMoney } from "@/components/money";
-import {
-  DropsDetails,
-  NoteCallout,
-  ToolHeader,
-  listCellClassName,
-  stickyFirstHeadClassName,
-  stickyNameCellClassName,
-} from "@/components/tool-ui";
+import { DropsDetails, NoteCallout, ToolHeader } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import {
   DataTable,
@@ -152,20 +145,18 @@ export default async function BagsPage({
           >
             <TableHeader>
               <TableRow>
-                <TableHead className={stickyFirstHeadClassName}>
-                  Container
-                </TableHead>
+                <TableHead sticky>Container</TableHead>
                 <TableHead>Contents (expected)</TableHead>
-                <TableHead className="text-right">Expected value</TableHead>
-                <TableHead className="text-right">Container cost</TableHead>
-                <TableHead className="text-right">Profit</TableHead>
-                <TableHead className="text-right">Min sample</TableHead>
+                <TableHead align="right">Expected value</TableHead>
+                <TableHead align="right">Container cost</TableHead>
+                <TableHead align="right">Profit</TableHead>
+                <TableHead align="right">Min sample</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {page.rows.map((row) => (
                 <TableRow key={row.containerItemId}>
-                  <TableCell className={stickyNameCellClassName}>
+                  <TableCell sticky column="name">
                     <ItemLink
                       id={row.containerItemId}
                       name={row.name}
@@ -177,7 +168,7 @@ export default async function BagsPage({
                       {row.stale ? " · stale yields" : ""}
                     </p>
                   </TableCell>
-                  <TableCell className={listCellClassName}>
+                  <TableCell column="list">
                     <DropsDetails drops={row.drops} />
                     {row.missingYieldContents > 0 && (
                       <Badge variant="warning" className="mt-1">
@@ -193,16 +184,16 @@ export default async function BagsPage({
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.expectedValue} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.containerCost} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <ProfitMoney copper={row.profit} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(row.minSampleSize)}
                   </TableCell>
                 </TableRow>

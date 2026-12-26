@@ -20,7 +20,7 @@ import { FreshnessLine } from "@/components/freshness";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
 import { StatTile, StatTileGrid } from "@/components/stat-tile";
-import { NoteCallout, nameCellClassName } from "@/components/tool-ui";
+import { NoteCallout } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -351,14 +351,14 @@ export function CraftBuilder({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Item</TableHead>
-                    <TableHead className="text-right">Quantity</TableHead>
-                    <TableHead className="text-right">Remove</TableHead>
+                    <TableHead align="right">Quantity</TableHead>
+                    <TableHead align="right">Remove</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {entries.map((entry) => (
                     <TableRow key={entry.itemId}>
-                      <TableCell className={nameCellClassName}>
+                      <TableCell column="name">
                         <ItemLink
                           id={entry.itemId}
                           name={entry.name}
@@ -366,7 +366,7 @@ export function CraftBuilder({
                           rarity={entry.rarity}
                         />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">
                         <Input
                           type="number"
                           min={1}
@@ -382,7 +382,7 @@ export function CraftBuilder({
                           className="ml-auto w-28 text-right"
                         />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">
                         <Button
                           type="button"
                           size="sm"
@@ -545,15 +545,15 @@ export function CraftBuilder({
               <TableHeader>
                 <TableRow>
                   <TableHead>Target</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
+                  <TableHead align="right">Qty</TableHead>
                   <TableHead>Cheapest route</TableHead>
-                  <TableHead className="text-right">Total cost</TableHead>
+                  <TableHead align="right">Total cost</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {result.result.targets.map((target) => (
                   <TableRow key={target.itemId}>
-                    <TableCell className={nameCellClassName}>
+                    <TableCell column="name">
                       {target.name ? (
                         <ItemLink
                           id={target.itemId}
@@ -572,13 +572,13 @@ export function CraftBuilder({
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell align="right">
                       {formatCount(target.quantity)}
                     </TableCell>
                     <TableCell className="capitalize text-muted-foreground">
                       {target.method ?? "—"}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell align="right">
                       <Money copper={target.totalCost} />
                     </TableCell>
                   </TableRow>
@@ -598,15 +598,15 @@ export function CraftBuilder({
                   <TableHeader>
                     <TableRow>
                       <TableHead>Item</TableHead>
-                      <TableHead className="text-right">Quantity</TableHead>
-                      <TableHead className="text-right">Unit price</TableHead>
-                      <TableHead className="text-right">Total</TableHead>
+                      <TableHead align="right">Quantity</TableHead>
+                      <TableHead align="right">Unit price</TableHead>
+                      <TableHead align="right">Total</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {result.result.shoppingList.map((entry) => (
                       <TableRow key={entry.itemId}>
-                        <TableCell className={nameCellClassName}>
+                        <TableCell column="name">
                           {entry.name ? (
                             <ItemLink
                               id={entry.itemId}
@@ -618,13 +618,13 @@ export function CraftBuilder({
                             <span>Item {entry.itemId}</span>
                           )}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell align="right">
                           {formatCount(entry.quantity)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell align="right">
                           <Money copper={entry.unitPrice} />
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell align="right">
                           <Money copper={entry.totalCost} />
                         </TableCell>
                       </TableRow>

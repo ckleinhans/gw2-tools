@@ -31,7 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { PageTitle, nameCellClassName } from "@/components/tool-ui";
+import { PageTitle } from "@/components/tool-ui";
 import {
   formatAge,
   formatCount,
@@ -188,15 +188,15 @@ function BreakdownSection({ item }: { item: ItemDetail }) {
             <TableHeader>
               <TableRow>
                 <TableHead>Ingredient</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
+                <TableHead align="right">Qty</TableHead>
                 <TableHead>Via</TableHead>
-                <TableHead className="text-right">Cost</TableHead>
+                <TableHead align="right">Cost</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {breakdown.ingredients.map((ingredient) => (
                 <TableRow key={ingredient.itemId}>
-                  <TableCell className={nameCellClassName}>
+                  <TableCell column="name">
                     <ItemLink
                       id={ingredient.itemId}
                       name={ingredient.name ?? `Item ${ingredient.itemId}`}
@@ -204,14 +204,12 @@ function BreakdownSection({ item }: { item: ItemDetail }) {
                       rarity={ingredient.rarity}
                     />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {ingredient.quantity}
-                  </TableCell>
+                  <TableCell align="right">{ingredient.quantity}</TableCell>
                   <TableCell>
                     {methodLabel(ingredient.method)}
                     {ingredient.vendorName ? ` (${ingredient.vendorName})` : ""}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={ingredient.totalCostCopper} />
                   </TableCell>
                 </TableRow>
@@ -242,7 +240,7 @@ function BreakdownSection({ item }: { item: ItemDetail }) {
               <TableHeader>
                 <TableRow>
                   <TableHead>Method</TableHead>
-                  <TableHead className="text-right">Unit cost</TableHead>
+                  <TableHead align="right">Unit cost</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -255,7 +253,7 @@ function BreakdownSection({ item }: { item: ItemDetail }) {
                         : ""}
                       {alternative.reason ? ` — ${alternative.reason}` : ""}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell align="right">
                       <Money copper={alternative.unitCostCopper} />
                     </TableCell>
                   </TableRow>
@@ -534,15 +532,15 @@ export default async function ItemPage({
               <TableHeader>
                 <TableRow>
                   <TableHead>Vendor</TableHead>
-                  <TableHead className="text-right">Cost</TableHead>
-                  <TableHead className="text-right">Quantity</TableHead>
+                  <TableHead align="right">Cost</TableHead>
+                  <TableHead align="right">Quantity</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {vendorOffers.map((offer) => (
                   <TableRow key={offer.id}>
                     <TableCell>{offer.vendorName ?? "Vendor"}</TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell align="right">
                       <span className="inline-flex items-center gap-1.5">
                         {formatCount(offer.costAmount)}
                         <CurrencyLabel
@@ -551,9 +549,7 @@ export default async function ItemPage({
                         />
                       </span>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {offer.quantity}
-                    </TableCell>
+                    <TableCell align="right">{offer.quantity}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

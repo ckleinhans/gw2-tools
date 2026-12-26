@@ -128,8 +128,8 @@ export default async function DailyCraftingPage() {
               <TableHead>Daily craft</TableHead>
               <TableHead>Today</TableHead>
               <TableHead>Recipe</TableHead>
-              <TableHead className="text-right">Cost to craft</TableHead>
-              <TableHead className="text-right">Buy instead</TableHead>
+              <TableHead align="right">Cost to craft</TableHead>
+              <TableHead align="right">Buy instead</TableHead>
               <TableHead>Craft or buy?</TableHead>
               <TableHead>Goes into</TableHead>
             </TableRow>

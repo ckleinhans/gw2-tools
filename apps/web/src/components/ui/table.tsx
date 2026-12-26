@@ -77,12 +77,67 @@ export function TableRow({
   );
 }
 
+/**
+ * Sticky column config: declare pinning in table config, not styling
+ * classes per implementation. `sticky` pins the first column;
+ * offset pins a second column after a narrow first (rank + item);
+ * narrow exempts the column from the 50vw cap; width fixes its size.
+ * The cap itself lives in globals.css keyed on data-table-fits, so
+ * it only applies when the table actually scrolls horizontally.
+ */
+export type StickyColumnConfig = {
+  offset?: string;
+  narrow?: boolean;
+  width?: string;
+};
+
+/** Name/list column sizing: minimums keep names readable under auto
+ * layout; globals.css caps them only on horizontally scrolling
+ * tables. Fixed-layout tables use truncate instead. */
+export type TableColumnKind = "name" | "list" | "truncate";
+
+function stickyColumnProps(
+  sticky: boolean | StickyColumnConfig | undefined,
+  column: TableColumnKind | undefined,
+  head: boolean,
+) {
+  const config = sticky === true ? {} : sticky || undefined;
+  return {
+    className: cn(
+      column === "name" && "table-name-cell min-w-40 sm:min-w-56",
+      column === "list" && "table-list-cell min-w-36 sm:min-w-48",
+      column === "truncate" && "max-w-0",
+      config &&
+        (config.offset
+          ? "pinned-second sticky bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]"
+          : "pinned-first sticky bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]"),
+      config?.narrow && "pinned-narrow",
+      config && (head ? "z-30" : "z-10"),
+    ),
+    style: config
+      ? { left: config.offset ?? 0, width: config.width }
+      : undefined,
+  };
+}
+
+type StickyProps = {
+  sticky?: boolean | StickyColumnConfig | undefined;
+  column?: TableColumnKind | undefined;
+  align?: "left" | "right" | undefined;
+};
+
 export function TableHead({
   className,
+  sticky,
+  column,
+  align,
+  style,
   ...props
-}: ThHTMLAttributes<HTMLTableCellElement>) {
+}: ThHTMLAttributes<HTMLTableCellElement> & StickyProps) {
+  const stickyProps = stickyColumnProps(sticky, column, true);
   return (
     <th
+      style={{ ...stickyProps.style, ...style }}
       className={cn(
         // Solid bg, clipped to the padding box: transform-gpu on a
         // sticky table cell makes iOS Safari repaint it at stale
@@ -92,6 +147,8 @@ export function TableHead({
         // columns add their own edge shadow, which replaced the inset
         // one and left sticky headers with no line under them.
         "sticky top-[var(--site-header-height)] z-20 h-10 whitespace-nowrap border-b bg-card bg-clip-padding px-2 text-left align-middle font-medium text-muted-foreground sm:top-0 sm:h-9 sm:px-3",
+        stickyProps.className,
+        align === "right" && "text-right",
         className,
       )}
       {...props}
@@ -99,38 +156,24 @@ export function TableHead({
   );
 }
 
-/**
- * Pinned first column: sticks to the left while the rest scrolls
- * sideways. The width cap (half the viewport on phones) lives in
- * globals.css keyed on data-table-fits: it only applies when the
- * table actually scrolls horizontally. A table that fits keeps its
- * first column uncapped so names use the spare width instead of
- * truncating next to half-empty data columns. Pass a cap class to
- * override per table; add pinned-narrow for deliberately narrow
- * pinned columns (e.g. a rank number).
- */
-export function pinnedFirstCellClassName(capClassName = "") {
-  return cn(
-    "pinned-first sticky left-0 z-10 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
-    capClassName,
-  );
-}
-
-/** Header counterpart: above the pinned cells, below the site header. */
-export function pinnedFirstHeadClassName(capClassName = "") {
-  return cn(
-    "pinned-first left-0 z-30 bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
-    capClassName,
-  );
-}
-
 export function TableCell({
   className,
+  sticky,
+  column,
+  align,
+  style,
   ...props
-}: TdHTMLAttributes<HTMLTableCellElement>) {
+}: TdHTMLAttributes<HTMLTableCellElement> & StickyProps) {
+  const stickyProps = stickyColumnProps(sticky, column, false);
   return (
     <td
-      className={cn("border-b px-2 py-2 align-middle sm:px-3", className)}
+      style={{ ...stickyProps.style, ...style }}
+      className={cn(
+        "border-b px-2 py-2 align-middle sm:px-3",
+        stickyProps.className,
+        align === "right" && "text-right",
+        className,
+      )}
       {...props}
     />
   );
@@ -298,9 +341,11 @@ export function SortableTableHead({
   onToggle,
   align = "left",
   sortable = true,
+  sticky,
+  column,
   className,
   buttonClassName,
-}: {
+}: StickyProps & {
   children: ReactNode;
   sorted?: SortDirection | undefined;
   onToggle?: MouseEventHandler<HTMLButtonElement> | undefined;
@@ -311,13 +356,19 @@ export function SortableTableHead({
 }) {
   if (!sortable) {
     return (
-      <TableHead className={cn(align === "right" && "text-right", className)}>
+      <TableHead
+        sticky={sticky}
+        column={column}
+        className={cn(align === "right" && "text-right", className)}
+      >
         {children}
       </TableHead>
     );
   }
   return (
     <TableHead
+      sticky={sticky}
+      column={column}
       aria-sort={
         sorted === "asc"
           ? "ascending"

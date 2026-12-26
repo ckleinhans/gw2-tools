@@ -10,13 +10,7 @@ import {
 } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money, ProfitMoney } from "@/components/money";
-import {
-  NoteCallout,
-  PercentCell,
-  ToolHeader,
-  stickyFirstHeadClassName,
-  stickyNameCellClassName,
-} from "@/components/tool-ui";
+import { NoteCallout, PercentCell, ToolHeader } from "@/components/tool-ui";
 import {
   DataTable,
   TableBody,
@@ -259,21 +253,21 @@ export default async function DeltaPage({
           >
             <TableHeader>
               <TableRow>
-                <TableHead className={stickyFirstHeadClassName}>Item</TableHead>
-                <TableHead className="text-right">Sell now</TableHead>
-                <TableHead className="text-right">Supply</TableHead>
-                <TableHead className="text-right">Demand</TableHead>
-                <TableHead className="text-right">Reference</TableHead>
-                <TableHead className="text-right">Reference age</TableHead>
-                <TableHead className="text-right">Change</TableHead>
-                <TableHead className="text-right">% change</TableHead>
-                <TableHead className="text-right">Combo</TableHead>
+                <TableHead sticky>Item</TableHead>
+                <TableHead align="right">Sell now</TableHead>
+                <TableHead align="right">Supply</TableHead>
+                <TableHead align="right">Demand</TableHead>
+                <TableHead align="right">Reference</TableHead>
+                <TableHead align="right">Reference age</TableHead>
+                <TableHead align="right">Change</TableHead>
+                <TableHead align="right">% change</TableHead>
+                <TableHead align="right">Combo</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {page.rows.map((row) => (
                 <TableRow key={row.itemId}>
-                  <TableCell className={stickyNameCellClassName}>
+                  <TableCell sticky column="name">
                     <ItemLink
                       id={row.itemId}
                       name={row.name}
@@ -281,19 +275,19 @@ export default async function DeltaPage({
                       rarity={row.rarity}
                     />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.currentSellPrice} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(row.sellQuantity)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(row.buyQuantity)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.referenceSellPrice} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <time
                       dateTime={row.referenceAt}
                       title={formatDateTime(row.referenceAt)}
@@ -302,15 +296,13 @@ export default async function DeltaPage({
                       {formatAge(row.referenceAt)}
                     </time>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <ProfitMoney copper={row.absolute} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <PercentCell value={row.percent} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {row.combo.toFixed(1)}
-                  </TableCell>
+                  <TableCell align="right">{row.combo.toFixed(1)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

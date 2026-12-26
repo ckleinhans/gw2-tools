@@ -9,9 +9,6 @@ import {
   PercentCell,
   SectionHeading,
   ToolHeader,
-  nameCellClassName,
-  stickyFirstCellClassName,
-  stickyFirstHeadClassName,
 } from "@/components/tool-ui";
 import {
   Card,
@@ -167,26 +164,22 @@ export default async function ExchangePage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className={stickyFirstHeadClassName}>
-                    Currency
-                  </TableHead>
-                  <TableHead className="text-right">Value / unit</TableHead>
-                  <TableHead className="text-right">Value / 1,000</TableHead>
+                  <TableHead sticky>Currency</TableHead>
+                  <TableHead align="right">Value / unit</TableHead>
+                  <TableHead align="right">Value / 1,000</TableHead>
                   <TableHead>Best route</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.currencies.map((row) => (
                   <TableRow key={row.currencyId}>
-                    <TableCell
-                      className={`font-medium ${stickyFirstCellClassName}`}
-                    >
+                    <TableCell sticky className="font-medium">
                       <CurrencyLabel name={row.name} icon={row.icon} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell align="right">
                       {copperPerUnit(row.copperPerUnit)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell align="right">
                       {row.copperPerUnit === null ? (
                         <span className="text-muted-foreground">—</span>
                       ) : (
@@ -231,19 +224,17 @@ export default async function ExchangePage() {
             <Table className="min-w-[44rem]">
               <TableHeader>
                 <TableRow>
-                  <TableHead className={stickyFirstHeadClassName}>
-                    Currency
-                  </TableHead>
+                  <TableHead sticky>Currency</TableHead>
                   <TableHead>Vendor</TableHead>
                   <TableHead>Receive</TableHead>
-                  <TableHead className="text-right">Cost</TableHead>
-                  <TableHead className="text-right">Value / currency</TableHead>
+                  <TableHead align="right">Cost</TableHead>
+                  <TableHead align="right">Value / currency</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.vendorRoutes.map((row, index) => (
                   <TableRow key={`${row.currencyId}-${row.itemId}-${index}`}>
-                    <TableCell className={stickyFirstCellClassName}>
+                    <TableCell sticky>
                       <CurrencyLabel
                         name={row.currencyName ?? row.currencyId}
                         icon={row.currencyIcon}
@@ -252,7 +243,7 @@ export default async function ExchangePage() {
                     <TableCell className="text-muted-foreground">
                       {row.vendorName ?? "—"}
                     </TableCell>
-                    <TableCell className={nameCellClassName}>
+                    <TableCell column="name">
                       <ItemLink
                         id={row.itemId}
                         name={row.itemName}
@@ -266,10 +257,10 @@ export default async function ExchangePage() {
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell align="right">
                       {formatCount(row.costAmount)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell align="right">
                       {copperPerUnit(row.copperPerUnit)}
                     </TableCell>
                   </TableRow>

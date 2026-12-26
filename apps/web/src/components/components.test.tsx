@@ -22,13 +22,7 @@ import {
   TextField,
   selectClassName,
 } from "@/components/filter-form";
-import {
-  PageHeader,
-  SectionHeading,
-  ToolHeader,
-  listCellClassName,
-  nameCellClassName,
-} from "@/components/tool-ui";
+import { PageHeader, SectionHeading, ToolHeader } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -249,17 +243,25 @@ describe("name column + intro width (screenshot regressions)", () => {
   it("gives name and list cells a real minimum width, never max-w-0", () => {
     // max-w-0 on an auto-layout table cell lets the column shrink to
     // the icon plus one character; the minimum is the actual fix.
-    expect(nameCellClassName).toContain("sm:min-w-56");
-    expect(nameCellClassName).not.toContain("max-w-0");
-    expect(listCellClassName).toContain("sm:min-w-48");
-    expect(listCellClassName).not.toContain("max-w-0");
+    const html = renderToString(
+      <table>
+        <tbody>
+          <tr>
+            <TableCell sticky column="name">
+              Iron Ingot
+            </TableCell>
+            <TableCell column="list">Drops</TableCell>
+          </tr>
+        </tbody>
+      </table>,
+    );
+    expect(html).toContain("table-name-cell min-w-40 sm:min-w-56");
+    expect(html).toContain("table-list-cell min-w-36 sm:min-w-48");
+    expect(html).toContain("pinned-first sticky");
     // No unconditional cap: globals.css caps these only when their
     // table scrolls sideways (data-table-fits="false"), so fitting
     // tables keep the first column uncapped.
-    expect(nameCellClassName).toContain("table-name-cell");
-    expect(nameCellClassName).not.toContain("50vw");
-    expect(listCellClassName).toContain("table-list-cell");
-    expect(listCellClassName).not.toContain("50vw");
+    expect(html).not.toContain("50vw");
   });
 
   it("renders the tool intro at full content width", () => {
@@ -436,8 +438,9 @@ describe("mobile-friendly layout", () => {
         ]}
       />,
     );
-    expect(html).toContain("sticky left-0");
-    expect(html).toContain("sticky left-10");
+    expect(html).toContain("pinned-first sticky");
+    expect(html).toContain("pinned-second sticky");
+    expect(html).toContain("left:2.5rem");
     // Header separator is a border on every th, sticky ones included:
     // an inset shadow was overridden by the pinned column's edge shadow.
     const heads = html.match(/<th[\s>][^>]*class="([^"]*)"/g) ?? [];

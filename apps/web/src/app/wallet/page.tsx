@@ -4,13 +4,7 @@ import Link from "next/link";
 import { EmptyState, WikiAttribution } from "@/components/empty-state";
 import { CurrencyLabel, ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import {
-  NoteCallout,
-  SectionHeading,
-  ToolHeader,
-  stickyFirstCellClassName,
-  stickyFirstHeadClassName,
-} from "@/components/tool-ui";
+import { NoteCallout, SectionHeading, ToolHeader } from "@/components/tool-ui";
 import {
   Table,
   TableBody,
@@ -198,11 +192,9 @@ export default async function CurrenciesPage() {
               <Table className="min-w-[52rem]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className={stickyFirstHeadClassName}>
-                      Currency
-                    </TableHead>
-                    <TableHead className="text-right">Value / unit</TableHead>
-                    <TableHead className="text-right">Value / 1,000</TableHead>
+                    <TableHead sticky>Currency</TableHead>
+                    <TableHead align="right">Value / unit</TableHead>
+                    <TableHead align="right">Value / 1,000</TableHead>
                     <TableHead>Best route to gold</TableHead>
                     <TableHead>Limit</TableHead>
                   </TableRow>
@@ -210,19 +202,17 @@ export default async function CurrenciesPage() {
                 <TableBody>
                   {data.currencies.map((row) => (
                     <TableRow key={row.currencyId}>
-                      <TableCell
-                        className={`font-medium ${stickyFirstCellClassName}`}
-                      >
+                      <TableCell sticky className="font-medium">
                         <CurrencyLabel
                           name={row.name}
                           icon={row.icon}
                           iconSize={24}
                         />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">
                         {copperPerUnit(row.copperPerUnit)}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">
                         {row.copperPerUnit === null ? (
                           <span className="text-muted-foreground">—</span>
                         ) : (

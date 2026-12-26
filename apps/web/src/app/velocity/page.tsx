@@ -10,13 +10,7 @@ import {
 } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money } from "@/components/money";
-import {
-  NoteCallout,
-  PercentCell,
-  ToolHeader,
-  stickyFirstCellClassName,
-  stickyFirstHeadClassName,
-} from "@/components/tool-ui";
+import { NoteCallout, PercentCell, ToolHeader } from "@/components/tool-ui";
 import {
   DataTable,
   TableBody,
@@ -252,23 +246,23 @@ export default async function VelocityPageRoute({
           >
             <TableHeader>
               <TableRow>
-                <TableHead className={stickyFirstHeadClassName}>Item</TableHead>
-                <TableHead className="text-right">Sold/day est.</TableHead>
-                <TableHead className="text-right">Bought/day est.</TableHead>
-                <TableHead className="text-right">Total/day est.</TableHead>
-                <TableHead className="text-right">Supply</TableHead>
-                <TableHead className="text-right">Demand</TableHead>
-                <TableHead className="text-right">Days of supply</TableHead>
-                <TableHead className="text-right">Buy order</TableHead>
-                <TableHead className="text-right">Sell list</TableHead>
-                <TableHead className="text-right">Spread</TableHead>
-                <TableHead className="text-right">Confidence</TableHead>
+                <TableHead sticky>Item</TableHead>
+                <TableHead align="right">Sold/day est.</TableHead>
+                <TableHead align="right">Bought/day est.</TableHead>
+                <TableHead align="right">Total/day est.</TableHead>
+                <TableHead align="right">Supply</TableHead>
+                <TableHead align="right">Demand</TableHead>
+                <TableHead align="right">Days of supply</TableHead>
+                <TableHead align="right">Buy order</TableHead>
+                <TableHead align="right">Sell list</TableHead>
+                <TableHead align="right">Spread</TableHead>
+                <TableHead align="right">Confidence</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {page.rows.map((row) => (
                 <TableRow key={row.itemId}>
-                  <TableCell className={stickyFirstCellClassName}>
+                  <TableCell sticky>
                     <ItemLink
                       id={row.itemId}
                       name={row.name}
@@ -276,35 +270,31 @@ export default async function VelocityPageRoute({
                       rarity={row.rarity}
                     />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatRate(row.soldPerDay)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatRate(row.boughtPerDay)}
                   </TableCell>
                   <TableCell className="text-right font-medium tabular-nums">
                     {formatRate(row.totalPerDay)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCount(row.supply)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCount(row.demand)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">{formatCount(row.supply)}</TableCell>
+                  <TableCell align="right">{formatCount(row.demand)}</TableCell>
+                  <TableCell align="right">
                     {row.daysOfSupply === null
                       ? "—"
                       : row.daysOfSupply >= 100
                         ? formatCount(Math.round(row.daysOfSupply))
                         : row.daysOfSupply.toFixed(1)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.buyPrice} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.sellPrice} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.spread} />{" "}
                     <PercentCell value={row.spreadFraction} fraction />
                   </TableCell>

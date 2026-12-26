@@ -15,9 +15,6 @@ import {
   IngredientsList,
   SectionHeading,
   ToolHeader,
-  listCellClassName,
-  stickyFirstHeadClassName,
-  stickyNameCellClassName,
 } from "@/components/tool-ui";
 import {
   Card,
@@ -166,19 +163,17 @@ export default async function ForgePage({
             >
               <TableHeader>
                 <TableRow>
-                  <TableHead className={stickyFirstHeadClassName}>
-                    Output
-                  </TableHead>
+                  <TableHead sticky>Output</TableHead>
                   <TableHead>Ingredients (per batch)</TableHead>
-                  <TableHead className="text-right">Batch cost</TableHead>
-                  <TableHead className="text-right">Sell value</TableHead>
-                  <TableHead className="text-right">Profit / batch</TableHead>
+                  <TableHead align="right">Batch cost</TableHead>
+                  <TableHead align="right">Sell value</TableHead>
+                  <TableHead align="right">Profit / batch</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {page.rows.map((row) => (
                   <TableRow key={row.forgeRecipeId}>
-                    <TableCell className={stickyNameCellClassName}>
+                    <TableCell sticky column="name">
                       <div className="flex flex-wrap items-center gap-2">
                         <ItemLink
                           id={row.outputItemId}
@@ -202,16 +197,16 @@ export default async function ForgePage({
                         </p>
                       )}
                     </TableCell>
-                    <TableCell className={listCellClassName}>
+                    <TableCell column="list">
                       <IngredientsList ingredients={row.ingredients} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell align="right">
                       <Money copper={row.batchCost} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell align="right">
                       <Money copper={row.batchSellValue} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell align="right">
                       <ProfitMoney copper={row.profit} />
                     </TableCell>
                   </TableRow>
