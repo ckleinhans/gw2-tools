@@ -6,6 +6,7 @@ import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import type { Db } from "@gw2-tools/db";
 import * as schema from "@gw2-tools/db";
 import type {
+  Gw2Currency,
   Gw2Exchange,
   Gw2Item,
   Gw2Price,
@@ -84,6 +85,20 @@ export function fakeRecipe(
   } as Gw2Recipe;
 }
 
+export function fakeCurrency(
+  id: number,
+  name: string,
+  icon?: string,
+): Gw2Currency {
+  return {
+    id,
+    name,
+    description: "",
+    order: id,
+    ...(icon !== undefined ? { icon } : {}),
+  } as Gw2Currency;
+}
+
 export function fakePrice(
   id: number,
   buys: { quantity: number; unit_price: number },
@@ -102,6 +117,8 @@ export function fakeApi(overrides: Partial<Gw2ApiLike> = {}): Gw2ApiLike {
     recipes: bulk<Gw2Recipe>([]),
     priceIds: async () => [],
     prices: bulk<Gw2Price>([]),
+    currencyIds: async () => [],
+    currencies: bulk<Gw2Currency>([]),
     coinsToGems: async (): Promise<Gw2Exchange> => ({
       coins_per_gem: 300,
       quantity: 3333,

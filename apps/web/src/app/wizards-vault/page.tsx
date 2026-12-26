@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   title: "Wizard's Vault value",
   description:
     "What to buy first with Astral Acclaim: every Wizard's Vault reward " +
-    "ranked by Trading Post value per acclaim (unofficial).",
+    "ranked by gold per 100 acclaim (unofficial).",
 };
 export const revalidate = 60;
 
@@ -55,16 +55,35 @@ const EMPTY_VAULT: WizardsVaultData = {
   fetchedAt: new Date(0).toISOString(),
 };
 
-function copperPerAcclaim(row: WizardsVaultRow) {
-  if (row.copperPerAcclaim === null) {
+const SOURCE_LABELS: Record<
+  NonNullable<WizardsVaultRow["valueSource"]>,
+  string
+> = {
+  "trading-post": "Trading Post",
+  "face-value": "Face value",
+  currency: "Currency",
+  "gem-store": "Gem Store",
+};
+
+function goldPer100(row: WizardsVaultRow) {
+  if (row.goldPer100Acclaim === null) {
     return <span className="text-muted-foreground">unpriced</span>;
   }
-  if (row.copperPerAcclaim < 100) {
-    return (
-      <span className="tabular-nums">{row.copperPerAcclaim.toFixed(1)}c</span>
-    );
-  }
-  return <Money copper={Math.round(row.copperPerAcclaim)} />;
+  const digits = row.goldPer100Acclaim < 0.1 ? 3 : 2;
+  return (
+    <span className="tabular-nums">
+      {row.goldPer100Acclaim.toFixed(digits)}g
+    </span>
+  );
+}
+
+function sourceBadge(row: WizardsVaultRow) {
+  if (row.valueSource === null) return null;
+  return (
+    <Badge variant="outline" nowrap>
+      {SOURCE_LABELS[row.valueSource]}
+    </Badge>
+  );
 }
 
 export default async function WizardsVaultPage() {
@@ -81,12 +100,7 @@ export default async function WizardsVaultPage() {
     <div className="flex flex-col gap-6">
       <ToolHeader
         title="Wizard's Vault value"
-        description={
-          <>
-            Season rewards ranked by gold per Astral Acclaim if sold on the
-            Trading Post.
-          </>
-        }
+        description={<>Season rewards ranked by gold per 100 Astral Acclaim.</>}
         freshness={freshness}
       />
 
@@ -110,9 +124,9 @@ export default async function WizardsVaultPage() {
                     .{" "}
                   </>
                 )}
-                Ranked by net Trading Post value per Astral Acclaim: list the
-                reward undercutting the lowest seller by 1c, subtract Trading
-                Post fees, divide by the acclaim cost.
+                Trading Post rows are net of fees (list undercutting the lowest
+                seller by 1c). Account-bound rows use face value, the laurel
+                rate, or their Gem Store price in gold.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
@@ -151,19 +165,18 @@ export default async function WizardsVaultPage() {
                       </span>
                       <span className="text-muted-foreground">
                         for {formatCount(row.cost)} acclaim — about{" "}
-                        {copperPerAcclaim(row)} back per acclaim (
-                        <Money copper={row.netValue} /> net if you sell it)
+                        {goldPer100(row)} per 100 acclaim (
+                        <Money copper={Math.round(row.netValue ?? 0)} /> value)
                       </span>
+                      {sourceBadge(row)}
                     </li>
                   ))}
                 </ol>
               )}
               <p className="text-sm text-muted-foreground">
-                Work down the table as you spend. When a reward you like is
-                account-bound and shows as unpriced, judge it by whether you
-                will use it, not by this ranking — a legendary starter kit you
-                will actually craft with beats a slightly better gold rate every
-                time.
+                Work down the table as you spend. Unpriced rewards (skins,
+                starter kits, gear) are judged by whether you will use them, not
+                by this ranking.
               </p>
             </CardContent>
           </Card>
@@ -178,9 +191,9 @@ export default async function WizardsVaultPage() {
             {!data.pricesAvailable && (
               <NoteCallout title="Prices unavailable">
                 <p>
-                  Trading Post prices could not be read, so every reward is
-                  shown unpriced and unranked. The list itself is current; only
-                  the gold math is missing.
+                  Prices could not be read, so only face-value rewards are
+                  ranked. The list itself is current; only the gold math is
+                  missing.
                 </p>
               </NoteCallout>
             )}
@@ -199,9 +212,9 @@ export default async function WizardsVaultPage() {
                     <TableHead>Shelf</TableHead>
                     <TableHead className="text-right">Acclaim cost</TableHead>
                     <TableHead className="text-right">TP sell / unit</TableHead>
-                    <TableHead className="text-right">Net if sold</TableHead>
+                    <TableHead className="text-right">Value</TableHead>
                     <TableHead className="text-right">
-                      Copper / acclaim
+                      Gold / 100 acclaim
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -239,10 +252,24 @@ export default async function WizardsVaultPage() {
                         <Money copper={row.unitSellPrice} />
                       </TableCell>
                       <TableCell className="text-right">
-                        <Money copper={row.netValue} />
+                        <span className="flex flex-col items-end gap-1">
+                          <Money
+                            copper={
+                              row.netValue === null
+                                ? null
+                                : Math.round(row.netValue)
+                            }
+                          />
+                          {row.valueDetail && (
+                            <span className="text-xs text-muted-foreground">
+                              {row.valueDetail}
+                            </span>
+                          )}
+                          {sourceBadge(row)}
+                        </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        {copperPerAcclaim(row)}
+                        {goldPer100(row)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -254,11 +281,9 @@ export default async function WizardsVaultPage() {
                 {unpricedCount > 0 && (
                   <p>
                     {unpricedCount} reward
-                    {unpricedCount === 1 ? " is" : "s are"} unpriced:
-                    account-bound items, skins, and things valued by their
-                    contents (like bags of coins) have no Trading Post price to
-                    rank by. Unpriced does not mean worthless — it means this
-                    page cannot put a gold number on it.
+                    {unpricedCount === 1 ? " is" : "s are"} unpriced: skins,
+                    starter kits, and gear have no honest gold value. Unpriced
+                    does not mean worthless.
                   </p>
                 )}
                 <p>
@@ -269,12 +294,11 @@ export default async function WizardsVaultPage() {
                   remaining rate.
                 </p>
                 <p>
-                  Prices move. The ranking assumes you list at the current
-                  lowest sell price minus 1c and the sale completes; a thin
-                  market or a price drop before it sells will return less.
-                  Astral Acclaim also has a wallet cap, so spending down before
-                  you claim more objective rewards beats letting acclaim go to
-                  waste.
+                  Gem Store value is replacement cost: those items cannot be
+                  sold back, so the gold is only real if you would have bought
+                  them with gems. Prices and laurel/gem rates move, and a
+                  Trading Post sale still has to complete. Astral Acclaim has a
+                  wallet cap, so spend down before claiming more.
                 </p>
               </div>
             </NoteCallout>

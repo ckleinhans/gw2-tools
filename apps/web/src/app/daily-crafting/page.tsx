@@ -129,7 +129,7 @@ export default async function DailyCraftingPage() {
               <TableHead>Today</TableHead>
               <TableHead>Recipe</TableHead>
               <TableHead className="text-right">Cost to craft</TableHead>
-              <TableHead className="text-right">Buy instead</TableHead>
+              <TableHead className="text-right">Opportunity cost</TableHead>
               <TableHead>Craft or buy?</TableHead>
               <TableHead>Goes into</TableHead>
             </TableRow>
@@ -160,12 +160,13 @@ export default async function DailyCraftingPage() {
           </p>
           <p>
             The daily items themselves are account-bound, so you cannot buy one
-            from another player to skip the wait. What you can buy is the
-            finished material they feed into, like a Deldrimor Steel Ingot or a
-            Bolt of Damask. That is the real trade: craft a little every day and
-            pay ingredient prices, or skip the routine and pay the market price
-            when you need the material. The &ldquo;goes into&rdquo; column shows
-            what that finished material sells for.
+            from another player to skip the wait — hence the dash for
+            opportunity cost. What you can buy is the finished material they
+            feed into, like a Deldrimor Steel Ingot or a Bolt of Damask. That is
+            the real trade: craft a little every day and pay ingredient prices,
+            or skip the routine and pay the market price when you need the
+            material. The &ldquo;goes into&rdquo; column shows what that
+            finished material sells for.
           </p>
           <p>
             Charged quartz is the odd one out. It is not made at a crafting
@@ -246,10 +247,10 @@ function DailyCraftingTableRow({ row }: { row: DailyCraftingRow }) {
         <Money copper={row.costToCraft} />
       </TableCell>
       <TableCell className="text-right align-top">
-        {row.directBuy === null && row.item && !row.item.tradable ? (
-          <span className="text-muted-foreground">Account-bound</span>
+        {row.economics.accountBound ? (
+          <span className="text-muted-foreground">—</span>
         ) : (
-          <Money copper={row.directBuy} />
+          <Money copper={row.economics.opportunityCostCopper} />
         )}
       </TableCell>
       <TableCell className="min-w-48 align-top">
@@ -273,7 +274,7 @@ function DailyCraftingTableRow({ row }: { row: DailyCraftingRow }) {
               rarity={row.usedFor.rarity}
             />
             <span className="text-xs text-muted-foreground">
-              Sells for <Money copper={row.usedFor.sellPrice} />
+              Sells for <Money copper={row.economics.profitCopper} />
             </span>
           </div>
         ) : (

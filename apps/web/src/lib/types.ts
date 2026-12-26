@@ -227,6 +227,25 @@ export interface VendorOffer {
   source: string;
 }
 
+export interface AcquisitionSource {
+  itemId: number;
+  name: string;
+  icon: string | null;
+  rarity: string | null;
+  /** Container chance label (Chance/Choice/Guaranteed/Unknown). */
+  chance: string | null;
+  quantityMin: number | null;
+  quantityMax: number | null;
+  /** Salvage yield per item, when this is a salvage source. */
+  averageCount: number | null;
+  source: string;
+}
+
+export interface ItemAcquisition {
+  containedIn: AcquisitionSource[];
+  salvagedFrom: AcquisitionSource[];
+}
+
 export interface ForgeRecipe {
   id: number;
   outputCount: number;

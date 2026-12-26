@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   craftVsBuy,
+  dailyCraftingEconomics,
   dailyCraftingItemName,
   dailyCraftingLabel,
   FALLBACK_DAILY_CRAFTING_IDS,
@@ -175,5 +176,43 @@ describe("craftVsBuy", () => {
     expect(
       craftVsBuy({ costToCraft: 800, directBuy: null, tradable: null }).kind,
     ).toBe("unknown");
+  });
+});
+
+describe("dailyCraftingEconomics", () => {
+  it("dashes opportunity cost for account-bound, keeps profit as sell value", () => {
+    expect(
+      dailyCraftingEconomics({
+        tradable: false,
+        directBuy: 999,
+        sellValue: 20_000,
+      }),
+    ).toEqual({
+      accountBound: true,
+      opportunityCostCopper: null,
+      profitCopper: 20_000,
+    });
+  });
+
+  it("prices opportunity cost when the item can be purchased", () => {
+    expect(
+      dailyCraftingEconomics({
+        tradable: true,
+        directBuy: 1_000,
+        sellValue: 900,
+      }),
+    ).toEqual({
+      accountBound: false,
+      opportunityCostCopper: 1_000,
+      profitCopper: 900,
+    });
+    // Unknown tradability is not labelled bound.
+    expect(
+      dailyCraftingEconomics({
+        tradable: null,
+        directBuy: null,
+        sellValue: null,
+      }).accountBound,
+    ).toBe(false);
   });
 });

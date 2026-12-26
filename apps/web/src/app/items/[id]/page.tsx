@@ -47,6 +47,7 @@ import { getDb } from "@/server/db";
 import {
   getForgeRecipes,
   getFreshness,
+  getItemAcquisition,
   getItemDetail,
   getItemRecipes,
   getVendorOffers,
@@ -305,21 +306,30 @@ export default async function ItemPage({
   const canonical = itemHref(item.id, item.name);
   if (`/items/${segment}` !== canonical) redirect(canonical);
 
-  const [recipes, vendorOffers, forgeRecipes, velocity] = await Promise.all([
-    safe("item-recipes", () => getItemRecipes(db, itemId), {
-      producing: [],
-      usedIn: [],
-      usedInTotal: 0,
-    }),
-    safe("vendor-offers", () => getVendorOffers(db, itemId), []),
-    safe("forge-recipes", () => getForgeRecipes(db, itemId), []),
-    safe("item-velocity", () => velocityForItem(db, itemId), null),
-  ]);
+  const [recipes, vendorOffers, forgeRecipes, acquisition, velocity] =
+    await Promise.all([
+      safe("item-recipes", () => getItemRecipes(db, itemId), {
+        producing: [],
+        usedIn: [],
+        usedInTotal: 0,
+      }),
+      safe("vendor-offers", () => getVendorOffers(db, itemId), []),
+      safe("forge-recipes", () => getForgeRecipes(db, itemId), []),
+      safe("item-acquisition", () => getItemAcquisition(db, itemId), {
+        containedIn: [],
+        salvagedFrom: [],
+      }),
+      safe("item-velocity", () => velocityForItem(db, itemId), null),
+    ]);
   const liq = liquidity(
     item.price?.sellQuantity ?? null,
     item.price?.buyQuantity ?? null,
   );
-  const hasWikiData = vendorOffers.length > 0 || forgeRecipes.length > 0;
+  const hasWikiData =
+    vendorOffers.length > 0 ||
+    forgeRecipes.length > 0 ||
+    acquisition.containedIn.length > 0 ||
+    acquisition.salvagedFrom.length > 0;
   const computed = item.computed;
 
   return (
@@ -611,6 +621,74 @@ export default async function ItemPage({
                 </li>
               ))}
             </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      {(acquisition.containedIn.length > 0 ||
+        acquisition.salvagedFrom.length > 0) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Acquisition</CardTitle>
+            <CardDescription>
+              Containers and salvage sources we track. Gathering, enemy drops,
+              and reward tracks are not covered yet.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {acquisition.containedIn.length > 0 && (
+              <div>
+                <h3 className="mb-1 text-sm font-semibold">Contained in</h3>
+                <ul className="flex flex-col divide-y">
+                  {acquisition.containedIn.map((source, index) => (
+                    <li
+                      key={`${source.itemId}-${index}`}
+                      className="flex flex-wrap items-center gap-2 py-2 text-sm"
+                    >
+                      <ItemLink
+                        id={source.itemId}
+                        name={source.name}
+                        icon={source.icon}
+                        rarity={source.rarity}
+                      />
+                      <span className="text-muted-foreground">
+                        {source.chance}
+                        {source.quantityMin !== null &&
+                          source.quantityMax !== null &&
+                          (source.quantityMin === source.quantityMax
+                            ? ` · ×${source.quantityMin}`
+                            : ` · ×${source.quantityMin}–${source.quantityMax}`)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {acquisition.salvagedFrom.length > 0 && (
+              <div>
+                <h3 className="mb-1 text-sm font-semibold">Salvaged from</h3>
+                <ul className="flex flex-col divide-y">
+                  {acquisition.salvagedFrom.map((source, index) => (
+                    <li
+                      key={`${source.itemId}-${index}`}
+                      className="flex flex-wrap items-center gap-2 py-2 text-sm"
+                    >
+                      <ItemLink
+                        id={source.itemId}
+                        name={source.name}
+                        icon={source.icon}
+                        rarity={source.rarity}
+                      />
+                      {source.averageCount !== null && (
+                        <span className="text-muted-foreground">
+                          ~{source.averageCount} per salvage
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

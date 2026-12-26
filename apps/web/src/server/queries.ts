@@ -1,6 +1,7 @@
 import {
   appState,
   computedCosts,
+  containerContents,
   currencies,
   forgeIngredients,
   forgeRecipes,
@@ -10,6 +11,7 @@ import {
   pricesCurrent,
   recipeIngredients,
   recipes,
+  salvageEntries,
   vendorOffers,
   type Db,
 } from "@gw2-tools/db";
@@ -22,6 +24,7 @@ import type {
   ForgeRecipe,
   Freshness,
   HistoryRange,
+  ItemAcquisition,
   ItemDetail,
   ItemRecipes,
   ItemSummary,
@@ -814,6 +817,88 @@ export async function getVendorOffers(
   return rows;
 }
 
+/**
+ * Acquisition sources already in the catalog: containers that can
+ * drop this item (`container_contents`, gw2treasures/wiki) and items
+ * it salvages from (`salvage_entries`). Gathering nodes, enemy drops,
+ * and reward tracks are not structured wiki data we sync, so they
+ * are absent here rather than guessed.
+ */
+export async function getItemAcquisition(
+  db: Db | null,
+  itemId: number,
+): Promise<ItemAcquisition> {
+  if (!db) return { containedIn: [], salvagedFrom: [] };
+  const [containerRows, salvageRows] = await Promise.all([
+    db
+      .select()
+      .from(containerContents)
+      .where(eq(containerContents.dropItemId, itemId))
+      .orderBy(asc(containerContents.containerItemId))
+      .limit(50),
+    db
+      .select()
+      .from(salvageEntries)
+      .where(eq(salvageEntries.resultItemId, itemId))
+      .orderBy(asc(salvageEntries.id))
+      .limit(50),
+  ]);
+  const sourceIds = [
+    ...new Set([
+      ...containerRows.map((row) => row.containerItemId),
+      ...salvageRows.flatMap((row) =>
+        row.itemId !== null ? [row.itemId] : [],
+      ),
+    ]),
+  ];
+  const itemRows =
+    sourceIds.length === 0
+      ? []
+      : await db
+          .select({
+            id: items.id,
+            name: items.name,
+            icon: items.icon,
+            rarity: items.rarity,
+          })
+          .from(items)
+          .where(inArray(items.id, sourceIds));
+  const byId = new Map(itemRows.map((row) => [row.id, row]));
+  const ref = (id: number) => {
+    const item = byId.get(id);
+    return {
+      itemId: id,
+      name: item?.name ?? `Item ${id}`,
+      icon: item?.icon ?? null,
+      rarity: item?.rarity ?? null,
+    };
+  };
+  return {
+    containedIn: containerRows.map((row) => ({
+      ...ref(row.containerItemId),
+      chance: row.chance,
+      quantityMin: row.quantityMin,
+      quantityMax: row.quantityMax,
+      averageCount: null,
+      source: row.source,
+    })),
+    salvagedFrom: salvageRows.flatMap((row) =>
+      row.itemId === null
+        ? []
+        : [
+            {
+              ...ref(row.itemId),
+              chance: null,
+              quantityMin: null,
+              quantityMax: null,
+              averageCount: row.averageCount,
+              source: row.source,
+            },
+          ],
+    ),
+  };
+}
+
 export async function getForgeRecipes(
   db: Db | null,
   itemId: number,
@@ -926,6 +1011,7 @@ export const JOB_STALENESS: readonly {
   // Daily safety schedules: a day plus slack.
   { name: "sync-items", staleAfterSeconds: 36 * 3600 },
   { name: "sync-recipes", staleAfterSeconds: 36 * 3600 },
+  { name: "sync-currencies", staleAfterSeconds: 36 * 3600 },
   { name: "downsample-history", staleAfterSeconds: 36 * 3600 },
   // Weekly schedule: 10 days.
   { name: "sync-wiki", staleAfterSeconds: 10 * 24 * 3600 },

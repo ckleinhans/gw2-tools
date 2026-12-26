@@ -194,5 +194,12 @@ describe("getDailyCrafting", () => {
       name: "Deldrimor Steel Ingot",
       sellPrice: 20000,
     });
+    // Account-bound: opportunity cost is a dash (null), profit still
+    // shows as the downstream sell value.
+    expect(mithrillium?.economics).toEqual({
+      accountBound: true,
+      opportunityCostCopper: null,
+      profitCopper: 20000,
+    });
   });
 });
