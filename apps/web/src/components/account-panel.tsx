@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { CurrencyLabel } from "@/components/item-link";
 import { Money } from "@/components/money";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 import { NoteCallout } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,61 +46,6 @@ async function readError(response: Response): Promise<string> {
   } catch {
     return `Request failed (${response.status}).`;
   }
-}
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (
-        element: HTMLElement,
-        options: {
-          sitekey: string;
-          callback: (token: string) => void;
-          "expired-callback"?: () => void;
-        },
-      ) => string;
-      remove: (widgetId: string) => void;
-    };
-  }
-}
-
-/** Cloudflare Turnstile widget, only when a site key is configured. */
-function TurnstileWidget({
-  siteKey,
-  onToken,
-}: {
-  siteKey: string;
-  onToken: (token: string | null) => void;
-}) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let widgetId: string | undefined;
-    let cancelled = false;
-    const render = () => {
-      if (cancelled || !containerRef.current || !window.turnstile) return;
-      widgetId = window.turnstile.render(containerRef.current, {
-        sitekey: siteKey,
-        callback: (token) => onToken(token),
-        "expired-callback": () => onToken(null),
-      });
-    };
-    if (window.turnstile) {
-      render();
-    } else {
-      const script = document.createElement("script");
-      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
-      script.async = true;
-      script.onload = render;
-      document.head.appendChild(script);
-    }
-    return () => {
-      cancelled = true;
-      if (widgetId && window.turnstile) window.turnstile.remove(widgetId);
-    };
-  }, [siteKey, onToken]);
-
-  return <div ref={containerRef} aria-label="Bot check" />;
 }
 
 export function AccountPanel({
