@@ -10,7 +10,7 @@ import {
 } from "@/components/filter-form";
 import { ToolHeader } from "@/components/tool-ui";
 import { SearchResults } from "@/components/search-results";
-import { TablePagination } from "@/components/ui/table";
+import { PageTablePagination } from "@/components/ui/table";
 import { UNAVAILABLE_FRESHNESS } from "@/lib/types";
 import { getDb } from "@/server/db";
 import { getFreshness, searchItems } from "@/server/queries";
@@ -136,7 +136,7 @@ export default async function ItemsPage({
             {totalPages.toLocaleString("en-US")}
           </p>
           <SearchResults results={page.results} />
-          <TablePagination
+          <PageTablePagination
             config={{
               mode: "server",
               basePath: "/items",

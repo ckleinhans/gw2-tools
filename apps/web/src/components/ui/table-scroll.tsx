@@ -111,7 +111,12 @@ export function TableScroll({
       className={cn(
         "scrollbar-thin w-full min-w-0 max-w-full overscroll-x-contain [-webkit-overflow-scrolling:touch]",
         variant === "page"
-          ? "max-h-[calc(100svh-var(--site-header-height))] overflow-y-auto"
+          ? // Edge to edge on mobile: bleed past main's px-3 padding
+            // (layout.tsx) so the table takes the whole width.
+            // overscroll-y-auto (not contain) so scrolling past the
+            // region's end chains to the page: pagination, notes,
+            // and the footer stay reachable.
+            "-mx-3 w-[calc(100%+1.5rem)] max-w-none overflow-y-auto overscroll-y-auto border-y max-h-[calc(100svh-var(--site-header-height))] sm:mx-0 sm:w-full sm:max-w-full sm:border"
           : "sm:max-h-[70svh] sm:overflow-auto sm:overscroll-contain",
         fits ? "overflow-x-clip" : "overflow-x-auto",
         className,
