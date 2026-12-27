@@ -75,7 +75,7 @@ export function SearchResults({ results }: { results: ItemSummary[] }) {
 
   return (
     <div
-      className={`flex max-h-[calc(100svh-var(--site-header-height))] flex-col bg-card ${tableTextClassName}`}
+      className={`-mx-3 flex max-h-[calc(100svh-var(--site-header-height))] w-[calc(100%+1.5rem)] flex-col border-y bg-card sm:mx-0 sm:w-full sm:border ${tableTextClassName}`}
     >
       <div
         className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] gap-2 border-b bg-card px-2 py-2 text-sm font-medium text-muted-foreground sm:grid-cols-[minmax(0,1fr)_7rem_7rem] sm:gap-4 sm:px-3"

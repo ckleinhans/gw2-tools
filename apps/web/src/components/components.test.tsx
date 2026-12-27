@@ -234,7 +234,8 @@ describe("item search price cells", () => {
     // per row and the price columns wandered out of alignment.
     expect(html).toContain("grid-cols-[minmax(0,1fr)_5.5rem_5.5rem]");
     // Same font size as shared tables; rows used to inherit 16px.
-    expect(html).toContain("bg-card text-sm");
+    expect(html).toContain("border-y bg-card");
+    expect(html).toContain("-mx-3"); // edge to edge on mobile
     expect(html).not.toContain("grid-cols-[1fr_auto_auto]");
   });
 });
@@ -564,6 +565,19 @@ describe("standard table components", () => {
     expect(page).toContain('data-table-variant="page"');
     expect(page).toContain("max-h-[calc(100svh-var(--site-header-height))]");
     expect(page).toContain("overflow-y-auto");
+    // Edge to edge on mobile, scroll chains to pagination/footer.
+    expect(page).toContain("-mx-3");
+    expect(page).toContain("w-[calc(100%+1.5rem)]");
+    expect(page).toContain("overscroll-y-auto");
+    const pagePaged = renderToString(
+      <DataTable
+        card={false}
+        pagination={{ page: 1, total: 120, pageSize: 50, noun: "item" }}
+      >
+        {table}
+      </DataTable>,
+    );
+    expect(pagePaged).toContain("sticky bottom-0");
     const disabled = renderToString(
       <TablePagination
         config={{

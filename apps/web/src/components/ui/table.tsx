@@ -288,7 +288,7 @@ export function TablePagination({
       </Button>
     );
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       {status !== false && (
         <p className="text-sm text-muted-foreground" role="status">
           {status ?? (
@@ -303,12 +303,26 @@ export function TablePagination({
       {totalPages > 1 && (
         <nav
           aria-label={ariaLabel ?? `${noun} pages`}
-          className="flex items-center justify-between gap-2"
+          className="ml-auto flex items-center gap-2"
         >
           {page > 1 ? control(page - 1, "← Previous") : <span />}
           {page < totalPages ? control(page + 1, "Next →") : <span />}
         </nav>
       )}
+    </div>
+  );
+}
+
+/** Sticky bottom pagination bar for full-screen page tables. */
+export function PageTablePagination({
+  config,
+}: {
+  config: TablePaginationConfig | false | undefined;
+}) {
+  if (!config || config.enabled === false) return null;
+  return (
+    <div className="sticky bottom-0 z-40 -mx-3 border-t bg-background/95 px-3 py-2 backdrop-blur sm:mx-0 sm:px-0">
+      <TablePagination config={config} />
     </div>
   );
 }
@@ -335,10 +349,22 @@ export function DataTable({
       {children}
     </Table>
   );
+  if (card) {
+    return (
+      <>
+        <TableCard className={cardClassName}>{table}</TableCard>
+        <TablePagination config={pagination} />
+      </>
+    );
+  }
+  // Page table: pagination sticks to the viewport bottom while the
+  // table region scrolls, so Next is always reachable instead of
+  // sitting below a full-screen scroll region. It unsticks at the
+  // end of the page content, where notes and the footer follow.
   return (
     <>
-      {card ? <TableCard className={cardClassName}>{table}</TableCard> : table}
-      <TablePagination config={pagination} />
+      {table}
+      <PageTablePagination config={pagination} />
     </>
   );
 }
