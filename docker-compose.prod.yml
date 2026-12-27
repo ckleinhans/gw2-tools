@@ -52,6 +52,8 @@ services:
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
       GW2TREASURES_API_KEY: ${GW2TREASURES_API_KEY:-}
+      GITHUB_ISSUES_TOKEN: ${GITHUB_ISSUES_TOKEN:-}
+      GITHUB_ISSUES_REPO: ${GITHUB_ISSUES_REPO:-ckleinhans/gw2-tools}
     ports:
       - "127.0.0.1:${WEB_PORT:-3210}:3000"
     depends_on:
@@ -83,6 +85,8 @@ services:
       GW2_WORKER_JOBS: ${GW2_WORKER_JOBS:-on}
       HEARTBEAT_PUSH_URL: ${HEARTBEAT_PUSH_URL:-}
       GW2TREASURES_API_KEY: ${GW2TREASURES_API_KEY:-}
+      GITHUB_ISSUES_TOKEN: ${GITHUB_ISSUES_TOKEN:-}
+      GITHUB_ISSUES_REPO: ${GITHUB_ISSUES_REPO:-ckleinhans/gw2-tools}
     depends_on:
       db:
         condition: service_healthy

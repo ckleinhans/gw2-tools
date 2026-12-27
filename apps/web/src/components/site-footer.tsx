@@ -1,4 +1,5 @@
 import { WikiAttribution } from "@/components/empty-state";
+import { ReportForm } from "@/components/report-form";
 
 export function SiteFooter() {
   return (
@@ -9,6 +10,9 @@ export function SiteFooter() {
           approved by ArenaNet LLC or NCSOFT Corporation. Game data via the
           official Guild Wars 2 API; item icons hotlinked from ArenaNet.
         </p>
+        <ReportForm
+          turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+        />
         <WikiAttribution />
         <p className="text-xs">
           © ArenaNet LLC. All rights reserved. NCSOFT, ArenaNet, Guild Wars,
