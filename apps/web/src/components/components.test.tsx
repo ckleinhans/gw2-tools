@@ -554,8 +554,11 @@ describe("standard table components", () => {
       <DataTable pagination={false}>{table}</DataTable>,
     );
     expect(unpaged).not.toContain("of<!-- -->");
-    // Single-table pages: no card, full-screen region whose real
-    // header row sticks (globals.css keys on the variant).
+    // Single-table pages: no card, whole table in page scroll.
+    // overflow-y-clip keeps the sideways scroller from becoming a
+    // vertical scroll container, so the real header row sticks
+    // under the site header in page scroll (globals.css keys on
+    // the variant). No height cap, no nested vertical scroll.
     const page = renderToString(
       <DataTable card={false} pagination={false}>
         {table}
@@ -563,12 +566,13 @@ describe("standard table components", () => {
     );
     expect(page).not.toContain("overflow-clip rounded-xl border");
     expect(page).toContain('data-table-variant="page"');
-    expect(page).toContain("max-h-[calc(100svh-var(--site-header-height))]");
-    expect(page).toContain("overflow-y-auto");
-    // Edge to edge on mobile, scroll chains to pagination/footer.
+    expect(page).toContain("overflow-y-clip");
+    expect(page).not.toContain("overflow-y-auto");
+    expect(page).not.toContain("max-h-");
+    // Edge to edge on mobile.
     expect(page).toContain("-mx-3");
     expect(page).toContain("w-[calc(100%+1.5rem)]");
-    expect(page).toContain("overscroll-y-auto");
+    // Pagination in normal flow below the table, not a sticky bar.
     const pagePaged = renderToString(
       <DataTable
         card={false}
@@ -577,7 +581,10 @@ describe("standard table components", () => {
         {table}
       </DataTable>,
     );
-    expect(pagePaged).toContain("sticky bottom-0");
+    expect(pagePaged).not.toContain("sticky bottom-0");
+    expect(pagePaged.replaceAll("<!-- -->", "")).toContain(
+      "120 items · page 1 of 3",
+    );
     const disabled = renderToString(
       <TablePagination
         config={{

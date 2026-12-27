@@ -26,8 +26,8 @@ export const tableTextClassName = "text-sm";
 export type { TableVariant };
 
 /**
- * variant="page" for a page's one main table: no card, a
- * full-screen scroll region with a real sticky header row.
+ * variant="page" for a page's one main table: no card, whole table
+ * in page scroll, real header row sticky under the site header.
  * Default "card" for tables among other content: plain sideways
  * scroll, no sticky header.
  */
@@ -153,7 +153,7 @@ export function TableHead({
         // Solid bg, clipped to the padding box: transform-gpu on a
         // sticky table cell makes iOS Safari repaint it at stale
         // offsets during sideways scroll. Only page-variant headers
-        // stick (globals.css, top of their scroll region); card
+        // stick (globals.css, under the site header); card
         // headers scroll away, pinned columns aside. The separator
         // is a real border, not an inset shadow: pinned columns add
         // their own edge shadow, which replaced the inset one and
@@ -313,24 +313,10 @@ export function TablePagination({
   );
 }
 
-/** Sticky bottom pagination bar for full-screen page tables. */
-export function PageTablePagination({
-  config,
-}: {
-  config: TablePaginationConfig | false | undefined;
-}) {
-  if (!config || config.enabled === false) return null;
-  return (
-    <div className="sticky bottom-0 z-40 -mx-3 border-t bg-background/95 px-3 py-2 backdrop-blur sm:mx-0 sm:px-0">
-      <TablePagination config={config} />
-    </div>
-  );
-}
-
 /**
  * Table in its card, with optional pagination below. card={false}
- * for a page's one main table: no card, full-screen region with a
- * sticky header (see Table variant="page").
+ * for a page's one main table: no card, whole table in page scroll
+ * with a sticky header (see Table variant="page").
  */
 export function DataTable({
   pagination,
@@ -357,14 +343,10 @@ export function DataTable({
       </>
     );
   }
-  // Page table: pagination sticks to the viewport bottom while the
-  // table region scrolls, so Next is always reachable instead of
-  // sitting below a full-screen scroll region. It unsticks at the
-  // end of the page content, where notes and the footer follow.
   return (
     <>
       {table}
-      <PageTablePagination config={pagination} />
+      <TablePagination config={pagination} />
     </>
   );
 }

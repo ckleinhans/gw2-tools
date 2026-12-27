@@ -7,9 +7,9 @@
  * are owned source in the shadcn style; see components.json.
  */
 :root {
-  /* Full-screen table regions size to the viewport below the site
-     header. Measured at runtime by SiteHeaderHeight; this is the
-     pre-hydration fallback (logo + search + nav rows). */
+  /* Page-table headers stick below the site header. Measured at
+     runtime by SiteHeaderHeight; this is the pre-hydration
+     fallback (logo + search + nav rows). */
   --site-header-height: 9.25rem;
   /* Light mode: warm parchment page, lighter cream cards, ink text. */
   --radius: 0.625rem;
@@ -152,16 +152,16 @@
 }
 
 /*
- * Page-variant tables scroll in a full-screen region below the site
- * header (table-scroll.tsx), so the real header row sticks to the
- * region's top and moves sideways with the body natively. Card
- * tables get no sticky header: sticking in page scroll would need
- * a cloned bar, which lags sideways touch scroll. Pinned columns
+ * Page-variant tables flow whole in the page (table-scroll.tsx
+ * clips overflow-y so the sideways scroller is not a vertical
+ * scroll container), so the real header row sticks under the site
+ * header in page scroll and moves sideways with the body
+ * natively. Card tables get no sticky header. Pinned columns
  * still stick sideways in both.
  */
 [data-table-variant="page"] th {
   position: sticky;
-  top: 0;
+  top: var(--site-header-height);
 }
 @media (max-width: 639px) {
   /* Second pinned column (Wizard's Vault Reward after Rank): the
