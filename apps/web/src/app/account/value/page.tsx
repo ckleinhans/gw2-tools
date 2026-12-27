@@ -231,10 +231,10 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
           <TableHeader>
             <TableRow>
               <TableHead>Source</TableHead>
-              <TableHead className="text-right">Listed</TableHead>
-              <TableHead className="text-right">Instant sell</TableHead>
-              <TableHead className="text-right">Items</TableHead>
-              <TableHead className="text-right">Unpriced</TableHead>
+              <TableHead align="right">Listed</TableHead>
+              <TableHead align="right">Instant sell</TableHead>
+              <TableHead align="right">Items</TableHead>
+              <TableHead align="right">Unpriced</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -248,18 +248,18 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
                     </p>
                   )}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell align="right">
                   <Money copper={section.valuation?.listValue ?? null} />
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell align="right">
                   <Money copper={section.valuation?.instantValue ?? null} />
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell align="right">
                   {section.valuation
                     ? `${formatCount(section.valuation.totalUnits)} (${formatCount(section.valuation.distinctItems)} kinds)`
                     : "—"}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell align="right">
                   {section.valuation
                     ? `${formatCount(section.valuation.unpricedUnits)} (${formatCount(section.valuation.unpricedDistinct)} kinds)`
                     : "—"}
@@ -275,7 +275,7 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
                   </p>
                 )}
               </TableCell>
-              <TableCell className="text-right">
+              <TableCell align="right">
                 <Money
                   copper={
                     result.walletSection.status === "ok"
@@ -284,7 +284,7 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
                   }
                 />
               </TableCell>
-              <TableCell className="text-right">
+              <TableCell align="right">
                 <Money
                   copper={
                     result.walletSection.status === "ok"
@@ -293,12 +293,12 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
                   }
                 />
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell align="right">
                 {result.walletSection.status === "ok"
                   ? `${formatCount(walletRows.length)} currencies`
                   : "—"}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell align="right">
                 {result.walletSection.status === "ok"
                   ? `${formatCount(valuation.unpricedCurrencies)} currencies`
                   : "—"}
@@ -317,10 +317,10 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
             <TableHeader>
               <TableRow>
                 <TableHead>Item</TableHead>
-                <TableHead className="text-right">Count</TableHead>
-                <TableHead className="text-right">Each, listed</TableHead>
-                <TableHead className="text-right">Listed total</TableHead>
-                <TableHead className="text-right">Instant total</TableHead>
+                <TableHead align="right">Count</TableHead>
+                <TableHead align="right">Each, listed</TableHead>
+                <TableHead align="right">Listed total</TableHead>
+                <TableHead align="right">Instant total</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -339,16 +339,16 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
                         ` · plus ${formatCount(holding.boundCount)} bound, not valued`}
                     </p>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(holding.count)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={holding.listUnit} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={holding.listValue} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={holding.instantValue} />
                   </TableCell>
                 </TableRow>
@@ -367,8 +367,8 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
             <TableHeader>
               <TableRow>
                 <TableHead>Currency</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="text-right">Value</TableHead>
+                <TableHead align="right">Amount</TableHead>
+                <TableHead align="right">Value</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -377,10 +377,10 @@ function AccountValueBody({ result }: { result: AccountValueResult }) {
                   <TableCell className="font-medium">
                     <CurrencyLabel name={entry.name} icon={entry.icon} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(entry.amount)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     {entry.value === null ? (
                       <span className="text-muted-foreground">unpriced</span>
                     ) : (

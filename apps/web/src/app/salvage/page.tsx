@@ -10,15 +10,7 @@ import {
 } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money, ProfitMoney } from "@/components/money";
-import {
-  DropsDetails,
-  NoteCallout,
-  ToolHeader,
-  listCellClassName,
-  nameCellClassName,
-  stickyFirstHeadClassName,
-  stickyNameCellClassName,
-} from "@/components/tool-ui";
+import { DropsDetails, NoteCallout, ToolHeader } from "@/components/tool-ui";
 import { Badge } from "@/components/ui/badge";
 import {
   DataTable,
@@ -170,6 +162,7 @@ export default async function SalvagePage({
       ) : (
         <>
           <DataTable
+            card={false}
             className="min-w-[72rem]"
             pagination={{
               mode: "server",
@@ -188,17 +181,15 @@ export default async function SalvagePage({
           >
             <TableHeader>
               <TableRow>
-                <TableHead className={stickyFirstHeadClassName}>
-                  Salvage target
-                </TableHead>
+                <TableHead sticky>Salvage target</TableHead>
                 <TableHead>Kit</TableHead>
                 <TableHead>Results (expected)</TableHead>
-                <TableHead className="text-right">Gross EV</TableHead>
-                <TableHead className="text-right">Kit / use</TableHead>
-                <TableHead className="text-right">Net value</TableHead>
-                <TableHead className="text-right">Item cost</TableHead>
-                <TableHead className="text-right">Profit</TableHead>
-                <TableHead className="text-right">Min sample</TableHead>
+                <TableHead align="right">Gross EV</TableHead>
+                <TableHead align="right">Kit / use</TableHead>
+                <TableHead align="right">Net value</TableHead>
+                <TableHead align="right">Item cost</TableHead>
+                <TableHead align="right">Profit</TableHead>
+                <TableHead align="right">Min sample</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -206,7 +197,7 @@ export default async function SalvagePage({
                 <TableRow
                   key={`${row.itemId ?? row.itemType}-${row.kitItemId}-${index}`}
                 >
-                  <TableCell className={stickyNameCellClassName}>
+                  <TableCell sticky column="name">
                     {row.itemId !== null && row.itemName ? (
                       <ItemLink
                         id={row.itemId}
@@ -230,7 +221,7 @@ export default async function SalvagePage({
                       </p>
                     )}
                   </TableCell>
-                  <TableCell className={nameCellClassName}>
+                  <TableCell column="name">
                     {row.kitItemId !== null && row.kitName ? (
                       <ItemLink
                         id={row.kitItemId}
@@ -242,7 +233,7 @@ export default async function SalvagePage({
                       <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className={listCellClassName}>
+                  <TableCell column="list">
                     <DropsDetails drops={row.drops} />
                     {row.unpricedDrops > 0 && (
                       <Badge variant="warning" className="mt-1">
@@ -251,22 +242,22 @@ export default async function SalvagePage({
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.expectedValue} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.kitCostPerUse} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.netValue} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <Money copper={row.itemCost} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <ProfitMoney copper={row.profit} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right">
                     {formatCount(row.minSampleSize)}
                   </TableCell>
                 </TableRow>

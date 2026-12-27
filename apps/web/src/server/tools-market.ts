@@ -57,6 +57,8 @@ export interface RecipeParams {
   maxRating?: number;
   profitableOnly?: boolean;
   cheapestOnly?: boolean;
+  minSupply?: number;
+  minDemand?: number;
   sort: RecipeSort;
   limit: number;
   offset: number;
@@ -77,6 +79,8 @@ interface RecipeSqlRow extends Record<string, unknown> {
   sell_value: number | null;
   profit: number | null;
   cheapest_recipe_id: number | null;
+  sell_quantity: number | null;
+  buy_quantity: number | null;
 }
 
 export async function listRecipes(
@@ -98,6 +102,12 @@ export async function listRecipes(
     clauses.push(sql`r.min_rating <= ${params.maxRating}`);
   }
   if (params.profitableOnly) clauses.push(sql`c.profit > 0`);
+  if (params.minSupply !== undefined) {
+    clauses.push(sql`coalesce(p.sell_quantity, 0) >= ${params.minSupply}`);
+  }
+  if (params.minDemand !== undefined) {
+    clauses.push(sql`coalesce(p.buy_quantity, 0) >= ${params.minDemand}`);
+  }
   if (params.cheapestOnly) clauses.push(sql`c.recipe_id = r.id`);
   const where = sql.join(clauses, sql` and `);
   const order =
@@ -120,10 +130,13 @@ export async function listRecipes(
              c.cost_to_craft::float8 as cost_to_craft,
              c.sell_value::float8 as sell_value,
              c.profit::float8 as profit,
-             c.recipe_id as cheapest_recipe_id
+             c.recipe_id as cheapest_recipe_id,
+             p.sell_quantity::float8 as sell_quantity,
+             p.buy_quantity::float8 as buy_quantity
       from recipes r
       join items i on i.id = r.output_item_id
       left join computed_costs c on c.item_id = i.id
+      left join prices_current p on p.item_id = i.id
       where ${where}
       order by ${order}
       limit ${limit} offset ${offset}
@@ -133,6 +146,7 @@ export async function listRecipes(
       from recipes r
       join items i on i.id = r.output_item_id
       left join computed_costs c on c.item_id = i.id
+      left join prices_current p on p.item_id = i.id
       where ${where}
     `),
     // Unfiltered dataset size, so an empty page can tell "no recipes
@@ -176,6 +190,8 @@ export async function listRecipes(
           profit !== null && costToCraft !== null && costToCraft > 0
             ? profit / costToCraft
             : null,
+        supply: round(row.sell_quantity),
+        demand: round(row.buy_quantity),
         isCheapestRoute: row.cheapest_recipe_id === row.recipe_id,
       };
     }),
@@ -198,6 +214,8 @@ export interface SpreadParams {
   minRoi?: number;
   /** Minimum demand (units in buy orders). */
   minDemand?: number;
+  /** Minimum supply (units listed for sale). */
+  minSupply?: number;
   sort: SpreadSort;
   limit: number;
   offset: number;
@@ -234,6 +252,9 @@ export async function listSpread(
   if (params.minRoi !== undefined) clauses.push(sql`s.roi >= ${params.minRoi}`);
   if (params.minDemand !== undefined) {
     clauses.push(sql`coalesce(s.buy_quantity, 0) >= ${params.minDemand}`);
+  }
+  if (params.minSupply !== undefined) {
+    clauses.push(sql`coalesce(s.sell_quantity, 0) >= ${params.minSupply}`);
   }
   const where = sql.join(clauses, sql` and `);
   const order =
@@ -347,6 +368,7 @@ export interface DeltaParams {
   minPercent?: number;
   minReferencePrice?: number;
   minSellQuantity?: number;
+  minBuyQuantity?: number;
   sort: DeltaSort;
   limit: number;
   offset: number;
@@ -361,6 +383,7 @@ interface DeltaSqlRow extends Record<string, unknown> {
   rarity: string | null;
   current_sell_price: number;
   sell_quantity: number | null;
+  buy_quantity: number | null;
   reference_sell_price: number;
   reference_at: string | Date;
   absolute: number;
@@ -501,6 +524,9 @@ export async function listDelta(
       sql`coalesce(d.sell_quantity, 0) >= ${params.minSellQuantity}`,
     );
   }
+  if (params.minBuyQuantity !== undefined) {
+    clauses.push(sql`coalesce(d.buy_quantity, 0) >= ${params.minBuyQuantity}`);
+  }
   const where = sql.join(clauses, sql` and `);
   const order =
     params.sort === "percent-asc"
@@ -535,7 +561,7 @@ export async function listDelta(
     with reference as (${reference}), d as (
       select i.id as item_id, i.name, i.icon, i.rarity,
              p.sell_price as current_sell_price,
-             p.sell_quantity,
+             p.sell_quantity, p.buy_quantity,
              r.sell_price as reference_sell_price,
              r.bucket_start as reference_at,
              p.sell_price - r.sell_price as absolute,
@@ -558,6 +584,7 @@ export async function listDelta(
       select d.item_id, d.name, d.icon, d.rarity,
              d.current_sell_price::float8 as current_sell_price,
              d.sell_quantity::float8 as sell_quantity,
+             d.buy_quantity::float8 as buy_quantity,
              d.reference_sell_price::float8 as reference_sell_price,
              d.reference_at, d.absolute::float8 as absolute,
              d.percent, d.combo
@@ -584,6 +611,7 @@ export async function listDelta(
       rarity: row.rarity,
       currentSellPrice: Math.round(row.current_sell_price),
       sellQuantity: round(row.sell_quantity),
+      buyQuantity: round(row.buy_quantity),
       referenceSellPrice: Math.round(row.reference_sell_price),
       referenceAt: new Date(row.reference_at).toISOString(),
       absolute: Math.round(row.absolute),

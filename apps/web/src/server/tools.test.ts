@@ -197,6 +197,15 @@ describe("tool API routes (pglite fixture)", () => {
     ).toBe(true);
   });
 
+  it("spread minSupply filters supply-of-1 listings", async () => {
+    const thin = await toolData("/api/tools/spread?minSupply=100000");
+    expect(thin.body.data.rows).toHaveLength(0);
+    const all = await toolData(
+      "/api/tools/spread?minSupply=0&minDemand=0&profitable=false",
+    );
+    expect(all.body.data.rows.length).toBeGreaterThan(0);
+  });
+
   it("delta compares against the ~7 day reference bucket", async () => {
     const { body } = await toolData("/api/tools/delta?window=7d&direction=up");
     const ingot = body.data.rows.find(

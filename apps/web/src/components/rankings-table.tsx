@@ -179,14 +179,15 @@ export function RankingsTable({
                   sorted={header.column.getIsSorted()}
                   onToggle={header.column.getToggleSortingHandler()}
                   align={header.column.id === "name" ? "left" : "right"}
-                  className={cn(
-                    // Keep rank + item in view while the price
-                    // columns scroll sideways on narrow screens.
-                    header.column.id === "rank" &&
-                      "sticky left-0 z-30 bg-card bg-clip-padding",
-                    header.column.id === "name" &&
-                      "sticky left-10 z-30 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
-                  )}
+                  // Keep rank + item in view while price columns
+                  // scroll sideways on narrow screens.
+                  sticky={
+                    header.column.id === "rank"
+                      ? { narrow: true }
+                      : header.column.id === "name"
+                        ? { offset: "2.5rem" }
+                        : undefined
+                  }
                 >
                   <table.FlexRender header={header} />
                 </SortableTableHead>
@@ -200,13 +201,17 @@ export function RankingsTable({
               {row.getAllCells().map((cell) => (
                 <TableCell
                   key={cell.id}
+                  sticky={
+                    cell.column.id === "rank"
+                      ? { narrow: true }
+                      : cell.column.id === "name"
+                        ? { offset: "2.5rem" }
+                        : undefined
+                  }
+                  column={cell.column.id === "name" ? "truncate" : undefined}
                   className={cn(
                     cell.column.id !== "name" &&
                       "whitespace-nowrap text-right tabular-nums",
-                    cell.column.id === "name" &&
-                      "sticky left-10 z-10 max-w-0 bg-card bg-clip-padding shadow-[6px_0_6px_-6px_rgba(0,0,0,0.18)]",
-                    cell.column.id === "rank" &&
-                      "sticky left-0 z-10 bg-card bg-clip-padding",
                   )}
                 >
                   <table.FlexRender cell={cell} />

@@ -51,6 +51,8 @@ export interface RecipeRow {
   profit: number | null;
   /** profit / costToCraft as a fraction, when both are known. */
   roi: number | null;
+  supply: number | null;
+  demand: number | null;
   isCheapestRoute: boolean;
 }
 
@@ -105,6 +107,7 @@ export interface DeltaRow {
   rarity: string | null;
   currentSellPrice: number;
   sellQuantity: number | null;
+  buyQuantity: number | null;
   referenceSellPrice: number;
   /** Reference bucket start (ISO). */
   referenceAt: string;

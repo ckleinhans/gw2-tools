@@ -424,7 +424,7 @@ export function EventTimers({
                     </span>
                   </TableHead>
                   <TableHead className="hidden sm:table-cell">UTC</TableHead>
-                  <TableHead className="text-right">Countdown</TableHead>
+                  <TableHead align="right">Countdown</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -467,7 +467,7 @@ export function EventTimers({
                         <TableCell className="hidden whitespace-nowrap tabular-nums text-muted-foreground sm:table-cell">
                           {utcTime.format(occurrence.startsAt)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell align="right">
                           {countdownCell(occurrence, true)}
                         </TableCell>
                       </TableRow>

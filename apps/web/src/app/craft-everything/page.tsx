@@ -7,14 +7,7 @@ import { FilterForm, SelectField } from "@/components/filter-form";
 import { ItemLink } from "@/components/item-link";
 import { Money, ProfitMoney } from "@/components/money";
 import { StatTile, StatTileGrid } from "@/components/stat-tile";
-import {
-  NoteCallout,
-  SectionHeading,
-  ToolHeader,
-  nameCellClassName,
-  stickyFirstCellClassName,
-  stickyFirstHeadClassName,
-} from "@/components/tool-ui";
+import { NoteCallout, SectionHeading, ToolHeader } from "@/components/tool-ui";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -155,39 +148,33 @@ export default async function CraftEverythingPage({
               <Table className="min-w-[52rem]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className={stickyFirstHeadClassName}>
-                      Discipline
-                    </TableHead>
-                    <TableHead className="text-right">Recipes</TableHead>
-                    <TableHead className="text-right">Outputs</TableHead>
-                    <TableHead className="text-right">Rating range</TableHead>
-                    <TableHead className="text-right">
-                      Profitable outputs
-                    </TableHead>
+                    <TableHead sticky>Discipline</TableHead>
+                    <TableHead align="right">Recipes</TableHead>
+                    <TableHead align="right">Outputs</TableHead>
+                    <TableHead align="right">Rating range</TableHead>
+                    <TableHead align="right">Profitable outputs</TableHead>
                     <TableHead>Best craft profit</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.disciplines.map((row) => (
                     <TableRow key={row.discipline}>
-                      <TableCell
-                        className={`font-medium ${stickyFirstCellClassName}`}
-                      >
+                      <TableCell sticky className="font-medium">
                         {row.discipline}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell align="right">
                         {formatCount(row.recipeCount)}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell align="right">
                         {formatCount(row.outputCount)}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell align="right">
                         {row.minRating}–{row.maxRating}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell align="right">
                         {formatCount(row.profitableCount)}
                       </TableCell>
-                      <TableCell className={nameCellClassName}>
+                      <TableCell column="name">
                         {row.bestProfitItemId !== null &&
                         row.bestProfitItemName ? (
                           <span className="flex flex-wrap items-center gap-2">
@@ -247,14 +234,12 @@ export default async function CraftEverythingPage({
                 <Table className="min-w-[52rem]">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className={stickyFirstHeadClassName}>
-                        Discipline
-                      </TableHead>
-                      <TableHead className="text-right">Band</TableHead>
+                      <TableHead sticky>Discipline</TableHead>
+                      <TableHead align="right">Band</TableHead>
                       <TableHead>Cheapest recipe output</TableHead>
-                      <TableHead className="text-right">Min rating</TableHead>
-                      <TableHead className="text-right">Craft cost</TableHead>
-                      <TableHead className="text-right">Profit</TableHead>
+                      <TableHead align="right">Min rating</TableHead>
+                      <TableHead align="right">Craft cost</TableHead>
+                      <TableHead align="right">Profit</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -262,15 +247,13 @@ export default async function CraftEverythingPage({
                       <TableRow
                         key={`${row.discipline}-${row.bandStart}-${row.recipeId}`}
                       >
-                        <TableCell
-                          className={`font-medium ${stickyFirstCellClassName}`}
-                        >
+                        <TableCell sticky className="font-medium">
                           {row.discipline}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell align="right">
                           {row.bandStart}–{row.bandEnd}
                         </TableCell>
-                        <TableCell className={nameCellClassName}>
+                        <TableCell column="name">
                           <ItemLink
                             id={row.outputItemId}
                             name={row.outputName}
@@ -278,13 +261,11 @@ export default async function CraftEverythingPage({
                             rarity={row.outputRarity}
                           />
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {row.minRating}
-                        </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell align="right">{row.minRating}</TableCell>
+                        <TableCell align="right">
                           <Money copper={row.costToCraft} />
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell align="right">
                           <ProfitMoney copper={row.profit} />
                         </TableCell>
                       </TableRow>

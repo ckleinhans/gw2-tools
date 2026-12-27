@@ -269,7 +269,7 @@ export function AccountPanel({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Currency</TableHead>
-                    <TableHead className="text-right">Balance</TableHead>
+                    <TableHead align="right">Balance</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -280,7 +280,7 @@ export function AccountPanel({
                         <TableCell>
                           <CurrencyLabel name={entry.name} icon={entry.icon} />
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell align="right">
                           {entry.slug === "coin" ? (
                             <Money copper={entry.value} />
                           ) : (

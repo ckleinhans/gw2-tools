@@ -75,6 +75,12 @@ async function toolData(
           : {}),
         profitableOnly: params.profitable,
         cheapestOnly: params.cheapest,
+        ...(params.minSupply !== undefined
+          ? { minSupply: params.minSupply }
+          : {}),
+        ...(params.minDemand !== undefined
+          ? { minDemand: params.minDemand }
+          : {}),
         sort: params.sort,
         limit: PAGE_SIZE,
         offset: (params.page - 1) * PAGE_SIZE,
@@ -91,6 +97,9 @@ async function toolData(
         ...(params.minRoi !== undefined ? { minRoi: params.minRoi / 100 } : {}),
         ...(params.minDemand !== undefined
           ? { minDemand: params.minDemand }
+          : {}),
+        ...(params.minSupply !== undefined
+          ? { minSupply: params.minSupply }
           : {}),
         sort: params.sort,
         limit: PAGE_SIZE,
@@ -111,6 +120,9 @@ async function toolData(
           : {}),
         ...(params.minQuantity !== undefined
           ? { minSellQuantity: params.minQuantity }
+          : {}),
+        ...(params.minDemand !== undefined
+          ? { minBuyQuantity: params.minDemand }
           : {}),
         sort: params.sort,
         limit: PAGE_SIZE,

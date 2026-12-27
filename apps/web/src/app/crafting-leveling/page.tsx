@@ -145,13 +145,13 @@ export default async function CraftingLevelingPage({
             <TableBody>
               <TableRow>
                 <TableCell>Initial Cost</TableCell>
-                <TableCell className="text-right">
+                <TableCell align="right">
                   <Money copper={data.plan.totalGrossCost} />
                 </TableCell>
               </TableRow>
               <TableRow>
                 <TableCell>Expected Recovery</TableCell>
-                <TableCell className="text-right">
+                <TableCell align="right">
                   −<Money copper={data.plan.totalResaleCredit} />
                 </TableCell>
               </TableRow>
@@ -175,10 +175,10 @@ export default async function CraftingLevelingPage({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Rating</TableHead>
-                    <TableHead className="text-right">Crafts</TableHead>
-                    <TableHead className="text-right">Initial</TableHead>
-                    <TableHead className="text-right">Recovery</TableHead>
-                    <TableHead className="text-right">Final</TableHead>
+                    <TableHead align="right">Crafts</TableHead>
+                    <TableHead align="right">Initial</TableHead>
+                    <TableHead align="right">Recovery</TableHead>
+                    <TableHead align="right">Final</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -187,16 +187,14 @@ export default async function CraftingLevelingPage({
                       <TableCell className="whitespace-nowrap">
                         {segment.fromRating}–{segment.toRating}
                       </TableCell>
-                      <TableCell className="text-right">
-                        {segment.crafts}
-                      </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">{segment.crafts}</TableCell>
+                      <TableCell align="right">
                         <Money copper={segment.grossCost} />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">
                         −<Money copper={segment.resaleCredit} />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">
                         <Money copper={segment.netCost} />
                       </TableCell>
                     </TableRow>
@@ -211,10 +209,10 @@ export default async function CraftingLevelingPage({
                   <TableHeader>
                     <TableRow>
                       <TableHead>Rating</TableHead>
-                      <TableHead className="text-right">Crafts</TableHead>
-                      <TableHead className="text-right">Initial</TableHead>
-                      <TableHead className="text-right">Recovery</TableHead>
-                      <TableHead className="text-right">Final</TableHead>
+                      <TableHead align="right">Crafts</TableHead>
+                      <TableHead align="right">Initial</TableHead>
+                      <TableHead align="right">Recovery</TableHead>
+                      <TableHead align="right">Final</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -223,16 +221,14 @@ export default async function CraftingLevelingPage({
                         <TableCell className="whitespace-nowrap">
                           {tier.fromRating}–{tier.toRating}
                         </TableCell>
-                        <TableCell className="text-right">
-                          {tier.crafts}
-                        </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell align="right">{tier.crafts}</TableCell>
+                        <TableCell align="right">
                           <Money copper={tier.grossCost} />
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell align="right">
                           −<Money copper={tier.resaleCredit} />
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell align="right">
                           <Money copper={tier.netCost} />
                         </TableCell>
                       </TableRow>
@@ -255,8 +251,8 @@ export default async function CraftingLevelingPage({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Item</TableHead>
-                    <TableHead className="text-right">Buy</TableHead>
-                    <TableHead className="text-right">Cost</TableHead>
+                    <TableHead align="right">Buy</TableHead>
+                    <TableHead align="right">Cost</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -290,8 +286,8 @@ export default async function CraftingLevelingPage({
                           />
                         )}
                       </TableCell>
-                      <TableCell className="text-right">{row.count}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">{row.count}</TableCell>
+                      <TableCell align="right">
                         <Money copper={row.cost} />
                       </TableCell>
                     </TableRow>
@@ -310,9 +306,9 @@ export default async function CraftingLevelingPage({
                   <TableHead>#</TableHead>
                   <TableHead>Rating</TableHead>
                   <TableHead>Make</TableHead>
-                  <TableHead className="text-right">Times</TableHead>
-                  <TableHead className="text-right">Est. gain/craft</TableHead>
-                  <TableHead className="text-right">Net cost</TableHead>
+                  <TableHead align="right">Times</TableHead>
+                  <TableHead align="right">Est. gain/craft</TableHead>
+                  <TableHead align="right">Net cost</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -338,11 +334,9 @@ export default async function CraftingLevelingPage({
                         />
                       </span>
                     </TableCell>
-                    <TableCell className="text-right">{step.crafts}</TableCell>
-                    <TableCell className="text-right">
-                      {step.gainPerCraft}
-                    </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell align="right">{step.crafts}</TableCell>
+                    <TableCell align="right">{step.gainPerCraft}</TableCell>
+                    <TableCell align="right">
                       <Money copper={step.netCost} />
                     </TableCell>
                   </TableRow>
@@ -358,10 +352,8 @@ export default async function CraftingLevelingPage({
               <TableHeader>
                 <TableRow>
                   <TableHead>Item</TableHead>
-                  <TableHead className="text-right">Sell</TableHead>
-                  <TableHead className="text-right">
-                    Expected recovery
-                  </TableHead>
+                  <TableHead align="right">Sell</TableHead>
+                  <TableHead align="right">Expected recovery</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -375,8 +367,8 @@ export default async function CraftingLevelingPage({
                         rarity={row.rarity}
                       />
                     </TableCell>
-                    <TableCell className="text-right">{row.count}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell align="right">{row.count}</TableCell>
+                    <TableCell align="right">
                       <Money copper={row.credit} />
                     </TableCell>
                   </TableRow>
