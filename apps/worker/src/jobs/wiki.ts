@@ -91,7 +91,7 @@ export const WIKI_DEFAULT_MIN_COUNTS = {
   container: 10,
 } as const;
 
-/** Currency name aliases beyond the seeded currency names. */
+/** Currency name aliases beyond the currency table's names. */
 const CURRENCY_ALIASES: Readonly<Record<string, string>> = {
   coins: "coin",
   gems: "gem",
@@ -100,6 +100,37 @@ const CURRENCY_ALIASES: Readonly<Record<string, string>> = {
 
 function normalizeName(name: string): string {
   return name.trim().toLowerCase();
+}
+
+/**
+ * Wiki cost names -> currency slug. Vendor offers resolve by the
+ * currency's name in the `currencies` table (mirrored from
+ * /v2/currencies by sync-currencies), so offers attach to a currency
+ * as soon as its row exists. The slug spelled out ("wvw skirmish
+ * ticket") and simple plural/singular variants are registered too,
+ * guarded so they never shadow another currency's real name.
+ */
+export function currencySlugByWikiName(
+  rows: readonly { id: string; name: string }[],
+): Map<string, string> {
+  const byName = new Map<string, string>();
+  for (const row of rows) {
+    byName.set(normalizeName(row.name), row.id);
+    byName.set(normalizeName(row.id), row.id);
+  }
+  const addAlias = (alias: string, slug: string) => {
+    if (!byName.has(alias)) byName.set(alias, slug);
+  };
+  for (const row of rows) {
+    addAlias(normalizeName(row.id.replaceAll("-", " ")), row.id);
+    const name = normalizeName(row.name);
+    if (name.endsWith("s")) addAlias(name.slice(0, -1), row.id);
+    else addAlias(`${name}s`, row.id);
+  }
+  for (const [alias, slug] of Object.entries(CURRENCY_ALIASES)) {
+    if (rows.some((row) => row.id === slug)) byName.set(alias, slug);
+  }
+  return byName;
 }
 
 export const syncWiki: JobFn = async (ctx, options) => {
@@ -203,16 +234,7 @@ export const syncWiki: JobFn = async (ctx, options) => {
     // Duplicate names exist in GW2; lowest id wins, deterministically.
     if (!itemIdByName.has(row.name)) itemIdByName.set(row.name, row.id);
   }
-  const currencySlugByName = new Map<string, string>();
-  for (const row of currencyRows) {
-    currencySlugByName.set(normalizeName(row.name), row.id);
-    currencySlugByName.set(normalizeName(row.id), row.id);
-  }
-  for (const [alias, slug] of Object.entries(CURRENCY_ALIASES)) {
-    if (currencyRows.some((row) => row.id === slug)) {
-      currencySlugByName.set(alias, slug);
-    }
-  }
+  const currencySlugByName = currencySlugByWikiName(currencyRows);
   const resolveItem = (name: string) => itemIdByName.get(name);
   const resolveCurrency = (name: string) =>
     currencySlugByName.get(normalizeName(name));

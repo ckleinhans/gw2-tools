@@ -156,8 +156,8 @@ export default async function CurrenciesPage() {
         title="Wallet"
         description={
           <>
-            Each currency priced by its best known route to gold, with the route
-            shown.
+            Every wallet currency, priced by its best known route to gold where
+            one exists.
           </>
         }
         freshness={freshness}
@@ -180,8 +180,10 @@ export default async function CurrenciesPage() {
           <>
             <p className="text-sm text-muted-foreground" role="status">
               {formatCount(data.pricedCount)} of{" "}
-              {formatCount(data.currencies.length)} currencies priced, from{" "}
-              {formatCount(totalRoutes)} conversion routes (
+              {formatCount(data.currencies.length)} currencies priced
+              {data.unpricedNames.length > 0 &&
+                ` (${formatCount(data.unpricedNames.length)} unpriced, listed below)`}
+              , from {formatCount(totalRoutes)} conversion routes (
               {formatCount(data.edgeCounts.vendor)} vendor,{" "}
               {formatCount(data.edgeCounts.exchange)} exchange,{" "}
               {formatCount(data.edgeCounts.tradingPost)} Trading Post,{" "}
@@ -284,9 +286,9 @@ export default async function CurrenciesPage() {
         )}
         {data.unpricedNames.length > 0 && (
           <p>
-            Unpriced does not mean worthless: no route we know turns{" "}
-            {data.unpricedNames.join(", ")} into gold yet, so we would rather
-            say so than invent a number.
+            Unpriced does not mean worthless: no vendor or exchange route we
+            know turns {data.unpricedNames.join(", ")} into gold yet, so we
+            would rather say so than invent a number.
           </p>
         )}
         <p>

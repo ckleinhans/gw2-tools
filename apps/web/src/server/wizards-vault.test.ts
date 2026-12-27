@@ -81,6 +81,53 @@ describe("getWizardsVault", () => {
     expect(data.rows[1]?.itemName).toContain("Relic");
   });
 
+  it("values curated rewards from the wallet laurel/gem rates", async () => {
+    // Seeded fixture: laurel = 202c, gem = 200c (see currencies.test).
+    const db = await freshSeededDb();
+    const client = fakeClient({
+      wizardsVaultListings: vi.fn(async () => ({
+        items: [
+          {
+            id: 1,
+            item_id: 100878,
+            item_count: 1,
+            type: "Normal" as const,
+            cost: 100,
+          },
+          {
+            id: 2,
+            item_id: 68314,
+            item_count: 1,
+            type: "Normal" as const,
+            cost: 50,
+          },
+          {
+            id: 3,
+            item_id: 19980,
+            item_count: 1,
+            type: "Normal" as const,
+            cost: 100,
+          },
+        ],
+        missingIds: [],
+      })),
+    });
+    const data = await getWizardsVault(db, { client });
+    // Key 125*200=25,000c/100, coins 10,000/100, laurel 202/50.
+    expect(
+      data.rows.map((row) => [row.itemId, row.rank, row.valueSource]),
+    ).toEqual([
+      [19980, 1, "gem-store"],
+      [100878, 2, "face-value"],
+      [68314, 3, "currency"],
+    ]);
+    expect(data.rows[0]).toMatchObject({
+      netValue: 25_000,
+      goldPer100Acclaim: 2.5,
+    });
+    expect(data.rows[2]?.netValue).toBe(202);
+  });
+
   it("degrades to unpriced, API-named rows without a database", async () => {
     const client = fakeClient({
       items: vi.fn(async () => ({

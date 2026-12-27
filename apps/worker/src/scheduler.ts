@@ -14,6 +14,7 @@ import type { Logger } from "./log.js";
  *   sync-exchange      hourly
  *   sync-items         daily safety (incremental), plus on build change
  *   sync-recipes       daily safety, plus on build change
+ *   sync-currencies    daily (wallet currency list/icons)
  *   downsample-history daily
  *   sync-wiki          weekly
  *
@@ -70,6 +71,12 @@ export const SCHEDULE: readonly ScheduleEntry[] = [
     job: "sync-recipes",
     intervalMs: DAY,
     initialDelayMs: 5 * MINUTE,
+    options: {},
+  },
+  {
+    job: "sync-currencies",
+    intervalMs: DAY,
+    initialDelayMs: 7 * MINUTE,
     options: {},
   },
   {

@@ -6,25 +6,31 @@ import {
   summarizeVaultObjectives,
   valueVaultListings,
   type ValuedVaultListing,
+  type VaultCurrencyValues,
   type VaultObjectiveTrackSummary,
   type VaultPriceInput,
 } from "@/lib/wizards-vault-value";
+import { getCurrencies } from "@/server/currencies";
 import { errorFields, logEvent } from "@/server/log";
 
 /**
  * Wizard's Vault value page data: the current season's Astral Rewards
  * from the public GW2 API, valued against Trading Post prices from
- * `prices_current`. No account or API key is involved — the season,
- * listings, and objectives endpoints are public. Official GW2 API
- * only: no wiki or third-party source feeds this page (the prices in
- * `prices_current` are themselves ingested from the official API).
+ * `prices_current`, plus curated values for account-bound rewards
+ * (face value, laurel and gem-store conversions; see
+ * lib/wizards-vault-value). Laurel/gem rates come from the wallet
+ * conversion graph (`getCurrencies`). No account or API key is
+ * involved — the season, listings, and objectives endpoints are
+ * public.
  *
  * Degradation is per-source, never a 500:
  * - API down: `apiAvailable: false` and no rows (the page explains and
  *   asks the reader to retry; stale season data would mislead).
  * - Database down/absent: listings still render, named via the API's
- *   item endpoint when possible, but every row is unpriced and
+ *   item endpoint when possible; only face-value rows stay priced and
  *   `pricesAvailable: false` says why.
+ * - Currency graph failing alone leaves laurel/gem-store rows
+ *   unpriced; Trading Post and face-value rows still rank.
  * - Objectives failing alone only empties the objectives summary.
  *
  * Results are cached in-process for 15 minutes (the API itself caches
@@ -44,7 +50,7 @@ export interface WizardsVaultData {
   objectives: VaultObjectiveTrackSummary[];
   /** False when the GW2 API could not be reached at all. */
   apiAvailable: boolean;
-  /** False when prices could not be read; rows are then all unpriced. */
+  /** False when prices could not be read; only face-value rows price. */
   pricesAvailable: boolean;
   /** When this snapshot was assembled (ISO). */
   fetchedAt: string;
@@ -136,7 +142,22 @@ async function loadWizardsVault(
     { name: string; icon: string | null; rarity: string | null }
   >();
   const prices = new Map<number, VaultPriceInput>();
+  let currencyValues: VaultCurrencyValues = {};
   let pricesAvailable = db !== null;
+  if (db) {
+    try {
+      const wallet = await getCurrencies(db);
+      const byId = new Map(
+        wallet.currencies.map((row) => [row.currencyId, row.copperPerUnit]),
+      );
+      currencyValues = {
+        laurelCopperPerUnit: byId.get("laurel") ?? null,
+        gemCopperPerUnit: byId.get("gem") ?? null,
+      };
+    } catch (error) {
+      logEvent("warn", "wizards vault currencies failed", errorFields(error));
+    }
+  }
   if (db && itemIds.length > 0) {
     try {
       const [itemRows, priceRows] = await Promise.all([
@@ -204,6 +225,7 @@ async function loadWizardsVault(
       cost: listing.cost,
     })),
     prices,
+    currencyValues,
   );
   const rows = valued.map((row) => {
     const item = names.get(row.itemId);

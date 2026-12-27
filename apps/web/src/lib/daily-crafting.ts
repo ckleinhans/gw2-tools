@@ -237,3 +237,34 @@ export function craftVsBuy(input: {
     message: "Buying it finished is cheaper than the ingredients right now.",
   };
 }
+
+export interface DailyCraftingEconomics {
+  /** The daily item itself cannot be bought or sold. */
+  accountBound: boolean;
+  /**
+   * What skipping the craft would cost to buy instead. Null for
+   * account-bound items — there is no purchase to price, so the page
+   * shows a dash rather than inventing an opportunity cost.
+   */
+  opportunityCostCopper: number | null;
+  /**
+   * Sell value of what the craft feeds into (or the item itself when
+   * tradable). Shown even when account-bound: the downstream material
+   * still sells, so the payoff is real even though the input is not
+   * purchasable.
+   */
+  profitCopper: number | null;
+}
+
+export function dailyCraftingEconomics(input: {
+  tradable: boolean | null;
+  directBuy: number | null;
+  sellValue: number | null;
+}): DailyCraftingEconomics {
+  const accountBound = input.tradable === false;
+  return {
+    accountBound,
+    opportunityCostCopper: accountBound ? null : input.directBuy,
+    profitCopper: input.sellValue,
+  };
+}

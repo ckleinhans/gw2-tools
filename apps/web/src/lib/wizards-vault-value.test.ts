@@ -36,6 +36,8 @@ describe("valueVaultListings", () => {
       unpricedReason: null,
     });
     expect(rows[0]?.copperPerAcclaim).toBeCloseTo(169.98, 10);
+    expect(rows[0]).toMatchObject({ valueSource: "trading-post" });
+    expect(rows[0]?.goldPer100Acclaim).toBeCloseTo(1.6998, 10);
   });
 
   it("ranks by copper per acclaim, not by sticker cost or total value", () => {
@@ -104,7 +106,9 @@ describe("valueVaultListings", () => {
       expect(row.rank).toBeNull();
       expect(row.netValue).toBeNull();
       expect(row.copperPerAcclaim).toBeNull();
-      expect(row.unpricedReason).toBe("no-trading-post-price");
+      expect(row.unpricedReason).toBe("no-value-source");
+      expect(row.valueSource).toBeNull();
+      expect(row.goldPer100Acclaim).toBeNull();
     }
   });
 
@@ -120,6 +124,73 @@ describe("valueVaultListings", () => {
     expect(rows.every((row) => row.unpricedReason === "invalid-listing")).toBe(
       true,
     );
+  });
+
+  it("values curated account-bound rewards and ranks them with TP rows", () => {
+    const rows = valueVaultListings(
+      [
+        // Bag of Coins: 1g face for 100 acclaim = 100c/acclaim.
+        listing({ id: 1, itemId: 100878, cost: 100 }),
+        // Bag of Laurels: 1 laurel at 200c for 50 = 4c/acclaim.
+        listing({ id: 2, itemId: 68314, cost: 50 }),
+        // Black Lion Key: 125 gems at 40c = 5,000c for 100 = 50/acclaim.
+        listing({ id: 3, itemId: 19980, cost: 100 }),
+        // TP row netting 8,499c for 100 = 84.99/acclaim.
+        listing({ id: 4, itemId: 40, cost: 100 }),
+        // Upgrade Extractor: 250/3 gems at 40c for 100 acclaim.
+        listing({ id: 5, itemId: 20349, cost: 100 }),
+      ],
+      new Map([[40, { buyPrice: null, sellPrice: 10_000 }]]),
+      { laurelCopperPerUnit: 200, gemCopperPerUnit: 40 },
+    );
+    expect(rows.map((row) => [row.id, row.rank, row.valueSource])).toEqual([
+      [1, 1, "face-value"],
+      [4, 2, "trading-post"],
+      [3, 3, "gem-store"],
+      [5, 4, "gem-store"],
+      [2, 5, "currency"],
+    ]);
+    expect(rows[0]).toMatchObject({
+      netValue: 10_000,
+      goldPer100Acclaim: 1,
+      valueDetail: "1g face value",
+    });
+    expect(rows[2]).toMatchObject({ netValue: 5_000, valueDetail: "125 gems" });
+    expect(rows[3]?.netValue).toBeCloseTo((250 / 3) * 40, 10);
+    expect(rows[3]?.valueDetail).toBe("83.3 gems");
+    expect(rows[4]).toMatchObject({ netValue: 200, valueDetail: "1 laurel" });
+  });
+
+  it("prefers a Trading Post price over the curated value", () => {
+    const rows = valueVaultListings(
+      [listing({ id: 1, itemId: 19980, cost: 100 })],
+      new Map([[19980, { buyPrice: null, sellPrice: 10_000 }]]),
+      { gemCopperPerUnit: 40 },
+    );
+    expect(rows[0]).toMatchObject({
+      valueSource: "trading-post",
+      netValue: 8_499,
+      valueDetail: null,
+    });
+  });
+
+  it("leaves laurel/gem rows unpriced without currency rates", () => {
+    const rows = valueVaultListings(
+      [
+        listing({ id: 1, itemId: 68314, cost: 50 }),
+        listing({ id: 2, itemId: 19980, cost: 100 }),
+        // Face value needs no rate.
+        listing({ id: 3, itemId: 100878, cost: 100 }),
+      ],
+      new Map(),
+      { laurelCopperPerUnit: null, gemCopperPerUnit: 0 },
+    );
+    expect(rows.map((row) => row.id)).toEqual([3, 1, 2]);
+    expect(rows[0]?.valueSource).toBe("face-value");
+    for (const row of rows.slice(1)) {
+      expect(row.rank).toBeNull();
+      expect(row.unpricedReason).toBe("no-value-source");
+    }
   });
 
   it("handles an empty season", () => {

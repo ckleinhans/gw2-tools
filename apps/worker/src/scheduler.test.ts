@@ -13,6 +13,7 @@ describe("scheduler", () => {
     expect(byJob.get("sync-exchange")?.intervalMs).toBe(3_600_000);
     expect(byJob.get("sync-items")?.intervalMs).toBe(86_400_000);
     expect(byJob.get("sync-recipes")?.intervalMs).toBe(86_400_000);
+    expect(byJob.get("sync-currencies")?.intervalMs).toBe(86_400_000);
     expect(byJob.get("downsample-history")?.intervalMs).toBe(86_400_000);
     expect(byJob.get("sync-wiki")?.intervalMs).toBe(7 * 86_400_000);
   });
