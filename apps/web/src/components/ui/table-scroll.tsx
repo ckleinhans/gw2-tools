@@ -5,17 +5,21 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** card: table among other content. page: the page's one main
- * table, in a full-screen scroll region with a real sticky header. */
+ * table, whole in page scroll with a real sticky header. */
 export type TableVariant = "card" | "page";
 
 /**
  * Table scroll wrapper.
  *
- * Page variant: the wrapper is a scroll region capped at the
- * viewport below the site header (svh, so the mobile URL bar
- * collapsing does not resize it). The real header row sticks to
- * its top and scrolls sideways with the body natively, pinned
- * columns included; no cloned header to keep in sync.
+ * Page variant: no nested vertical scroll; the whole table flows
+ * in the page and the real header row sticks under the site
+ * header (globals.css). overflow-y: clip is the load-bearing
+ * part: overflow-x: auto alone computes overflow-y to auto too,
+ * making the wrapper a vertical scroll container that the header
+ * sticks inside instead of to the viewport, so it scrolls away
+ * with the page. clip keeps sideways scroll native (pinned
+ * columns included, no cloned header to keep in sync) without
+ * becoming a scroll container vertically.
  *
  * Card variant: plain sideways scroll (capped region on desktop).
  * The header does not stick; a header that sticks in page scroll
@@ -113,10 +117,7 @@ export function TableScroll({
         variant === "page"
           ? // Edge to edge on mobile: bleed past main's px-3 padding
             // (layout.tsx) so the table takes the whole width.
-            // overscroll-y-auto (not contain) so scrolling past the
-            // region's end chains to the page: pagination, notes,
-            // and the footer stay reachable.
-            "-mx-3 w-[calc(100%+1.5rem)] max-w-none overflow-y-auto overscroll-y-auto border-y max-h-[calc(100svh-var(--site-header-height))] sm:mx-0 sm:w-full sm:max-w-full sm:border"
+            "-mx-3 w-[calc(100%+1.5rem)] max-w-none overflow-y-clip border-y sm:mx-0 sm:w-full sm:max-w-full sm:border"
           : "sm:max-h-[70svh] sm:overflow-auto sm:overscroll-contain",
         fits ? "overflow-x-clip" : "overflow-x-auto",
         className,
