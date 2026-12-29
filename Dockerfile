@@ -11,7 +11,7 @@
 # a digest instead if bit-for-bit reproducibility ever matters more
 # than easy patch bumps: `docker buildx imagetools inspect node:...`.
 
-FROM node:24.24.0-alpine AS base
+FROM node:26.15.1-alpine AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 RUN corepack enable && corepack prepare pnpm@12.30.1 --activate
@@ -40,7 +40,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # the database bootstrap).
 RUN pnpm build
 
-FROM node:24.24.0-alpine AS runtime
+FROM node:26.15.1-alpine AS runtime
 # Commit the image was built from; surfaced by /api/health so the
 # running build is identifiable without shell access. CI passes the
 # main commit when publishing to GHCR; the local-build override
